@@ -1,0 +1,113 @@
+================================================================
+   AdvAttendance v2.0.0  -  START HERE
+   Biometric attendance hub for ANY software
+   by Bit Dream IT - MIT licensed, 100% local
+================================================================
+
+WHAT THIS IS
+------------
+A multi-device biometric attendance tool that follows the
+AdvPrint-Pro pattern:
+
+  * ONE single-file hub   (tool\advattendance.py)
+  * ONE console UI        (tool\console.html)
+  * ZERO pip dependencies (pure Python standard library)
+  * SQLite storage        (no database server to install)
+  * Windows-first         (build.cmd, run_hub.bat)
+
+ZKTeco devices -> this hub -> ANY software via REST API.
+No cloud. No subscription. No data leaves your machine.
+
+QUICK START - THE EASY WAY (v2.0.0, Windows)
+---------------------------------------------
+THE FULL ZIP NEEDS NO PYTHON AT ALL: it bundles the official Python
+3.11 embedded runtime (installer\runtime\ + AdvAttendance.exe).
+
+1. Unzip the package anywhere (keep the folder together).
+
+2. Double-click  install\install-windows.bat
+   ONE click, no questions:
+     - registers AUTO-RUN as a normal Startup app
+       ("AdvAttendance" appears in Task Manager > Startup apps)
+     - starts the hub HIDDEN and health-checks it
+     - puts an AdvAttendance TRAY ICON near the clock
+       (right-click menu: Open Console / Restart hub /
+        Start at logon / Exit; double-click opens the console)
+     - creates Start Menu > AdvAttendance > AdvAttendance Console
+   The console opens with TOKEN AUTO-LOGIN - no password typing.
+
+UNDO anytime:  install\UNINSTALL-WINDOWS.bat
+(or untick "AdvAttendance" in Task Manager > Startup apps)
+
+QUICK START - MANUAL WAY (any OS)
+---------------------------------
+1. Install Python 3.9+   https://www.python.org/downloads/
+   IMPORTANT: tick "Add python.exe to PATH" on the first page.
+
+2. Double-click  run_hub.bat      (Windows)   /   sh run_hub.sh (Unix)
+   The hub starts on port 9236.
+
+3. Open the console:
+      http://127.0.0.1:9236/ui
+
+4. Sign in:   admin / admin123
+   (also operator/operator123, viewer/viewer123)
+
+5. The hub seeds 3 simulator devices + 12 demo users + one week
+   of punches, so you can explore immediately. When you add a
+   real device (Device Control > Add device) the demo devices
+   can be switched off in Settings.
+
+6. To connect YOUR software (school ERP, HR, payroll...):
+   open the "Connect Any Software" tab, create an API key,
+   copy one of the ready-made curl templates. Every punch
+   arrives at  POST /api/punch.
+
+IN-UI GUIDE
+-----------
+The console has a full GUIDE tab with screenshots. Every panel
+also has its own "Docs" button that jumps to the matching
+guide section. Start there - it covers all six steps with
+pictures.
+
+BUILD FROM SOURCE
+-----------------
+Double-click  build.cmd  - it needs ONLY Python (no pip, no
+Node.js, no compiler, no NSIS). It byte-compiles every file,
+runs the doctor checks and packages:
+
+   dist\AdvAttendance-v2.0.0-portable.zip
+   dist\AdvAttendance-v2.0.0-source.zip
+   dist\SHA256SUMS-2.0.0.txt
+
+Unzip the portable zip anywhere - it is the same tree with
+run_hub.bat included.
+
+TROUBLESHOOTING
+---------------
+* "Python was not found"     -> install Python, tick "Add to PATH".
+* Port 9236 busy             -> run: python tool\advattendance.py serve 9237
+* Forgot admin password      -> python tool\advattendance.py reset-admin
+* Device will not connect    -> Device Control > Test shows the exact
+                                error; check IP / port 4370 / comm key.
+* Full check                 -> python tool\advattendance.py doctor
+
+REAL DEVICES
+------------
+Pull mode (most common): device IP + port 4370 + comm key.
+Push mode: set the device ADMS server URL to
+   http://<this-pc-ip>:9236/iclock/cdata
+The device registers itself on first contact.
+
+SOFTWARE CONNECTION
+-------------------
+docs\API.md has the full endpoint reference. Short version:
+
+  POST /api/punch      X-API-Key: <key>
+       {"user_id":"1001","ts":"2026-01-15 08:32:00","punch":0}
+
+Webhooks push every punch to your URL, signed
+  X-AdvAttendance-Signature: sha256=...
+
+Enjoy!
+  - Bit Dream IT

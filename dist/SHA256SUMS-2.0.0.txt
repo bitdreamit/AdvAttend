@@ -1,0 +1,2 @@
+5deb703c1a9395f49eb1f3556efce50b52af91d11b7f27c5d9b5b63682208b89  AdvAttendance-v2.0.0-portable.zip
+f53de20c99e8cfa7d67c1b0aceb946550974e57958c42e801bd8e7f0db1320e3  AdvAttendance-v2.0.0-source.zip

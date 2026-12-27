@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AdvAttendance v2.0.0 - end-to-end API smoke test."""
+"""AdvAttendance v2.0.1 - end-to-end API smoke test."""
 import json
 import urllib.request
 import urllib.error

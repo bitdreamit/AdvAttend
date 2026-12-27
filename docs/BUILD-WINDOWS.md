@@ -1,86 +1,76 @@
-# Building AdvAttendance on Windows
+# Building AdvAttendance v2.0.2 on Windows
 
-**Needs: Python 3.9+ ONLY.** No pip packages, no Node.js, no compiler,
-no database server, no NSIS. That is the whole point of the pattern.
-
-The delivered **FULL** zips already bundle the embedded Python 3.11
-runtime (`installer\runtime\` - python.exe, pythonw.exe,
-AdvAttendance.exe, python311.zip, SQLite + SSL). A machine with the
-FULL zip needs NO Python install at all: unzip, double-click
-`install\install-windows.bat` or `run_hub.bat`, done. Building from
-source is only needed when you changed the code.
-
-## Steps
-
-1. Install Python from https://www.python.org/downloads/
-   - On the FIRST installer page tick **"Add python.exe to PATH"**.
-   - (If the FULL zip's `installer\runtime\` is still in the tree, the
-     build bundles it again and the result stays FULL ready-to-run.)
-2. Get the source tree (unzip `AdvAttendance-v2.0.0-source.zip`).
-3. Double-click **`build.cmd`**.
-
-The build:
-
-0. **Self-unblocks** the tree (Windows only): every file downloaded
-   with a browser carries Mark-of-the-Web, and Defender/SmartScreen
-   then BLOCKS reading the `.vbs` files during staging - the old
-   "[Errno 13] Permission denied on START-*.vbs" build failure. The
-   build now removes the marks itself first (same `Unblock-File` the
-   one-click installer runs).
-1. Verifies the complete file list (fails loudly and names what is
-   missing - never re-extract a partial tree over an old one).
-2. Byte-compiles every `.py` (a syntax error fails the build with the
-   exact file and line).
-3. Sanity-parses `console.html` (THE ONE UI must be complete).
-4. Imports the hub module and runs the offline **doctor** checks on a
-   scratch data folder in the SYSTEM temp directory (never inside
-   `dist\`), then closes the database and releases every file handle
-   before anything is deleted.
-5. Stages + packages with scanner-safe copies (`copy2_safe`: retry ->
-   unblock -> raw byte copy, so a Defender file lock can never abort
-   the build), bundling `installer\runtime` when present:
-   - `dist\AdvAttendance-v2.0.0-portable.zip` - what users run
-     (FULL: works with zero Python installed)
-   - `dist\AdvAttendance-v2.0.0-source.zip` - source snapshot (also
-     keeps the runtime so the next build stays FULL)
-   - `dist\SHA256SUMS-2.0.0.txt`
-
-## If the build fails
-
-| Message | Fix |
-|---|---|
-| `Python 3 was not found` | Install Python, tick "Add to PATH", reopen the terminal |
-| `your source tree is MISSING ...` | Re-extract the full source zip; do not mix versions |
-| `byte-compilation failed` | Read the syntax error above it - fix the named file |
-| `[Errno 13] Permission denied` on `.vbs` files | v2.0.0 fixes this itself (self-unblock + `copy2_safe`). If you still see it: the file is being QUARANTINED - open Windows Security > Protection history, allow the file, or add the project folder to Defender exclusions, then re-run |
-| `could not delete dist\...` | Only if ANOTHER program holds `dist\` open (Explorer preview pane, 7-Zip, a terminal cd'd into it). Close it and re-run. The build's own doctor scratch lives in `%TEMP%` and never blocks the build |
-| Antivirus quarantined a file | Add the project folder to Defender exclusions, re-run |
-
-## Run the result
-
-Unzip `AdvAttendance-v2.0.0-portable.zip` anywhere and double-click
-`install\install-windows.bat` (one-click: auto-run + tray + hidden
-start) or `run_hub.bat` (visible console window). The hub keeps its
-data in `%USERPROFILE%\.advattendance\` (config.json + attendance.db).
-Set `ADVATT_DATA` to move it.
-
-## Verify a package
+One command:
 
 ```text
-py -3 -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" dist\AdvAttendance-v2.0.0-portable.zip
+build.cmd
 ```
-Compare with `dist\SHA256SUMS-2.0.0.txt`.
 
-## About the embedded runtime
+(equals `py -3 scripts\build-all.py`). Requirements: Python 3.9+
+(`py -3`) on the PATH. Everything else is IN the tree: the embedded
+Python 3.11 runtime, the NSIS script, the 7-Zip SFX module.
 
-`installer\runtime\` = the official **python.org embeddable
-distribution 3.11.9 (amd64)**, unmodified, plus one file:
-`AdvAttendance.exe` (a copy of `pythonw.exe`) so Task Manager shows
-"AdvAttendance" instead of "pythonw" and the Startup shortcut carries
-the product icon. It is pure stdlib - the hub needs zero pip packages,
-so the runtime needs no site-packages setup.
+## The 8 steps
 
-## Linux / macOS
+1. **sync hub copies** - `tool\unix\hub` is made byte-identical to
+   `tool\windows\hub` (the AdvPrint invariant: both hub copies match).
+2. **embed the console** - `scripts\embed_console.py` injects
+   `console.html` into BOTH hub copies as `CONSOLE_HTML_B64` (the
+   AdvPrint mega-string pattern). The hub serves the embedded console
+   from memory; the disk file stays as the dev fallback - edit it and
+   re-run `py -3 scripts\embed_console.py`.
+3. **syntax gate** - every `.py` byte-compiles (nothing ships broken).
+4. **live smoke test** - the hub is started against a throwaway data
+   dir and `scripts\smoke_test.py` exercises the real API. If port
+   9236 is taken (a live hub), the step warns and continues.
+5. **stage + package** - `dist\AdvAttendance-v2.0.2-portable.zip` and
+   `dist\AdvAttendance-v2.0.2-dev.zip` (+ scripts, setup.nsi).
+6. **Setup EXE** - `dist\AdvAttendance-Setup-v2.0.2.exe`:
+   - **NSIS first (the AdvPrint pattern):** if `makensis` is found
+     (PATH or `C:\Program Files (x86)\NSIS\`), `installer\setup.nsi`
+     produces the installer: installs to
+     `%LOCALAPPDATA%\Programs\AdvAttendance`, Start-at-logon + Start
+     Menu shortcuts, starts the hub, opens the console, uninstaller.
+     Install NSIS from nsis.sourceforge.io to get this route.
+   - **7-Zip SFX fallback (works everywhere, no NSIS needed):**
+     `exe = 7zSD.sfx + config.txt + payload.7z` (official LZMA SDK
+     module, shipped in `installer\sfx\`).
+7. **.deb** - `dpkg -i`, then `advattendance setup` (Linux only).
+8. **SHA256SUMS-2.0.2.txt**.
 
-`python3 scripts/build-all.py` does the same job. Start with
-`./run_hub.sh`.
+## Why v2.0.1's Setup EXE failed - and the fix
+
+v2.0.1 packed the EXE as `7zSD.sfx + config + payload` with
+`RunProgram="cmd /c install\setup-run.bat"`. Windows showed
+**"The system cannot find the file specified."**
+
+Cause, from the LZMA SDK source (`CPP/7zip/Bundles/SFXSetup/SfxSetup.cpp`,
+line 346): the module builds the CreateProcess command as
+`dirPrefix + RunProgram`, and `dirPrefix` defaults to `".\"`. So the
+module really executed `.\cmd /c install\setup-run.bat` - and `cmd.exe`
+does not exist in the extraction folder, hence ERROR_FILE_NOT_FOUND.
+(The SDK's own sample `RunProgram="7zr.exe b"` works for exactly this
+reason: the exe is IN the extraction folder.)
+
+Fix (v2.0.2): the payload root carries `setup-run.bat` and the config
+runs it BARE - `RunProgram="setup-run.bat"` - which the CreateProcess
+app-dir search finds in the extraction folder. The bat self-locates
+with `%~dp0` and hands over to `install\install-windows.bat setup`.
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| SmartScreen warning on the Setup EXE | More info -> Run anyway (standard for unsigned installers) |
+| `makensis is not recognized` | Install NSIS, or let the build use the shipped 7-Zip SFX fallback - both produce the same Setup EXE |
+| smoke step says port 9236 busy | Your live hub holds the port; stop it (tray icon -> Exit) for a 100%-clean run, or ignore the warning |
+| Antivirus quarantines a file | Add the project folder to Defender exclusions, re-run |
+| `py -3` missing | Install Python from python.org (tick "Add to PATH") |
+
+## Verify the EXE payload
+
+```text
+"C:\Program Files\7-Zip\7z.exe" l dist\AdvAttendance-Setup-v2.0.2.exe
+```
+lists the 60+ payload files (tool, install, installer/runtime, ... and
+`setup-run.bat` at the root - the file the SFX launches).

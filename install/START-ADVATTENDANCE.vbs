@@ -12,7 +12,7 @@ Dim py, candidates, v, wout, wline
 Set sh  = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 base = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))
-hub  = base & "\tool\advattendance.py"
+hub  = base & "\tool\windows\hub\advattendance.py"
 
 ' ---- 1) resolve the launcher -------------------------------------------
 py = ""
@@ -75,5 +75,5 @@ ts.Close
 On Error GoTo 0
 
 ' ---- 3) launch hidden --------------------------------------------------
-sh.CurrentDirectory = base & "\tool"
+sh.CurrentDirectory = base & "\tool\windows\hub"
 sh.Run """" & py & """ """ & hub & """ serve", 0, False

@@ -12,8 +12,8 @@ Dim py, candidates, v, wout, wline
 Set sh  = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 base = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))
-hub  = base & "\tool\advattendance.py"
-gui  = base & "\tool\gui_app.py"
+hub  = base & "\tool\windows\hub\advattendance.py"
+gui  = base & "\tool\windows\hub\gui_app.py"
 
 ' ---- 1) resolve the launcher -------------------------------------------
 py = ""
@@ -68,5 +68,5 @@ If Not fso.FileExists(gui) Then
          16, "AdvAttendance"
   WScript.Quit 1
 End If
-sh.CurrentDirectory = base & "\tool"
+sh.CurrentDirectory = base & "\tool\windows\hub"
 sh.Run """" & py & """ """ & gui & """", 0, False

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AdvAttendance v2.0.0 - PREMIUM GRAPHICAL WINDOW (gui_app v2)
+AdvAttendance v2.0.1 - PREMIUM GRAPHICAL WINDOW (gui_app v2)
 by Bit Dream IT. MIT license.
 
 The native window hosts THE ONE UI: the hub serves the console at
@@ -41,7 +41,7 @@ import urllib.parse
 import urllib.request
 import webbrowser
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 PORT = 9236
 URL = "http://127.0.0.1:%d/ui" % PORT
 TITLE = "AdvAttendance Console v%s - THE ONE UI" % VERSION

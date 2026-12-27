@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  AdvAttendance v2.0.0 - Windows uninstall
+REM  AdvAttendance v2.0.1 - Windows uninstall
 REM  Removes auto-run, the optional service, the firewall rule
 REM  and the shortcuts. Does NOT delete your attendance data.
 REM  Run as Administrator for the service step.
@@ -39,6 +39,14 @@ echo [..] Removing shortcuts ...
 del "%APPDATA%\Microsoft\Windows\Start Menu\Programs\AdvAttendance\AdvAttendance Console.lnk" >nul 2>&1
 rmdir "%APPDATA%\Microsoft\Windows\Start Menu\Programs\AdvAttendance" >nul 2>&1
 echo [OK] Shortcuts removed
+
+echo [..] Removing the installed program folder (Setup.exe install) ...
+rmdir /s /q "%LocalAppData%\Programs\AdvAttendance" >nul 2>&1
+if not exist "%LocalAppData%\Programs\AdvAttendance" (
+  echo [OK] Program folder removed  (a portable copy somewhere else is untouched)
+) else (
+  echo [i] No installed folder found - this was a portable copy; it stays
+)
 
 echo.
 echo [OK] AdvAttendance uninstalled.

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""AdvAttendance v2.0.1 - end-to-end API smoke test."""
+"""AdvAttend v2.0.1 - end-to-end API smoke test."""
 import json
+import time
 import urllib.request
 import urllib.error
 import sys
 
 BASE = "http://127.0.0.1:9236"
 PASS, FAIL = 0, 0
+RETRIES = 0
 
 def req(method, path, body=None, headers=None, expect=200):
     global PASS, FAIL
@@ -25,6 +27,17 @@ def req(method, path, body=None, headers=None, expect=200):
             j = json.loads(e.read().decode() or "{}")
         except Exception:
             j = {}
+    except (ConnectionResetError, ConnectionAbortedError, OSError) as e:
+        # one clean retry - covers keep-alive close races on Windows
+        global RETRIES
+        RETRIES += 1
+        print("[RETRY] %s %s after %s" % (method, path, type(e).__name__))
+        time.sleep(0.6)
+        r = urllib.request.Request(BASE + path, data=data, headers=h,
+                                   method=method)
+        with urllib.request.urlopen(r) as resp:
+            code = resp.getcode()
+            j = json.loads(resp.read().decode() or "{}")
     ok = code == expect
     if ok:
         PASS += 1
@@ -201,7 +214,7 @@ BOOT_TOKEN = j.get("token", "")
 # read it from the config the hub wrote (same file the tray/gui/tool read)
 import os
 _cfg = os.path.join(os.environ.get("ADVATT_DATA")
-                    or os.path.join(os.path.expanduser("~"), ".advattendance"),
+                    or os.path.join(os.path.expanduser("~"), ".advattend"),
                     "config.json")
 BOOT_TOKEN = json.load(open(_cfg)).get("token", "")
 assert BOOT_TOKEN, "no bootstrap token in config"
@@ -216,13 +229,170 @@ j = req("GET", "/health")
 assert "autostart" in j and "service" in j, "health missing controller fields"
 PASS += 1; print("[OK] /health reports autostart + service + port")
 
+# 22b. persons pagination (limit/offset/total)
+j = req("GET", "/api/persons?limit=3&offset=0", headers=H)
+assert "total" in j and len(j.get("persons", [])) <= 3, "pagination broken"
+PASS += 1; print("[OK] GET /api/persons?limit=3 (total=%s)" % j.get("total"))
+
+# 22c. schedule validation: bad time format -> 400, unknown pid -> 404
+req("POST", "/api/schedule/save", {"pid": pid, "schedule": {"weekly":
+    {"0": [{"s": "9am", "e": "17:00"}]}}}, headers=H, expect=400)
+req("POST", "/api/schedule/save", {"pid": 999999, "schedule": {}},
+    headers=H, expect=404)
+PASS += 1; print("[OK] schedule validation (bad time 400, unknown pid 404)")
+
+# 22d. person schedule roundtrip + engine respects an OFF day
+import datetime as _dt
+_today = _dt.date.today().isoformat()
+req("POST", "/api/schedule/save", {"pid": pid, "schedule": {
+    "weekly": {"0": [{"s": "09:00", "e": "12:00"},
+                     {"s": "14:00", "e": "17:00"}]},
+    "overrides": {_today: []}}}, headers=H)
+j = req("GET", "/api/schedule?pid=%d" % pid, headers=H)
+assert j["schedule"]["weekly"]["0"] == [{"s": "09:00", "e": "12:00"},
+                                        {"s": "14:00", "e": "17:00"}], \
+    "weekly grid roundtrip broken"
+assert j["schedule"]["overrides"].get(_today) == [], "override roundtrip broken"
+PASS += 1; print("[OK] schedule save/get roundtrip (weekly + overrides)")
+j = req("GET", "/api/report/daily?day=" + _today, headers=H)
+_row = [r for r in j.get("rows", []) if str(r.get("user_id")) == "9001"]
+assert _row and _row[0]["status"] in ("off", "weekend", "holiday"), \
+    "OFF day not respected in daily report: %s" % _row
+PASS += 1; print("[OK] overridden OFF day -> %s in daily report"
+          % _row[0]["status"])
+req("POST", "/api/schedule/save", {"pid": pid, "schedule": {}}, headers=H)
+
 # 23. cleanup test person
 req("POST", "/api/persons/delete", {"id": pid}, headers=H)
 
-# 24. logout
+# 24. MIDDLEWARE - Website relay + outbox (mock website on :9399)
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import time as _t
+
+_hits = {"punch": [], "newuser": []}
+
+class _MockWeb(BaseHTTPRequestHandler):
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length", 0))
+        body = json.loads(self.rfile.read(n) or b"{}")
+        if self.path == "/newuser":
+            _hits["newuser"].append(body)
+        elif self.path == "/punch":
+            assert self.headers.get("X-AdvAttend-Token") == "smoke-token", \
+                "relay token missing"
+            _hits["punch"].append(body)
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b'{"ok":true}')
+
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(
+            [{"user_id": "9001", "name": "Website Person",
+              "card_no": "80009001"}]).encode())
+
+    def log_message(self, *a):
+        pass
+
+_mw = HTTPServer(("127.0.0.1", 9399), _MockWeb)
+threading.Thread(target=_mw.serve_forever, daemon=True).start()
+
+r = req("POST", "/api/website/save",
+        {"website_enabled": True,
+         "website_url": "http://127.0.0.1:9399/punch",
+         "website_token": "smoke-token",
+         "website_users_url": "http://127.0.0.1:9399/users",
+         "website_new_user_url": "http://127.0.0.1:9399/newuser",
+         "website_interval": "1"}, headers=H)
+assert r.get("website", {}).get("enabled") is True, \
+    "website/save failed: %s" % json.dumps(r)[:300]
+PASS += 1; print("[OK] POST /api/website/save (relay enabled)")
+
+r = req("POST", "/api/website/test", {}, headers=H)
+assert r.get("ok"), "website test ping failed: %s" % json.dumps(r)[:200]
+PASS += 1; print("[OK] POST /api/website/test -> mock HTTP %s" % r.get("code"))
+
+req("POST", "/api/punch",
+    {"user_id": "1001", "ts": _t.strftime("%Y-%m-%d 12:00:00"),
+     "punch": 0, "device": "SmokeGate"}, headers=H)
+PASS += 1; print("[OK] POST /api/punch (queued for website relay)")
+
+_t.sleep(1.0)
+r = req("POST", "/api/outbox/flush", {"limit": 100}, headers=H)
+assert r.get("ok"), "outbox flush failed: %s" % json.dumps(r)[:200]
+_t.sleep(0.5)
+assert len(_hits["punch"]) >= 1 and \
+    any(len(b.get("records", [])) >= 1 for b in _hits["punch"]), \
+    "mock website received no relay batch"
+PASS += 1; print("[OK] outbox flushed -> mock website got %d batch(es)"
+                 % len(_hits["punch"]))
+
+r = req("POST", "/api/website/users-pull", {}, headers=H)
+assert r.get("ok"), "users pull failed: %s" % json.dumps(r)[:200]
+PASS += 1; print("[OK] POST /api/website/users-pull (website -> hub users)")
+
+r = req("GET", "/api/outbox?n=20", headers=H)
+assert "counts" in r, "outbox listing failed"
+PASS += 1; print("[OK] GET /api/outbox (counts: pending %s / failed %s / "
+                 "sent %s)" % (r["counts"]["pending"], r["counts"]["failed"],
+                               r["counts"]["sent"]))
+
+r = req("GET", "/api/website", headers=H)
+assert "website" in r, "website status failed"
+PASS += 1; print("[OK] GET /api/website (relay status)")
+
+# leave the relay OFF so later runs start clean
+req("POST", "/api/website/save", {"website_enabled": False}, headers=H)
+
+# 24b. BIOTIME FEATURES - org, approvals, device commands, reports
+r = req("POST", "/api/org/save", {"kind": "department",
+       "name": "Smoke Dept"}, headers=H)
+assert r.get("ok"), "org/save failed: %s" % json.dumps(r)[:200]
+r = req("GET", "/api/org", headers=H)
+assert any(o["name"] == "Smoke Dept" for o in r.get("org", [])), \
+    "org list missing new unit"
+PASS += 1; print("[OK] POST/GET /api/org (department CRUD)")
+
+r = req("POST", "/api/corrections/save",
+        {"user_id": "1001", "ts": _t.strftime("%Y-%m-%d 08:05:00"),
+         "punch": 0, "reason": "smoke test"}, headers=H)
+assert r.get("ok"), "corrections/save failed: %s" % json.dumps(r)[:200]
+r = req("GET", "/api/corrections?state=pending", headers=H)
+assert r.get("corrections"), "corrections list empty"
+cid = r["corrections"][0]["id"]
+r = req("POST", "/api/corrections/decide",
+        {"id": cid, "approve": True}, headers=H)
+assert r.get("ok"), "corrections/decide failed: %s" % json.dumps(r)[:200]
+PASS += 1; print("[OK] corrections propose -> approve -> punch lands")
+
+req("GET", "/api/report/late?day=" + _t.strftime("%Y-%m-%d"), headers=H)
+req("GET", "/api/report/absent?day=" + _t.strftime("%Y-%m-%d"), headers=H)
+r = req("GET", "/api/report/overtime?day=" + _t.strftime("%Y-%m-%d"),
+        headers=H)
+assert "rows" in r, "overtime report failed"
+PASS += 1; print("[OK] /api/report/late + absent + overtime")
+
+r = req("GET", "/api/devices", headers=H)
+d0 = r["devices"][0]
+r = req("POST", "/api/devicecmds/save",
+        {"device_id": d0["id"], "cmd": "set_time"}, headers=H)
+assert r.get("ok"), "devicecmds/save failed: %s" % json.dumps(r)[:200]
+r = req("GET", "/api/devicecmds", headers=H)
+assert r.get("cmds"), "devicecmds list empty"
+PASS += 1; print("[OK] /api/devicecmds (command %s)" %
+                 ("executed" if r["cmds"][0]["state"] == "done" else "queued"))
+
+req("GET", "/api/devicelog?n=50", headers=H)
+PASS += 1; print("[OK] GET /api/devicelog")
+
+# 25. logout
 req("POST", "/api/logout", headers=H)
 
 print("")
 print("=" * 50)
-print("SMOKE RESULT: %d passed, %d failed" % (PASS, FAIL))
+print("SMOKE RESULT: %d passed, %d failed (%d retries)"
+      % (PASS, FAIL, RETRIES))
 sys.exit(1 if FAIL else 0)

@@ -1,6 +1,6 @@
-# AdvAttendance API - connect ANY software
+# AdvAttend API - connect ANY software
 
-AdvAttendance is brand-free: your school ERP, HR system, payroll, access
+AdvAttend is brand-free: your school ERP, HR system, payroll, access
 control or a 5-line script - anything that can send HTTP can integrate.
 Every endpoint below works with an **API key** (Console > Connect Any
 Software > Create key) unless marked *console*.
@@ -70,7 +70,7 @@ never reachable with an API key.
 ## Webhooks (we push to you)
 
 Register a URL in Console > Connect Any Software > Webhooks. On every new
-punch AdvAttendance POSTs:
+punch AdvAttend POSTs:
 
 ```json
 {"event": "punch", "at": "2026-01-15 08:32:01",
@@ -78,7 +78,7 @@ punch AdvAttendance POSTs:
               "punch": 0, "device_id": 1, "source": "device"}]}
 ```
 
-**Signature:** `X-AdvAttendance-Signature: sha256=<hex>` where
+**Signature:** `X-AdvAttend-Signature: sha256=<hex>` where
 `<hex> = HMAC-SHA256(secret, raw_body)`. The signing secret is shown in
 Console > Settings (`webhook_secret`); per-webhook secrets override it.
 Verify before trusting the payload:
@@ -86,7 +86,7 @@ Verify before trusting the payload:
 ```python
 import hmac, hashlib
 sig = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
-assert hmac.compare_digest("sha256=" + sig, request.headers["X-AdvAttendance-Signature"])
+assert hmac.compare_digest("sha256=" + sig, request.headers["X-AdvAttend-Signature"])
 ```
 
 Send a test volley any time: **Send test** button (fires a payload to all
@@ -149,7 +149,7 @@ Machine-level control, same ones the tray menu and the Settings tab use.
 
 ### GET /api/autostart
 ```json
-{"enabled": true, "path": "C:\\Users\\me\\AppData\\...\\Startup\\AdvAttendance.lnk",
+{"enabled": true, "path": "C:\\Users\\me\\AppData\\...\\Startup\\AdvAttend.lnk",
  "supported": true}
 ```
 
@@ -172,7 +172,7 @@ Clean self-relaunch of the hub (settings/DB kept).
 
 ### POST /api/service/install   /   POST /api/service/remove
 Windows only - triggers the UAC prompt on the hub machine, then installs
-/removes the "AdvAttendance Hub Service" (sc.exe). Responds immediately;
+/removes the "AdvAttend Hub Service" (sc.exe). Responds immediately;
 check `GET /api/service` a few seconds later.
 
 ### POST /api/session-exchange   (loopback 127.0.0.1 ONLY)

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # ============================================================
-#  AdvAttendance - Windows service wrapper (pure stdlib, ctypes)
+#  AdvAttend - Windows service wrapper (pure stdlib, ctypes)
 # ------------------------------------------------------------
 #  Lets the hub run as a REAL Windows service, visible in
-#  services.msc as "AdvAttendance Hub Service" (short name:
-#  AdvAttendance).
+#  services.msc as "AdvAttend Hub Service" (short name:
+#  AdvAttend).
 #
-#  Install   : python advattendance.py service-install   (UAC prompt)
-#  Remove    : python advattendance.py service-remove    (UAC prompt)
-#  Status    : python advattendance.py service-status
+#  Install   : python advattend.py service-install   (UAC prompt)
+#  Remove    : python advattend.py service-remove    (UAC prompt)
+#  Status    : python advattend.py service-status
 #  Debug run : python service_main.py --console     (foreground)
 #
 #  binPath registered by the installer:
@@ -27,7 +27,7 @@ import sys
 import time
 import threading
 
-SERVICE_NAME = "AdvAttendance"
+SERVICE_NAME = "AdvAttend"
 
 IS_WIN = sys.platform == "win32"
 
@@ -47,13 +47,13 @@ def _run_hub(stop_event, ready_event=None):
     if base not in sys.path:
         sys.path.insert(0, base)
     os.chdir(base)
-    # A service runs as LocalSystem -> ~/.advattendance would land in the
+    # A service runs as LocalSystem -> ~/.advattend would land in the
     # system profile. Use a machine-wide data dir unless configured.
     os.environ.setdefault(
         "ADVATT_DATA",
         os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"),
-                     "AdvAttendance"))
-    import advattendance as A
+                     "AdvAttend"))
+    import advattend as A
     A.DBH = A.DB()
     A.seed_demo_data()
     port = int(A.CONFIG.get("port", A.DEFAULT_PORT))
@@ -62,7 +62,7 @@ def _run_hub(stop_event, ready_event=None):
         httpd = ThreadingHTTPServer(("0.0.0.0", port), A.Handler)
     except OSError as e:
         A.log("SERVICE: port %d busy (%s) - the Startup copy of"
-              " AdvAttendance is already running, so this service"
+              " AdvAttend is already running, so this service"
               " reports STOPPED (by design only ONE hub owns the"
               " port). Remove the Startup app or the service,"
               " never both." % (port, e))
@@ -72,14 +72,14 @@ def _run_hub(stop_event, ready_event=None):
     httpd.daemon_threads = True
     _devman = threading.Thread(target=A.DEVMAN.loop, daemon=True)
     _devman.start()
-    A.log("AdvAttendance v%s RUNNING as Windows service '%s'"
+    A.log("AdvAttend v%s RUNNING as Windows service '%s'"
           % (A.VERSION, SERVICE_NAME))
     if ready_event:
         ready_event.set("ready")             # bind OK -> report RUNNING
 
     def _watch():
         stop_event.wait()
-        A.log("AdvAttendance service stopping ...")
+        A.log("AdvAttend service stopping ...")
         try:
             A.DEVMAN.stop_flag.set()
             httpd.shutdown()
@@ -175,7 +175,7 @@ if IS_WIN:
             try:
                 import traceback
                 try:
-                    import advattendance as _A
+                    import advattend as _A
                     _A.log("SERVICE FATAL in worker:\n%s"
                            % traceback.format_exc())
                 except Exception:
@@ -239,12 +239,12 @@ if IS_WIN:
         if not _advapi32.StartServiceCtrlDispatcherW(table):
             err = ctypes.get_last_error()
             # 1063 = "not started as a service" (double clicked / console)
-            print("This program is the AdvAttendance Windows service wrapper.")
+            print("This program is the AdvAttend Windows service wrapper.")
             print("It was not started by the Windows service manager "
                   "(error %d)." % err)
             print("")
-            print("  Normal hub        : python advattendance.py serve")
-            print("  Install service   : python advattendance.py service-install")
+            print("  Normal hub        : python advattend.py serve")
+            print("  Install service   : python advattend.py service-install")
             print("  Debug (foreground): python service_main.py --console")
             sys.exit(1)
 
@@ -252,7 +252,7 @@ if IS_WIN:
 def main():
     if not IS_WIN:
         print("service_main.py is the Windows service wrapper.")
-        print("On this OS start the hub with:  python advattendance.py serve")
+        print("On this OS start the hub with:  python advattend.py serve")
         return
     if "--console" in sys.argv or "debug" in sys.argv:
         # foreground debug run - Ctrl+C stops it

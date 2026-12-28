@@ -1,4 +1,4 @@
-# Building AdvAttendance v2.0.2 on Windows
+# Building AdvAttend v2.2.0 on Windows
 
 One command:
 
@@ -6,9 +6,22 @@ One command:
 build.cmd
 ```
 
-(equals `py -3 scripts\build-all.py`). Requirements: Python 3.9+
-(`py -3`) on the PATH. Everything else is IN the tree: the embedded
-Python 3.11 runtime, the NSIS script, the 7-Zip SFX module.
+The script finds Python, checks NSIS and runs the full pipeline
+(`scripts\build-all.py`), then lists `dist\`. Requirements:
+
+1. **Python 3.9+** on the PATH - python.org installer ("Add to PATH")
+   or `winget install Python.Python.3.11`.
+2. **NSIS** - strongly recommended for the CORRECT Windows installer
+   (real wizard, Program-Files-style per-user install, shortcuts,
+   uninstaller - the same tool that made v2.0.2 "just work"):
+   `winget install NSIS.NSIS` or
+   https://nsis.sourceforge.io/Download
+   No NSIS? The build still succeeds with the bundled 7-Zip SFX
+   launcher (`installer\sfx\7za.exe` ships IN the tree; nothing to
+   install), but prefer NSIS.
+
+Linux/macOS equivalent: `sh build.sh` (the .deb is built in
+pure Python there - no dpkg-deb needed).
 
 ## The 8 steps
 
@@ -23,20 +36,36 @@ Python 3.11 runtime, the NSIS script, the 7-Zip SFX module.
 4. **live smoke test** - the hub is started against a throwaway data
    dir and `scripts\smoke_test.py` exercises the real API. If port
    9236 is taken (a live hub), the step warns and continues.
-5. **stage + package** - `dist\AdvAttendance-v2.0.2-portable.zip` and
-   `dist\AdvAttendance-v2.0.2-dev.zip` (+ scripts, setup.nsi).
-6. **Setup EXE** - `dist\AdvAttendance-Setup-v2.0.2.exe`:
+5. **stage** - the payload file set (Setup EXE payload = .deb payload,
+   identical sets; includes tool/devicesync.py + docs/user-guide.html).
+6. **Setup EXE** - `dist\AdvAttend-Setup-v2.2.0.exe`:
    - **NSIS first (the AdvPrint pattern):** if `makensis` is found
      (PATH or `C:\Program Files (x86)\NSIS\`), `installer\setup.nsi`
      produces the installer: installs to
-     `%LOCALAPPDATA%\Programs\AdvAttendance`, Start-at-logon + Start
+     `%LOCALAPPDATA%\Programs\AdvAttend`, Start-at-logon + Start
      Menu shortcuts, starts the hub, opens the console, uninstaller.
      Install NSIS from nsis.sourceforge.io to get this route.
    - **7-Zip SFX fallback (works everywhere, no NSIS needed):**
      `exe = 7zSD.sfx + config.txt + payload.7z` (official LZMA SDK
      module, shipped in `installer\sfx\`).
-7. **.deb** - `dpkg -i`, then `advattendance setup` (Linux only).
-8. **SHA256SUMS-2.0.2.txt**.
+7. **.deb** - pure-Python ar + tar.gz build (works on Windows,
+   macOS, Linux - no dpkg-deb needed). Install with
+   `sudo dpkg -i AdvAttend-v2.2.0.deb`, then `advattend setup`.
+   dist/ ends up with EXACTLY the two installers + SHA256SUMS - no
+   zips (v2.2.0).
+
+## Fixed in v2.2.0 (why the last EXE failed on your PC)
+
+The bundled runtime was still named `AdvAttendance.exe` and the
+hidden launchers (`START-*.vbs`) still pointed at `advattendance.py`
+- while every other script had been rebranded to `AdvAttend.exe` /
+`advattend.py`. Result: "file not found" on first start and a Setup
+EXE that could not install correctly. Everything now uses ONE set of
+names: `AdvAttend.exe` (runtime), `advattend.py` (hub),
+`advattend.ico` (icon), `~\.advattend` (data dir, old dir is
+migrated on first run), `installer\setup.nsi` (NSIS, version
+auto-synced from VERSION.txt at build time).
+8. **SHA256SUMS-2.2.0.txt**.
 
 ## Why v2.0.1's Setup EXE failed - and the fix
 
@@ -70,7 +99,7 @@ with `%~dp0` and hands over to `install\install-windows.bat setup`.
 ## Verify the EXE payload
 
 ```text
-"C:\Program Files\7-Zip\7z.exe" l dist\AdvAttendance-Setup-v2.0.2.exe
+"C:\Program Files\7-Zip\7z.exe" l dist\AdvAttend-Setup-v2.2.0.exe
 ```
-lists the 60+ payload files (tool, install, installer/runtime, ... and
+lists the 60+ payload files (tool, install, installer/runtime, docs ... and
 `setup-run.bat` at the root - the file the SFX launches).

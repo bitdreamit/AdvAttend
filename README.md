@@ -1,4 +1,10 @@
-# AdvAttendance v2.0.2
+# AdvAttend v2.2.0
+
+World-class attendance MIDDLEWARE:
+
+    multiple devices  <=>  AdvAttend  <=>  your website (http/https
+    (ZKTeco pull + push,                         or fully offline - the
+    API sources, simulator)                      outbox queues and retries)
 
 Biometric attendance hub (human + AI bot check-in devices) with an
 embedded web console, SQLite storage and auto-start. Built on the
@@ -13,12 +19,13 @@ embedded web console, SQLite storage and auto-start. Built on the
     installer/sfx/       official 7-Zip SFX module (no-NSIS fallback)
     install/             install-windows.bat, setup-run.bat,
                          install-unix.sh, START-*.vbs, hub-stop.ps1
+    tool/devicesync.py   standalone device bridge (pyzk based, optional)
     scripts/             build-all.py, embed_console.py, smoke_test.py
-    docs/                BUILD-WINDOWS.md, API.md
+    docs/                BUILD-WINDOWS.md, API.md, user-guide.html
 
 ## Use it
 
-**Windows - the easy way:** run `AdvAttendance-Setup-v2.0.2.exe`
+**Windows - the easy way:** run `AdvAttend-Setup-v2.0.2.exe`
 (one file: installs, auto-runs at logon, opens the console - no Python
 needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 
@@ -26,17 +33,26 @@ needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 `install\install-windows.bat` to register auto-run + Start Menu).
 
 **Linux / macOS:** `sh install/install-unix.sh` (auto-start, health
-check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttendance-v2.0.2.deb`
-then `advattendance setup`.
+check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.0.2.deb`
+then `advattend setup`.
 
 **Console:** http://127.0.0.1:9236/ui - first login `admin` / `admin123`.
+Three themes, Ctrl+K quick search, a Live sync screen (real middleware
+events) and - in the Connect tab - the **Website relay** card: set your
+website receiver URL + token, tick Enable, and every punch flows to
+your site; when the site is down the punches wait in the **Outbox**
+(SQLite) and retry automatically.
 
 ## Build (one command)
 
-    Windows:  build.cmd        (py -3 scripts\build-all.py)
-    Anywhere: python3 scripts/build-all.py
+    Windows:  build.cmd        (checks Python + NSIS, builds exe+deb+sums;
+                                install NSIS first: winget install NSIS.NSIS
+                                for the proper Windows installer)
+    Anywhere: python3 scripts/build-all.py   (or: sh build.sh)
 
 Steps: sync hub copies -> embed console -> compile gate -> live smoke
--> portable + dev zips -> **Setup EXE** (NSIS if makensis exists - the
-AdvPrint way; otherwise the shipped 7-Zip SFX module) -> .deb ->
-SHA256SUMS. MIT licensed - Bit Dream IT.
+(includes the website-relay loop against a mock website) -> stage ->
+**Setup EXE** (NSIS if makensis exists - the AdvPrint way; otherwise
+the shipped 7-Zip SFX module) -> **.deb** -> SHA256SUMS.
+dist/ contains EXACTLY the two installers - no zips.
+MIT licensed - Bit Dream IT.

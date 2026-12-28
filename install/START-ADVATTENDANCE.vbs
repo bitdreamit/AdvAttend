@@ -1,9 +1,9 @@
-' AdvAttendance v2.0.0 - hidden launcher, no console window
+' AdvAttend v2.0.0 - hidden launcher, no console window
 ' MANUAL / FALLBACK launcher only: normal installs start the hub
-' as the Startup app "AdvAttendance" (Task Manager > Startup apps)
+' as the Startup app "AdvAttend" (Task Manager > Startup apps)
 ' or from the tray icon. Double-click this file only when both
 ' are unavailable.
-' Hub log: %UserProfile%\.advattendance\hub.log
+' Hub log: %UserProfile%\.advattend\hub.log
 
 Option Explicit
 Dim sh, fso, base, hub, logdir, ts
@@ -12,20 +12,20 @@ Dim py, candidates, v, wout, wline
 Set sh  = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 base = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))
-hub  = base & "\tool\windows\hub\advattendance.py"
+hub  = base & "\tool\windows\hub\advattend.py"
 
 ' ---- 1) resolve the launcher -------------------------------------------
 py = ""
 
-' 1pre) BUNDLED runtime (full package) - prefers AdvAttendance.exe
-'       (= pythonw.exe renamed: Task Manager shows "AdvAttendance"
+' 1pre) BUNDLED runtime (full package) - prefers AdvAttend.exe
+'       (= pythonw.exe renamed: Task Manager shows "AdvAttend"
 '       instead of "python")
-If fso.FileExists(base & "\installer\runtime\AdvAttendance.exe") Then
-  py = base & "\installer\runtime\AdvAttendance.exe"
+If fso.FileExists(base & "\installer\runtime\AdvAttend.exe") Then
+  py = base & "\installer\runtime\AdvAttend.exe"
 ElseIf fso.FileExists(base & "\installer\runtime\pythonw.exe") Then
   py = base & "\installer\runtime\pythonw.exe"
-ElseIf fso.FileExists(base & "\runtime\AdvAttendance.exe") Then
-  py = base & "\runtime\AdvAttendance.exe"
+ElseIf fso.FileExists(base & "\runtime\AdvAttend.exe") Then
+  py = base & "\runtime\AdvAttend.exe"
 ElseIf fso.FileExists(base & "\runtime\pythonw.exe") Then
   py = base & "\runtime\pythonw.exe"
 End If
@@ -66,7 +66,7 @@ If py = "" And fso.FileExists("C:\Windows\pyw.exe") Then py = "C:\Windows\pyw.ex
 If py = "" Then py = "pythonw.exe"
 
 ' ---- 2) boot log - makes "why is nothing collecting" answerable --------
-logdir = sh.ExpandEnvironmentStrings("%UserProfile%\.advattendance")
+logdir = sh.ExpandEnvironmentStrings("%UserProfile%\.advattend")
 On Error Resume Next
 If Not fso.FolderExists(logdir) Then fso.CreateFolder(logdir)
 Set ts = fso.OpenTextFile(logdir & "\boot.log", 8, True)

@@ -1,11 +1,11 @@
-AdvAttendance v2.0.2 - START HERE
+AdvAttend v2.2.0 - START HERE
 =================================
 
 WINDOWS - THE EASY WAY
 ----------------------
-   AdvAttendance-Setup-v2.0.2.exe
+   AdvAttend-Setup-v2.2.0.exe
 Double-click it. One file does everything: installs to
-%LocalAppData%\Programs\AdvAttendance, registers Start-at-logon,
+%LocalAppData%\Programs\AdvAttend, registers Start-at-logon,
 starts the hub and opens the console. No Python needed, no admin
 rights. UNDO: install\UNINSTALL-WINDOWS.bat
 (If SmartScreen asks: More info -> Run anyway - one time.)
@@ -22,8 +22,8 @@ LINUX / macOS - THE EASY WAY
 (finds python3, registers auto-start at login, starts the hub,
  health-checks it, prints the console URL; undo:
  sh install/install-unix.sh --uninstall)
-On Debian/Ubuntu you can also install AdvAttendance-v2.0.2.deb:
-   sudo dpkg -i AdvAttendance-v2.0.2.deb   then:  advattendance setup
+On Debian/Ubuntu you can also install AdvAttend-v2.0.2.deb:
+   sudo dpkg -i AdvAttend-v2.2.0.deb   then:  advattend setup
 
 WHAT YOU GET
 ------------
@@ -32,15 +32,18 @@ WHAT YOU GET
    - hub + tray icon near the clock (Open Console / Restart hub /
      Start at logon / Exit)
    - starts again automatically at every logon
-   - data in %LocalAppData%\.advattendance (Windows) or
-     ~/.advattendance (Unix); API keys + doctor in the console
+   - data in %LocalAppData%\.advattend (Windows) or
+     ~/.advattend (Unix); API keys + doctor in the console
 
 BUILD IT YOURSELF (ONE COMMAND)
 -------------------------------
-   build.cmd                (Windows)
+   build.cmd                (Windows - checks Python + NSIS for you;
+                             install NSIS once: winget install NSIS.NSIS)
+   sh build.sh              (Linux / macOS)
    python3 scripts/build-all.py   (anywhere)
 8 steps, AdvPrint pattern: sync -> embed console -> compile -> smoke
--> zips -> Setup EXE (NSIS / 7-Zip SFX) -> .deb -> SHA256SUMS.
+-> Setup EXE (NSIS / 7-Zip SFX) -> .deb -> SHA256SUMS.
+dist/ ends up with EXACTLY TWO installers - the Setup EXE and the deb.
 See docs\BUILD-WINDOWS.md for details and the EXE bug story.
 
 MIT licensed - Bit Dream IT

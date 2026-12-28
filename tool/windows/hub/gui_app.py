@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AdvAttendance v2.0.1 - PREMIUM GRAPHICAL WINDOW (gui_app v2)
+AdvAttend v2.0.1 - PREMIUM GRAPHICAL WINDOW (gui_app v2)
 by Bit Dream IT. MIT license.
 
 The native window hosts THE ONE UI: the hub serves the console at
@@ -44,15 +44,15 @@ import webbrowser
 VERSION = "2.0.1"
 PORT = 9236
 URL = "http://127.0.0.1:%d/ui" % PORT
-TITLE = "AdvAttendance Console v%s - THE ONE UI" % VERSION
+TITLE = "AdvAttend Console v%s - THE ONE UI" % VERSION
 HERE = os.path.dirname(os.path.abspath(__file__))
-HUB = os.path.join(HERE, "advattendance.py")   # v2 fix: sibling, not parent
+HUB = os.path.join(HERE, "advattend.py")   # v2 fix: sibling, not parent
 
 
 def hub_token():
     """Read the hub's current bootstrap token from its config (best effort)."""
     for base in (os.environ.get("ADVATT_DATA") or
-                 os.path.expanduser("~/.advattendance"), HERE):
+                 os.path.expanduser("~/.advattend"), HERE):
         try:
             with open(os.path.join(base, "config.json")) as fh:
                 return str(json.load(fh).get("token") or "")
@@ -213,7 +213,7 @@ def run_browser_app(url):
     args = [exe, "--app=" + url,
             "--window-size=1280,840",
             "--user-data-dir=" + os.path.join(
-                os.path.expanduser("~"), ".advattendance", "app-window"),
+                os.path.expanduser("~"), ".advattend", "app-window"),
             "--no-first-run", "--no-default-browser-check"]
     try:
         if os.name == "nt":

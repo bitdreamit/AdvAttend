@@ -1,5 +1,5 @@
 # ============================================================
-#  AdvAttendance v2.0.0 - bullet-proof hub stop
+#  AdvAttend v2.0.0 - bullet-proof hub stop
 #  Used by the Setup (upgrade) and the Uninstaller: the service
 #  and every hub process are stopped AND the service removed
 #  BEFORE any file is overwritten or deleted.
@@ -7,10 +7,10 @@
 # ============================================================
 $ErrorActionPreference = 'SilentlyContinue'
 
-Write-Host "  [1/4] stopping the AdvAttendance service (if installed)..."
-$svc = Get-Service -Name AdvAttendance -ErrorAction SilentlyContinue
+Write-Host "  [1/4] stopping the AdvAttend service (if installed)..."
+$svc = Get-Service -Name AdvAttend -ErrorAction SilentlyContinue
 if ($svc) {
-  Stop-Service -Name AdvAttendance -Force
+  Stop-Service -Name AdvAttend -Force
   $i = 0
   while ($svc.Status -ne 'Stopped' -and $i -lt 20) {
     Start-Sleep -Milliseconds 500
@@ -19,13 +19,13 @@ if ($svc) {
   }
   if ($svc.Status -ne 'Stopped') {
     # stuck in STOP_PENDING: kill the service process by PID
-    $p = (Get-CimInstance Win32_Service -Filter "Name='AdvAttendance'").ProcessId
+    $p = (Get-CimInstance Win32_Service -Filter "Name='AdvAttend'").ProcessId
     if ($p -and $p -ne 0) { Stop-Process -Id $p -Force }
     Start-Sleep -Milliseconds 800
   }
   # remove the registration so no half-dead service survives an
   # upgrade - Setup re-installs it when wanted
-  sc.exe delete AdvAttendance | Out-Null
+  sc.exe delete AdvAttend | Out-Null
   Write-Host "        service stopped and deregistered"
 } else {
   Write-Host "        no service installed"
@@ -45,7 +45,7 @@ Get-NetTCPConnection -LocalPort 9236 -State Listen -ErrorAction SilentlyContinue
   ForEach-Object { Stop-Process -Id $_ -Force }
 
 Write-Host "  [4/4] stopping renamed hub images..."
-Stop-Process -Name AdvAttendance -Force
+Stop-Process -Name AdvAttend -Force
 Start-Sleep -Milliseconds 700
 
 Write-Host "  hub stopped - files are free now."

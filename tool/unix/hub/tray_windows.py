@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""AdvAttendance - Windows system tray icon (pure stdlib, ctypes only).
+"""AdvAttend - Windows system tray icon (pure stdlib, ctypes only).
 
 Gives the hub a REAL identity on Windows (the AdvPrint-Pro tray pattern):
   * a badge icon in the tray area (bottom-right corner)
-  * tooltip "AdvAttendance vX.Y - running on http://127.0.0.1:PORT"
+  * tooltip "AdvAttend vX.Y - running on http://127.0.0.1:PORT"
   * right-click menu:  Open Console / Restart hub /
     Start at logon (check) / Exit
   * double-click opens THE ONE UI console
@@ -36,7 +36,7 @@ import os
 import threading
 from ctypes import wintypes
 
-APP = "AdvAttendance"
+APP = "AdvAttend"
 
 # ---- win32 constants -------------------------------------------------
 WM_NULL            = 0x0000
@@ -83,7 +83,7 @@ DWMWCP_ROUND       = 2
 M_OPEN, M_TEST, M_PAUSE, M_AUTO, M_EXIT, M_RESTART, M_FIREWALL = (
     1001, 1002, 1003, 1004, 1005, 1006, 1007)
 
-# menu colors (COLORREF = 0x00BBGGRR) - the AdvAttendance console palette:
+# menu colors (COLORREF = 0x00BBGGRR) - the AdvAttend console palette:
 # navy background, EMERALD hover, near-white text, green checkmarks
 COL_BG     = 0x301B0D              # dark navy  RGB(13, 27, 48)
 COL_HOVER  = 0x699605              # emerald    RGB(5, 150, 105)
@@ -782,7 +782,7 @@ class Tray(object):
 
     # ---- menu (self-drawn, native fallback) --------------------------
     def _menu_items(self):
-        # The AdvAttendance tray = the AdvPrint-Pro tray: a small launcher
+        # The AdvAttend tray = the AdvPrint-Pro tray: a small launcher
         # (the whole control surface lives in THE ONE UI console) plus the
         # one switch people otherwise hunt for: Start at logon.
         return [

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # ============================================================
-#  AdvAttendance - Control Tool  (scriptable helper, v2.0.1)
+#  AdvAttend - Control Tool  (scriptable helper, v2.0.1)
 #  by Bit Dream IT - MIT license.
 # ------------------------------------------------------------
 #  Running it WITHOUT arguments opens THE ONE UI console in the
@@ -44,9 +44,9 @@ HIDE = 0x08000000 if IS_WIN else 0
 
 
 def _load_hub():
-    """Import the hub module (this folder ships next to advattendance.py)."""
-    import advattendance
-    return advattendance
+    """Import the hub module (this folder ships next to advattend.py)."""
+    import advattend
+    return advattend
 
 
 def _port():
@@ -127,7 +127,7 @@ def start_hub(wait=True):
     if hub_running():
         return True
     hub = _load_hub()
-    script = os.path.join(hub.hub_dir(), "advattendance.py")
+    script = os.path.join(hub.hub_dir(), "advattend.py")
     cmd = [sys.executable, script, "serve"]
     try:
         if IS_WIN:
@@ -175,7 +175,7 @@ def open_dashboard():
 def cmd_status():
     ok, info = _health()
     hub = _load_hub()
-    print("AdvAttendance v%s - status" % hub.VERSION)
+    print("AdvAttend v%s - status" % hub.VERSION)
     if ok:
         print("  hub      : RUNNING on port %d (v%s, uptime %ss)"
               % (_port(), info.get("version"), info.get("uptime_sec")))
@@ -242,7 +242,7 @@ def cmd_autorun(enable):
 
 def cmd_uninstall():
     hub = _load_hub()
-    print("[..] removing AdvAttendance from this machine ...")
+    print("[..] removing AdvAttend from this machine ...")
     print("  1) stop the hub")
     _stop_port_pids()
     print("  2) remove the start-at-logon auto-run")
@@ -263,7 +263,7 @@ def main(argv):
             print("[OK] hub running on port %d" % _port())
             return 0
         print("[X] hub did not answer - run it in a window first:")
-        print("    python tool/advattendance.py serve   (or run_hub.bat)")
+        print("    python tool/advattend.py serve   (or run_hub.bat)")
         return 1
     if cmd == "stop":
         return cmd_stop()
@@ -288,7 +288,7 @@ def main(argv):
     if cmd in ("uninstall", "remove"):
         return cmd_uninstall()
     if cmd in ("version", "-v", "--version"):
-        print("AdvAttendance control tool v%s" % _load_hub().VERSION)
+        print("AdvAttend control tool v%s" % _load_hub().VERSION)
         return 0
     if cmd in ("help", "-h", "--help"):
         print(__doc__)

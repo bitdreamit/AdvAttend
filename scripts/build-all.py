@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AdvAttendance v2.0.2 - build-all (THE ADVPRINT PATTERN, simplified)
+"""AdvAttend v2.0.2 - build-all (THE ADVPRINT PATTERN, simplified)
 
 Flow (each step prints one line):
   1/8  sync hub copies        tool/unix/hub == tool/windows/hub (bytes)
@@ -9,7 +9,7 @@ Flow (each step prints one line):
   5/8  stage + package        portable.zip + dev.zip
   6/8  Setup EXE              NSIS (AdvPrint way) if makensis exists,
                               else the shipped 7-Zip SFX module - both
-                              produce AdvAttendance-Setup-<V>.exe
+                              produce AdvAttend-Setup-<V>.exe
   7/8  .deb (Linux/Unix)      dpkg-deb
   8/8  SHA256 checksums
 
@@ -25,9 +25,11 @@ import sys
 import tempfile
 import time
 import urllib.request
+import re
+import tarfile
 import zipfile
 
-APP = "AdvAttendance"
+APP = "AdvAttend"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "dist")
 IS_WIN = (os.name == "nt")
@@ -35,6 +37,18 @@ VERSION = open(os.path.join(ROOT, "VERSION.txt")).read().strip().split()[-1]
 HUB_WIN = os.path.join(ROOT, "tool", "windows", "hub")
 HUB_UNIX = os.path.join(ROOT, "tool", "unix", "hub")
 PORT = 9236
+
+
+def sync_nsis_version():
+    """Keep installer/setup.nsi !define VER in sync with VERSION.txt."""
+    p = os.path.join(ROOT, "installer", "setup.nsi")
+    if not os.path.isfile(p):
+        return
+    s = open(p, encoding="utf-8", newline="").read()
+    n = re.sub(r'!define VER "[^"]*"', '!define VER "%s"' % VERSION, s)
+    if n != s:
+        open(p, "w", encoding="utf-8", newline="").write(n)
+        print("[OK] setup.nsi VER synced to %s" % VERSION)
 
 
 def step(title):
@@ -60,12 +74,12 @@ def wipe(path):
 
 # ---------------------------------------------------------- 1. sync
 def sync_hubs():
-    win = open(os.path.join(HUB_WIN, "advattendance.py"), "rb").read()
+    win = open(os.path.join(HUB_WIN, "advattend.py"), "rb").read()
     os.makedirs(HUB_UNIX, exist_ok=True)
-    open(os.path.join(HUB_UNIX, "advattendance.py"), "wb").write(win)
+    open(os.path.join(HUB_UNIX, "advattend.py"), "wb").write(win)
     # console.html + modules ride along identically
     for f in ("console.html", "gui_app.py", "tray_windows.py",
-              "service_main.py", "tool.py", "advattendance.ico"):
+              "service_main.py", "tool.py", "advattend.ico"):
         src = os.path.join(HUB_WIN, f)
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(HUB_UNIX, f))
@@ -99,20 +113,20 @@ def smoke(skip):
         return
     # free the port first (a live hub would collide)
     if IS_WIN:
-        subprocess.run(["taskkill", "/F", "/IM", "AdvAttendance.exe"],
+        subprocess.run(["taskkill", "/F", "/IM", "AdvAttend.exe"],
                        capture_output=True)
     else:
-        subprocess.run(["pkill", "-f", "advattendance.py serve"],
+        subprocess.run(["pkill", "-f", "advattend.py serve"],
                        capture_output=True)
         time.sleep(1)
     data = tempfile.mkdtemp(prefix="advatt-smoke-")
-    # FULLY isolated: data dir + home (a stale ~/.advattendance would
+    # FULLY isolated: data dir + home (a stale ~/.advattend would
     # break the bootstrap-token roundtrip, and autostart would write
     # into the real home)
     env = dict(os.environ, ADVATT_DATA=data, HOME=data,
                USERPROFILE=data, APPDATA=data)
     hub = subprocess.Popen(
-        [sys.executable, os.path.join(HUB_WIN, "advattendance.py"), "serve"],
+        [sys.executable, os.path.join(HUB_WIN, "advattend.py"), "serve"],
         cwd=HUB_WIN, env=env,
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     up = False
@@ -136,6 +150,9 @@ def smoke(skip):
                            capture_output=True, text=True, timeout=300,
                            env=env)
         sys.stdout.write(r.stdout[-1500:] if len(r.stdout) > 1500 else r.stdout)
+        if r.returncode != 0:
+            tail = (r.stderr or "")[-600:]
+            fail("smoke test crashed (rc=%d): %s" % (r.returncode, tail))
         if "FAIL" in r.stdout and "0 failed" not in r.stdout:
             fail("smoke test failed")
     finally:
@@ -159,6 +176,9 @@ def stage_portable(stage):
     os.makedirs(stage)
     shutil.copytree(HUB_WIN, os.path.join(stage, "tool", "windows", "hub"))
     shutil.copytree(HUB_UNIX, os.path.join(stage, "tool", "unix", "hub"))
+    ds = os.path.join(ROOT, "tool", "devicesync.py")
+    if os.path.isfile(ds):
+        copy2(ds, os.path.join(stage, "tool", "devicesync.py"))
     shutil.copytree(os.path.join(ROOT, "install"), os.path.join(stage, "install"))
     shutil.copytree(os.path.join(ROOT, "installer", "runtime"),
                     os.path.join(stage, "installer", "runtime"))
@@ -169,8 +189,10 @@ def stage_portable(stage):
         if os.path.isfile(p):
             copy2(p, os.path.join(stage, "installer", "sfx", f))
     os.makedirs(os.path.join(stage, "docs"))
-    for f in ("BUILD-WINDOWS.md", "API.md"):
-        copy2(os.path.join(ROOT, "docs", f), os.path.join(stage, "docs", f))
+    for f in ("BUILD-WINDOWS.md", "API.md", "user-guide.html"):
+        p = os.path.join(ROOT, "docs", f)
+        if os.path.isfile(p):
+            copy2(p, os.path.join(stage, "docs", f))
     for f in ("run_hub.bat", "run_hub.sh", "VERSION.txt", "README.md",
               "START-HERE.txt", "LICENSE", "CHANGELOG.md"):
         copy2(os.path.join(ROOT, f), os.path.join(stage, f))
@@ -195,10 +217,12 @@ def zip_dir(src_tree, files, out_path):
     with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED,
                          compresslevel=9) as z:
         for rel in files:
-            z.write(os.path.join(src_tree, rel), "AdvAttendance-" + VERSION + "/" + rel)
+            z.write(os.path.join(src_tree, rel), "AdvAttend-" + VERSION + "/" + rel)
 
 
 def package(stage):
+    """v2.1.0: NO zips in dist - build.cmd auto-produces exactly two
+    executables: the Windows Setup EXE and the Linux .deb."""
     rels = []
     for dirpath, dirnames, filenames in os.walk(stage):
         dirnames[:] = [d for d in dirnames if d != "__pycache__"]
@@ -206,33 +230,8 @@ def package(stage):
             rels.append(os.path.relpath(os.path.join(dirpath, f), stage)
                         .replace(os.sep, "/"))
     rels.sort()
-    zport = os.path.join(DIST, "%s-v%s-portable.zip" % (APP, VERSION))
-    zip_dir(stage, rels, zport)
-    print("[OK] %s-portable.zip  (%d files)"
-          % (os.path.basename(zport), len(rels)))
-
-    dev_extra = []
-    for dirpath, dirnames, filenames in os.walk(os.path.join(ROOT, "scripts")):
-        dirnames[:] = [d for d in dirnames if d != "__pycache__"]
-        for f in filenames:
-            dev_extra.append(os.path.relpath(os.path.join(dirpath, f),
-                                             ROOT).replace(os.sep, "/"))
-    dev_extra.append("installer/setup.nsi")
-    wipe(os.path.join(DIST, "_dev-stage"))
-    shutil.copytree(stage, os.path.join(DIST, "_dev-stage"))
-    for rel in dev_extra:
-        dst = os.path.join(DIST, "_dev-stage", rel.replace("/", os.sep))
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        copy2(os.path.join(ROOT, rel), dst)
-    zdev = os.path.join(DIST, "%s-v%s-dev.zip" % (APP, VERSION))
-    rels2 = sorted(os.path.relpath(os.path.join(dp, f),
-                                   os.path.join(DIST, "_dev-stage")).replace(os.sep, "/")
-                   for dp, dn, fn in os.walk(os.path.join(DIST, "_dev-stage"))
-                   if "__pycache__" not in dp for f in fn)
-    zip_dir(os.path.join(DIST, "_dev-stage"), rels2, zdev)
-    wipe(os.path.join(DIST, "_dev-stage"))
-    print("[OK] %s-dev.zip  (%d files)" % (os.path.basename(zdev), len(rels2)))
-    return zport, zdev
+    print("[OK] staged %d files (Setup EXE payload = .deb payload)" % len(rels))
+    return rels
 
 
 # ---------------------------------------------------------- 6. exe
@@ -336,58 +335,127 @@ def _make_payload_7z(tree, payload):
 
 
 # ---------------------------------------------------------- 7. deb
+AR_MAGIC = b"!<arch>\n"
+
+
+def _ar_member(name, data):
+    hdr = "{:<16}{:<12}{:<6}{:<6}{:<8}{:<10}".format(
+        name, "0", "0", "0", "100644", str(len(data)))
+    hdr += "`\n"
+    assert len(hdr) == 60
+    out = hdr.encode("ascii") + data
+    if len(out) % 2:
+        out += b"\n"
+    return out
+
+
+def _gz_bytes(mode_tree):
+    """mode_tree: list of (tar_path, mode, kind, src_bytes|src_path)."""
+    import io
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        for path, mode, kind, src in mode_tree:
+            ti = tarfile.TarInfo(path)
+            ti.mode = mode
+            ti.uid = ti.gid = 0
+            ti.uname = ti.gname = "root"
+            ti.mtime = 0
+            if kind == "dir":
+                ti.type = tarfile.DIRTYPE
+                ti.size = 0
+                tf.addfile(ti)
+            else:
+                if kind == "file":
+                    data = open(src, "rb").read()
+                else:
+                    data = src if isinstance(src, bytes) else src.encode("utf-8")
+                ti.size = len(data)
+                tf.addfile(ti, io.BytesIO(data))
+    return buf.getvalue()
+
+
 def build_deb():
-    if not shutil.which("dpkg-deb"):
-        print("[i] .deb skipped (dpkg-deb not found - Linux only)")
-        return None
+    """Pure-Python .deb (ar + tar.gz) - no dpkg-deb needed, so
+    build.cmd works on Windows, macOS and Linux alike."""
     stage = os.path.join(DIST, "_deb-stage")
     wipe(stage)
-    pkg = os.path.join(stage, "advattendance")
-    os.makedirs(os.path.join(pkg, "DEBIAN"))
-    root = os.path.join(pkg, "opt", "advattendance")
-    os.makedirs(os.path.join(pkg, "usr", "bin"))
-    shutil.copytree(HUB_UNIX, os.path.join(root, "tool", "unix", "hub"))
-    shutil.copytree(os.path.join(ROOT, "install"), os.path.join(root, "install"))
-    os.makedirs(os.path.join(root, "docs"))
-    for f in ("BUILD-WINDOWS.md", "API.md"):
-        copy2(os.path.join(ROOT, "docs", f), os.path.join(root, "docs", f))
+    os.makedirs(stage)
+    files = []          # (tar_path, fs_path)
+    text = {}           # tar_path -> bytes (generated files)
+
+    def add_tree(base_fs, base_tar):
+        for dirpath, dirnames, filenames in os.walk(base_fs):
+            dirnames[:] = [d for d in dirnames if d != "__pycache__"]
+            for f in filenames:
+                full = os.path.join(dirpath, f)
+                rel = os.path.relpath(full, base_fs).replace(os.sep, "/")
+                files.append((base_tar + "/" + rel if base_tar else rel, full))
+            # parent dirs are derived from file paths below
+
+    add_tree(HUB_UNIX, "opt/advattend/tool/unix/hub")
+    ds = os.path.join(ROOT, "tool", "devicesync.py")
+    if os.path.isfile(ds):
+        files.append(("opt/advattend/tool/devicesync.py", ds))
+    add_tree(os.path.join(ROOT, "install"), "opt/advattend/install")
+    for f in ("BUILD-WINDOWS.md", "API.md", "user-guide.html"):
+        p = os.path.join(ROOT, "docs", f)
+        if os.path.isfile(p):
+            files.append(("opt/advattend/docs/" + f, p))
     for f in ("run_hub.sh", "VERSION.txt", "README.md", "START-HERE.txt",
               "LICENSE", "CHANGELOG.md"):
-        copy2(os.path.join(ROOT, f), os.path.join(root, f))
-    launcher = os.path.join(pkg, "usr", "bin", "advattendance")
-    with open(launcher, "w", newline="\n") as fh:
-        fh.write("#!/bin/sh\n"
-                 "# %s v%s - command launcher\n" % (APP, VERSION)
-                 + 'case "$1" in\n'
-                 '  setup)     sh /opt/advattendance/install/install-unix.sh ;;\n'
-                 '  uninstall) sh /opt/advattendance/install/install-unix.sh --uninstall ;;\n'
-                 '  *) exec python3 /opt/advattendance/tool/unix/hub/advattendance.py "$@" ;;\n'
-                 'esac\n')
-    os.chmod(launcher, 0o755)
-    os.chmod(os.path.join(root, "install", "install-unix.sh"), 0o755)
-    with open(os.path.join(pkg, "DEBIAN", "control"), "w", newline="\n") as fh:
-        fh.write("Package: advattendance\nVersion: %s\nArchitecture: all\n"
-                 "Section: utils\nPriority: optional\n"
-                 "Maintainer: Bit Dream IT <advattendance@localhost>\n"
-                 "Depends: python3 (>= 3.9)\n"
-                 "Description: AdvAttendance - biometric attendance hub\n"
-                 " Portable attendance hub (human + AI bot check-in devices)\n"
-                 " with an embedded web console, SQLite storage and auto-start\n"
-                 " support. After install run:  advattendance setup\n" % VERSION)
-    with open(os.path.join(pkg, "DEBIAN", "postinst"), "w", newline="\n") as fh:
-        fh.write("#!/bin/sh\n"
-                 "echo 'AdvAttendance installed. One-click setup:'\n"
-                 "echo '  advattendance setup'\n"
-                 "echo 'Console: http://127.0.0.1:9236/ui (admin / admin123)'\n")
-    os.chmod(os.path.join(pkg, "DEBIAN", "postinst"), 0o755)
+        files.append(("opt/advattend/" + f, os.path.join(ROOT, f)))
+    text["usr/bin/advattend"] = (
+        "#!/bin/sh\n"
+        "# %s v%s - command launcher\n" % (APP, VERSION)
+        + 'case "$1" in\n'
+        '  setup)     sh /opt/advattend/install/install-unix.sh ;;\n'
+        '  uninstall) sh /opt/advattend/install/install-unix.sh --uninstall ;;\n'
+        '  *) exec python3 /opt/advattend/tool/unix/hub/advattend.py "$@" ;;\n'
+        'esac\n')
+    text["DEBIAN/control"] = (
+        "Package: advattend\nVersion: %s\nArchitecture: all\n"
+        "Section: utils\nPriority: optional\n"
+        "Maintainer: Bit Dream IT <advattend@localhost>\n"
+        "Depends: python3 (>= 3.9)\n"
+        "Description: AdvAttend - biometric attendance hub\n"
+        " Portable attendance hub (human + AI bot check-in devices)\n"
+        " with an embedded web console, SQLite storage and auto-start\n"
+        " support. After install run:  advattend setup\n" % VERSION)
+    text["DEBIAN/postinst"] = (
+        "#!/bin/sh\n"
+        "echo 'AdvAttend installed. One-click setup:'\n"
+        "echo '  advattend setup'\n"
+        "echo 'Console: http://127.0.0.1:9236/ui (admin / admin123)'\n")
+
+    dirs = {"opt", "opt/advattend", "usr"}
+    for tp, _ in files:
+        parts = tp.split("/")
+        for i in range(1, len(parts)):
+            dirs.add("/".join(parts[:i]))
+    dirs |= {"opt/advattend/tool", "opt/advattend/docs", "opt/advattend/install"}
+    dirs.discard("")
+
+    data_tree = [(d, 0o755, "dir", None) for d in sorted(dirs)]
+    for tp, fs in files:
+        mode = 0o755 if tp.endswith(".sh") else 0o644
+        data_tree.append((tp, mode, "file", fs))
+    for tp, content in text.items():
+        mode = 0o755 if tp in ("usr/bin/advattend", "DEBIAN/postinst") \
+            else 0o644
+        data_tree.append((tp, mode, "bytes", content))
+
+    control_tree = [("control", 0o644, "bytes", text["DEBIAN/control"]),
+                    ("postinst", 0o755, "bytes", text["DEBIAN/postinst"])]
+
     out = os.path.join(DIST, "%s-v%s.deb" % (APP, VERSION))
-    r = subprocess.run(["dpkg-deb", "--build", "--root-owner-group", pkg, out],
-                       capture_output=True, text=True)
+    with open(out, "wb") as fo:
+        fo.write(AR_MAGIC)
+        fo.write(_ar_member("debian-binary", b"2.0\n"))
+        fo.write(_ar_member("control.tar.gz", _gz_bytes(control_tree)))
+        fo.write(_ar_member("data.tar.gz", _gz_bytes(data_tree)))
     wipe(stage)
-    if not os.path.isfile(out):
-        print("[!] dpkg-deb failed: %s" % ((r.stderr or r.stdout or "")[-300:]))
-        return None
-    print("[OK] %s  (%.1f KB) - dpkg -i, then: advattendance setup"
+    print("[OK] %s  (%.1f KB) - dpkg -i, then: advattend setup  "
+          "(pure-Python deb, no dpkg-deb needed)"
           % (os.path.basename(out), os.path.getsize(out) / 1024))
     return out
 
@@ -411,12 +479,13 @@ def main():
     step("4/8  live smoke test")
     smoke(skip_smoke)
 
-    step("5/8  stage + package (portable + dev)")
+    step("5/8  stage payload (Setup EXE + .deb file set)")
     stage = os.path.join(DIST, "_stage")
     stage_portable(stage)
-    zport, zdev = package(stage)
+    package(stage)
 
     step("6/8  Setup EXE (NSIS first, 7-Zip SFX fallback)")
+    sync_nsis_version()
     setup_exe = build_exe(stage)
     wipe(stage)
 
@@ -424,8 +493,7 @@ def main():
     deb = build_deb()
 
     step("8/8  SHA256 checksums")
-    arts = [zport, zdev] + ([setup_exe] if setup_exe else []) \
-        + ([deb] if deb else [])
+    arts = ([setup_exe] if setup_exe else []) + ([deb] if deb else [])
     sums = os.path.join(DIST, "SHA256SUMS-%s.txt" % VERSION)
     with open(sums, "w", newline="\n") as fh:
         for f in arts:

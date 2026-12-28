@@ -1,4 +1,4 @@
-' AdvAttendance v2.0.0 - console launcher (the premium window)
+' AdvAttend v2.0.0 - console launcher (the premium window)
 ' Starts gui_app v2: the native window hosting THE ONE UI console
 ' (pywebview -> Qt WebEngine -> GTK WebKit -> Chrome app window ->
 ' default browser). The hub is auto-started by gui_app when needed
@@ -12,19 +12,19 @@ Dim py, candidates, v, wout, wline
 Set sh  = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 base = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))
-hub  = base & "\tool\windows\hub\advattendance.py"
+hub  = base & "\tool\windows\hub\advattend.py"
 gui  = base & "\tool\windows\hub\gui_app.py"
 
 ' ---- 1) resolve the launcher -------------------------------------------
 py = ""
 
 ' 1pre) bundled runtime (full package)
-If fso.FileExists(base & "\installer\runtime\AdvAttendance.exe") Then
-  py = base & "\installer\runtime\AdvAttendance.exe"
+If fso.FileExists(base & "\installer\runtime\AdvAttend.exe") Then
+  py = base & "\installer\runtime\AdvAttend.exe"
 ElseIf fso.FileExists(base & "\installer\runtime\pythonw.exe") Then
   py = base & "\installer\runtime\pythonw.exe"
-ElseIf fso.FileExists(base & "\runtime\AdvAttendance.exe") Then
-  py = base & "\runtime\AdvAttendance.exe"
+ElseIf fso.FileExists(base & "\runtime\AdvAttend.exe") Then
+  py = base & "\runtime\AdvAttend.exe"
 ElseIf fso.FileExists(base & "\runtime\python.exe") Then
   py = base & "\runtime\python.exe"
 End If
@@ -64,8 +64,8 @@ If py = "" Then py = "python.exe"
 
 ' ---- 2) launch the console window (hub auto-starts if needed) ----------
 If Not fso.FileExists(gui) Then
-  MsgBox "gui_app.py not found next to advattendance.py:" & vbCrLf & gui, _
-         16, "AdvAttendance"
+  MsgBox "gui_app.py not found next to advattend.py:" & vbCrLf & gui, _
+         16, "AdvAttend"
   WScript.Quit 1
 End If
 sh.CurrentDirectory = base & "\tool\windows\hub"

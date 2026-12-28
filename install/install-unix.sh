@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================
-#  AdvAttendance v2.0.1 - one-click setup for Linux / macOS
+#  AdvAttend v2.0.1 - one-click setup for Linux / macOS
 #  (the Unix counterpart of install-windows.bat / the Setup.exe)
 #
 #    sh install/install-unix.sh            install + auto-run + start
@@ -10,32 +10,32 @@
 #    1. stops any old hub holding port 9236
 #    2. finds python3 (>= 3.9) - the only dependency
 #    3. registers AUTO-START at login
-#       (Linux desktop: ~/.config/autostart/advattendance.desktop)
+#       (Linux desktop: ~/.config/autostart/advattend.desktop)
 #    4. starts the hub now (nohup, background) and health-checks it
 #    5. prints the console URL (login admin / admin123)
-#  Data lives in ~/.advattendance/.  MIT licensed - Bit Dream IT
+#  Data lives in ~/.advattend/.  MIT licensed - Bit Dream IT
 # ============================================================
 BASE="`cd \"\`dirname \"$0\"\`/..\" && pwd`"
-HUBPY="$BASE/tool/unix/hub/advattendance.py"
+HUBPY="$BASE/tool/unix/hub/advattend.py"
 PORT=9236
-CONF="$HOME/.advattendance"
-DESK="$HOME/.config/autostart/advattendance.desktop"
+CONF="$HOME/.advattend"
+DESK="$HOME/.config/autostart/advattend.desktop"
 
 if [ "$1" = "--uninstall" ]; then
   echo "[..] Stopping the hub ..."
-  pkill -f "advattendance.py serve" 2>/dev/null && echo "[OK] Hub stopped" || echo "[OK] Hub was not running"
+  pkill -f "advattend.py serve" 2>/dev/null && echo "[OK] Hub stopped" || echo "[OK] Hub was not running"
   if [ -f "$DESK" ]; then rm -f "$DESK"; echo "[OK] Auto-start removed ($DESK)"; fi
-  echo "[OK] AdvAttendance uninstalled. Data kept in $CONF"
+  echo "[OK] AdvAttend uninstalled. Data kept in $CONF"
   echo "     Delete it manually if you want:  rm -rf \"$CONF\""
   exit 0
 fi
 
 echo ""
 echo "  =============================================="
-echo "   AdvAttendance  -  one-click setup (Unix)"
+echo "   AdvAttend  -  one-click setup (Unix)"
 echo "  =============================================="
 echo "[..] Stopping any old hub on port $PORT ..."
-pkill -f "advattendance.py serve" 2>/dev/null; sleep 1
+pkill -f "advattend.py serve" 2>/dev/null; sleep 1
 
 # ---- python3 (the ONLY dependency) --------------------------------
 PY=""
@@ -64,10 +64,10 @@ if [ -d "$HOME/.config/autostart" ]; then
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=AdvAttendance
+Name=AdvAttend
 Comment=Biometric attendance hub (auto-start at logon)
 Exec=$PY $HUBPY serve
-Icon=$BASE/tool/unix/hub/advattendance.ico
+Icon=$BASE/tool/unix/hub/advattend.ico
 Terminal=false
 X-GNOME-Autostart-enabled=true
 DESK
@@ -101,7 +101,7 @@ if [ -n "$UP" ]; then
   echo "   Login   :  admin / admin123   (first time)"
   echo "   Data    :  $CONF/attendance.db"
   echo "   Log     :  $CONF/hub.log"
-  echo "   Stop    :  pkill -f advattendance.py serve"
+  echo "   Stop    :  pkill -f advattend.py serve"
   echo ""
   command -v xdg-open >/dev/null 2>&1 && xdg-open "http://127.0.0.1:$PORT/ui" 2>/dev/null || true
   command -v open >/dev/null 2>&1 && open "http://127.0.0.1:$PORT/ui" 2>/dev/null || true

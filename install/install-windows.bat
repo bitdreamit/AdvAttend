@@ -1,13 +1,13 @@
 @echo off
 REM ============================================================
-REM  AdvAttendance v2.0.1 - ONE-CLICK Windows setup
-REM  (this file is ALSO the engine inside AdvAttendance-Setup-*.exe)
+REM  AdvAttend v2.0.1 - ONE-CLICK Windows setup
+REM  (this file is ALSO the engine inside AdvAttend-Setup-*.exe)
 REM
 REM  Two modes:
 REM    install-windows.bat            -> portable in-place install
 REM    install-windows.bat setup      -> SETUP.EXE mode: copy the tree
 REM                                      to %LocalAppData%\Programs\
-REM                                      AdvAttendance, then install
+REM                                      AdvAttend, then install
 REM                                      from THERE (the AdvPrint-Pro
 REM                                      pattern - the temp extraction
 REM                                      folder disappears, the install
@@ -19,9 +19,9 @@ REM    2. stops any OLD hub still holding port 9236
 REM    3. finds Python (a bundled runtime in installer\runtime is
 REM       used first when present - NO system Python needed)
 REM    4. registers AUTO-RUN as a NORMAL STARTUP APP:
-REM       "AdvAttendance" shows in Task Manager > Startup apps
+REM       "AdvAttend" shows in Task Manager > Startup apps
 REM    5. starts the hub now, hidden, and health-checks it
-REM    6. the hub shows an "AdvAttendance" TRAY ICON with a menu
+REM    6. the hub shows an "AdvAttend" TRAY ICON with a menu
 REM  No admin rights needed.  Undo = UNINSTALL-WINDOWS.bat
 REM  by Bit Dream IT - MIT licensed
 REM ============================================================
@@ -34,14 +34,14 @@ if /i "%MODE%"=="setup" goto setup_mode
 goto normal_start
 
 :setup_mode
-title AdvAttendance Setup - installing
+title AdvAttend Setup - installing
 echo.
 echo   ==============================================
-echo    AdvAttendance  -  Setup
+echo    AdvAttend  -  Setup
 echo    installing to this PC, no questions asked
 echo   ==============================================
 echo.
-set "DEST=%LocalAppData%\Programs\AdvAttendance"
+set "DEST=%LocalAppData%\Programs\AdvAttend"
 REM already running from the final location? (no re-copy loop)
 for %%I in ("%~dp0install\install-windows.bat") do set "HERE_REAL=%%~fI"
 for %%I in ("%DEST%\install\install-windows.bat") do set "THERE_REAL=%%~fI"
@@ -66,10 +66,10 @@ set "BASE=%DEST%"
 :after_copy
 
 :normal_start
-title AdvAttendance Setup
+title AdvAttend Setup
 echo.
 echo   ==============================================
-echo    AdvAttendance  -  one-click setup
+echo    AdvAttend  -  one-click setup
 echo    installs + auto-run at logon, no questions
 echo   ==============================================
 if /i "%MODE%"=="setup" echo    install location: %DEST%
@@ -95,9 +95,9 @@ if defined OLDKILL (
 
 REM ---- 1) Python: BUNDLED runtime first, system Python = fallback ------
 set PYW=
-if exist "!BASE!\runtime\AdvAttendance.exe" (
-  for %%I in ("!BASE!\runtime\AdvAttendance.exe") do set "PYW=%%~fI"
-  echo [OK] Bundled runtime found - AdvAttendance.exe, no system Python needed
+if exist "!BASE!\runtime\AdvAttend.exe" (
+  for %%I in ("!BASE!\runtime\AdvAttend.exe") do set "PYW=%%~fI"
+  echo [OK] Bundled runtime found - AdvAttend.exe, no system Python needed
   goto pyw_ready
 )
 if exist "!BASE!\runtime\pythonw.exe" (
@@ -105,9 +105,9 @@ if exist "!BASE!\runtime\pythonw.exe" (
   echo [OK] Bundled Python runtime found - no system Python needed
   goto pyw_ready
 )
-if exist "!BASE!\installer\runtime\AdvAttendance.exe" (
-  for %%I in ("!BASE!\installer\runtime\AdvAttendance.exe") do set "PYW=%%~fI"
-  echo [OK] Bundled runtime found - AdvAttendance.exe, no system Python needed
+if exist "!BASE!\installer\runtime\AdvAttend.exe" (
+  for %%I in ("!BASE!\installer\runtime\AdvAttend.exe") do set "PYW=%%~fI"
+  echo [OK] Bundled runtime found - AdvAttend.exe, no system Python needed
   goto pyw_ready
 )
 if exist "!BASE!\installer\runtime\pythonw.exe" (
@@ -154,23 +154,23 @@ if defined PYW (
 :pyw_ready
 
 REM ---- 3) AUTO-RUN as a normal STARTUP APP (visible + controllable) ----
-REM  A shortcut named "AdvAttendance" in the user's Startup folder -
+REM  A shortcut named "AdvAttend" in the user's Startup folder -
 REM  Task Manager > Startup apps lists it with our icon, and it can be
 REM  enabled/disabled there (or in the tray icon menu).
-set LNK=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AdvAttendance.lnk
+set LNK=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AdvAttend.lnk
 del "%LNK%" >nul 2>&1
-for %%I in ("!BASE!\tool\windows\hub\advattendance.py") do set "HUBPY=%%~fI"
-for %%I in ("!BASE!\tool\windows\hub\advattendance.ico") do set "HUBICO=%%~fI"
+for %%I in ("!BASE!\tool\windows\hub\advattend.py") do set "HUBPY=%%~fI"
+for %%I in ("!BASE!\tool\windows\hub\advattend.ico") do set "HUBICO=%%~fI"
 for %%I in ("!BASE!\tool\windows\hub") do set "HUBDIR=%%~fI"
 if defined PYW (
   powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-    "$w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut('!LNK!'); $s.TargetPath='!PYW!'; $s.Arguments=[char]34+'!HUBPY!'+[char]34+' serve'; $s.IconLocation='!HUBICO!,0'; $s.WorkingDirectory='!HUBDIR!'; $s.Description='AdvAttendance biometric hub'; $s.Save()" >nul 2>&1
+    "$w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut('!LNK!'); $s.TargetPath='!PYW!'; $s.Arguments=[char]34+'!HUBPY!'+[char]34+' serve'; $s.IconLocation='!HUBICO!,0'; $s.WorkingDirectory='!HUBDIR!'; $s.Description='AdvAttend biometric hub'; $s.Save()" >nul 2>&1
 ) else (
   powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-    "$w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut('!LNK!'); $s.TargetPath='wscript.exe'; $s.Arguments=[char]34+'!BASE!\install\START-ADVATTENDANCE.vbs'+[char]34; $s.IconLocation='!HUBICO!,0'; $s.Description='AdvAttendance biometric hub'; $s.Save()" >nul 2>&1
+    "$w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut('!LNK!'); $s.TargetPath='wscript.exe'; $s.Arguments=[char]34+'!BASE!\install\START-ADVATTENDANCE.vbs'+[char]34; $s.IconLocation='!HUBICO!,0'; $s.Description='AdvAttend biometric hub'; $s.Save()" >nul 2>&1
 )
 if exist "%LNK%" (
-  echo [OK] Auto-run registered as a Startup app named "AdvAttendance"
+  echo [OK] Auto-run registered as a Startup app named "AdvAttend"
   echo      Control it: Task Manager ^> Startup apps  -or-  tray icon menu
 ) else (
   echo [!] Could not register auto-run - hub still runs now, but
@@ -179,14 +179,14 @@ if exist "%LNK%" (
 
 REM ---- 4) Start Menu shortcut for the console --------------------------
 echo [..] Creating the Start Menu shortcut ...
-set SMS=%APPDATA%\Microsoft\Windows\Start Menu\Programs\AdvAttendance
+set SMS=%APPDATA%\Microsoft\Windows\Start Menu\Programs\AdvAttend
 if not exist "%SMS%" mkdir "%SMS%" >nul 2>&1
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut('%SMS%\AdvAttendance Console.lnk'); $s.TargetPath='wscript.exe'; $s.Arguments=[char]34+'!BASE!\install\START-CONSOLE.vbs'+[char]34; $s.IconLocation='!HUBICO!,0'; $s.WorkingDirectory='!HUBDIR!'; $s.Description='AdvAttendance console'; $s.Save()" >nul 2>&1
-echo [OK] Start Menu ^> AdvAttendance ^> AdvAttendance Console
+  "$w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut('%SMS%\AdvAttend Console.lnk'); $s.TargetPath='wscript.exe'; $s.Arguments=[char]34+'!BASE!\install\START-CONSOLE.vbs'+[char]34; $s.IconLocation='!HUBICO!,0'; $s.WorkingDirectory='!HUBDIR!'; $s.Description='AdvAttend console'; $s.Save()" >nul 2>&1
+echo [OK] Start Menu ^> AdvAttend ^> AdvAttend Console
 
 REM ---- 5) start the hub right now, hidden ------------------------------
-echo [..] Starting AdvAttendance on http://127.0.0.1:9236 ...
+echo [..] Starting AdvAttend on http://127.0.0.1:9236 ...
 if defined PYW (
   start "" "!PYW!" "!HUBPY!" serve
 ) else (
@@ -205,8 +205,8 @@ if defined UP (
   echo [OK] Hub is running - health check passed
 ) else (
   echo [!] Health check FAILED.
-  echo     Look at:  %USERPROFILE%\.advattendance\hub.log
-  echo     Or run in a console:  tool\advattendance.py serve  to see the error.
+  echo     Look at:  %USERPROFILE%\.advattend\hub.log
+  echo     Or run in a console:  tool\advattend.py serve  to see the error.
 )
 
 echo.
@@ -214,11 +214,11 @@ echo   ====================================================
 echo    Setup finished - everything is automatic now:
 echo     - hub running hidden at http://127.0.0.1:9236
 if /i "%MODE%"=="setup" echo     - installed to: %DEST%
-echo     - "AdvAttendance" TRAY ICON near the clock: right-click
+echo     - "AdvAttend" TRAY ICON near the clock: right-click
 echo       it for Open Console / Restart hub / Start at logon /
 echo       Exit; double-click opens the console
 echo     - starts again automatically at every logon as the
-echo       Startup app "AdvAttendance" (Task Manager ^> Startup)
+echo       Startup app "AdvAttend" (Task Manager ^> Startup)
 echo     - console auto-logs in with the hub token (no password)
 echo    Remove auto-run anytime:  install\UNINSTALL-WINDOWS.bat
 echo   ====================================================
@@ -241,7 +241,7 @@ if not "%ADVATT_AUTOOPEN%"=="0" (
   wscript.exe "!BASE!\install\START-CONSOLE.vbs"
 )
 echo.
-echo [OK] AdvAttendance is installed and running. You can close this
+echo [OK] AdvAttend is installed and running. You can close this
 echo      window - the hub + tray icon keep running.
 if "%ADVATT_NOPAUSE%"=="1" exit /b 0
 pause

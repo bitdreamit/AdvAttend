@@ -185,12 +185,14 @@ PASS += 1; print("[OK] viewer cannot modify users")
 # 18. operator allowed to save persons, not apikeys
 jo = req("POST", "/api/login", {"username": "operator", "password": "operator123"})
 HO = {"X-Auth": jo["token"]}
-req("POST", "/api/persons/save", {"user_id": "9002", "name": "Op User"}, headers=HO)
+req("POST", "/api/persons/save", {"user_id": "5%05d" % (_N % 100000),
+    "name": "Op User"}, headers=HO)
 req("GET", "/api/apikeys", headers=HO, expect=403)
 PASS += 1; print("[OK] operator/permission split works")
 
-# 19. CSV import
-csv = "user_id,name,category,department\n9101,Import One,Student,Class 1-A\n9102,Import Two,Teacher,Math"
+# 19. CSV import (run-unique ids - safe to re-run against one hub)
+csv = ("user_id,name,category,department\n7%05d,Import One,Student,Class 1-A\n"
+       "6%05d,Import Two,Teacher,Math" % (_N % 100000, (_N + 1) % 100000))
 req("POST", "/api/import/csv", {"csv": csv}, headers=H)
 
 # 20. doctor
@@ -307,12 +309,16 @@ class _MockWeb(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length", 0))
         body = json.loads(self.rfile.read(n) or b"{}")
+        _hits.setdefault(self.path, []).append(body)
         if self.path == "/newuser":
             _hits["newuser"].append(body)
         elif self.path == "/punch":
             assert self.headers.get("X-AdvAttend-Token") == "smoke-token", \
                 "relay token missing"
             _hits["punch"].append(body)
+        elif self.path == "/hr":
+            assert self.headers.get("X-AdvAttend-Token") == "hr-token", \
+                "relay target token missing"
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b'{"ok":true}')
@@ -375,8 +381,237 @@ r = req("GET", "/api/website", headers=H)
 assert "website" in r, "website status failed"
 PASS += 1; print("[OK] GET /api/website (relay status)")
 
-# leave the relay OFF so later runs start clean
-req("POST", "/api/website/save", {"website_enabled": False}, headers=H)
+# 24a. v2.3.2 UNIVERSAL CONNECTOR - Advanced School payload format
+import datetime as _dt
+r = req("POST", "/api/website/save",
+        {"website_enabled": True,
+         "website_url": "http://127.0.0.1:9399/punch",
+         "website_token": "smoke-token",
+         "website_format": "advanced-school",
+         "website_dedup": "first-daily"}, headers=H)
+assert r.get("website", {}).get("format") == "advanced-school", \
+    "format not saved: %s" % json.dumps(r)[:300]
+PASS += 1; print("[OK] relay format=advanced-school (advanced-school) + dedup=first-daily saved")
+
+req("POST", "/api/punch",
+    {"user_id": "2201", "ts": _t.strftime("%Y-%m-%d 08:15:00"),
+     "punch": 0, "device": "Main Gate IN"}, headers=H)
+_t.sleep(1.0)
+r = req("POST", "/api/outbox/flush", {"limit": 100}, headers=H)
+assert r.get("ok"), "flush failed: %s" % json.dumps(r)[:200]
+_ss = [b for b in _hits["punch"] if "records" not in b]
+assert _ss, "advanced-school single-object POST missing"
+_p = _ss[-1]
+assert set(_p.keys()) == {"uid", "user_id", "t", "ip", "serial_number"}, \
+    "advanced-school payload keys wrong: %s" % _p
+assert _p["user_id"] == "2201" and _p["uid"] == "2201", _p
+assert _p["t"].startswith(_t.strftime("%Y-%m-%d")), _p
+assert _p["ip"] == "127.0.0.1" and _p["serial_number"] == "SIM-MAIN-0001", _p
+PASS += 1; print("[OK] advanced-school payload {uid,user_id,t,ip,serial_number} "
+                 "one POST per punch, device ip+sn filled")
+
+# day-wise dedup: second punch same user same day -> NOT queued again
+req("POST", "/api/punch",
+    {"user_id": "2201", "ts": _t.strftime("%Y-%m-%d 09:45:00"),
+     "punch": 1, "device": "Main Gate IN"}, headers=H)
+r = req("GET", "/api/outbox?n=500", headers=H)
+_rows = [o for o in r["outbox"] if o.get("uid") == "2201"]
+assert len(_rows) == 1, "day-wise dedup leaked: %d rows for 2201" % len(_rows)
+PASS += 1; print("[OK] first-daily dedup: 2nd punch same day not re-queued")
+
+# next day -> a new row is queued
+_nd = (_dt.date.today() + _dt.timedelta(days=1)).strftime("%Y-%m-%d 08:05:00")
+req("POST", "/api/punch", {"user_id": "2201", "ts": _nd, "punch": 0,
+                           "device": "Main Gate IN"}, headers=H)
+r = req("GET", "/api/outbox?n=500", headers=H)
+_rows = [o for o in r["outbox"] if o.get("uid") == "2201"]
+assert len(_rows) == 2, "next-day punch not queued: %d rows" % len(_rows)
+PASS += 1; print("[OK] first-daily dedup: next-day punch queued")
+
+# 24b. extra relay target with custom format (any-software connector)
+r = req("POST", "/api/relays/save",
+        {"name": "HR system", "url": "http://127.0.0.1:9399/hr",
+         "token": "hr-token", "format": "custom",
+         "custom_fields": '{"employee_id":"{user_id}","timestamp":"{ts}",'
+                           '"terminal":"{device}"}',
+         "dedup": "all", "enabled": True}, headers=H)
+assert r.get("ok") and r.get("targets"), "relays/save failed: %s" % \
+    json.dumps(r)[:300]
+_tid = [t for t in r["targets"] if t["name"] == "HR system"][0]["id"]
+PASS += 1; print("[OK] POST /api/relays/save (custom-format target created)")
+
+req("POST", "/api/punch",
+    {"user_id": "2202", "ts": _t.strftime("%Y-%m-%d 10:00:00"),
+     "punch": 0, "device": "Main Gate IN"}, headers=H)
+_t.sleep(1.0)
+r = req("POST", "/api/outbox/flush", {"limit": 100}, headers=H)
+assert r.get("ok"), "flush failed: %s" % json.dumps(r)[:200]
+_hr = _hits.get("/hr", [])
+assert _hr, "relay target received nothing"
+_h = _hr[-1]
+assert _h.get("employee_id") == "2202" and "timestamp" in _h and \
+    _h.get("terminal") == "Main Gate IN", "custom payload wrong: %s" % _h
+assert "uid" not in _h and "records" not in _h, "custom payload shape wrong"
+PASS += 1; print("[OK] relay target custom format {employee_id,timestamp,"
+                 "terminal} delivered")
+
+r = req("POST", "/api/relays/test", {"id": _tid}, headers=H)
+assert r.get("ok"), "relays/test failed: %s" % json.dumps(r)[:200]
+PASS += 1; print("[OK] POST /api/relays/test -> target test ping")
+
+r = req("POST", "/api/relays/delete", {"id": _tid}, headers=H)
+assert r.get("ok"), "relays/delete failed"
+PASS += 1; print("[OK] POST /api/relays/delete (target removed)")
+
+# 24c. v2.3.3 ID MAPPING - device user <-> external code
+_MAPU = "3301%03d" % (_N % 1000)
+r = req("POST", "/api/persons/save",
+        {"user_id": _MAPU, "name": "Map Person"}, headers=H)
+assert r.get("ok"), "person create failed for mapping test"
+r = req("POST", "/api/persons/save",
+        {"user_id": _MAPU + "9", "name": "Map Person 2"}, headers=H)
+assert r.get("ok"), "second person create failed"
+r = req("POST", "/api/links/save",
+        {"user_id": _MAPU, "kind": "admission", "ext_id": "ADM-77"},
+        headers=H)
+assert r.get("ok"), "links/save failed: %s" % json.dumps(r)[:300]
+PASS += 1; print("[OK] POST /api/links/save (admission mapping created)")
+# conflict guard: the same code must never belong to two people
+r = req("POST", "/api/links/save",
+        {"user_id": _MAPU + "9", "kind": "admission", "ext_id": "ADM-77"},
+        headers=H, expect=409)
+assert not r.get("ok") and "conflict" in str(r.get("error", "")), \
+    "duplicate ext_id accepted: %s" % json.dumps(r)[:200]
+PASS += 1; print("[OK] links conflict guard: same code rejected (409)")
+
+r = req("GET", "/api/links", headers=H)
+_row = [l for l in r.get("links", []) if l["ext_id"] == "ADM-77"]
+assert _row and _row[0]["user_id"] == _MAPU and \
+    "admission" in (r.get("kinds") or []), "links listing broken"
+PASS += 1; print("[OK] GET /api/links (rows + kinds)")
+
+# relay target that sends the MAPPED code + template using {pin}
+r = req("POST", "/api/relays/save",
+        {"name": "Map HR", "url": "http://127.0.0.1:9399/map",
+         "format": "custom",
+         "custom_fields": '{"student":"{user_id}","pin":"{pin}"}',
+         "dedup": "all", "id_source": "link:admission"}, headers=H)
+_tid2 = [t for t in r.get("targets", [])
+         if t["name"] == "Map HR"][0]["id"]
+assert [t for t in r.get("targets", [])
+        if t["id_source"] == "link:admission"], "id_source not saved"
+req("POST", "/api/punch",
+    {"user_id": _MAPU, "ts": _t.strftime("%Y-%m-%d 11:00:00"),
+     "punch": 0, "device": "Main Gate IN"}, headers=H)
+_t.sleep(1.0)
+r = req("POST", "/api/outbox/flush", {"limit": 100}, headers=H)
+assert r.get("ok"), "flush failed: %s" % json.dumps(r)[:200]
+_mp = _hits.get("/map", [])
+assert any(h.get("student") == "ADM-77" for h in _mp), \
+    "mapped code not sent: %s" % (_mp[-3:] if _mp else [])
+_h = [h for h in _mp if h.get("student") == "ADM-77"][-1]
+assert _h.get("pin") == _MAPU, "original PIN lost: %s" % _h
+PASS += 1; print("[OK] relay target id_source=link:admission -> code sent, "
+                 "PIN preserved")
+
+# unmapped person -> falls back to PIN (never lost)
+req("POST", "/api/punch",
+    {"user_id": "1001", "ts": _t.strftime("%Y-%m-%d 11:30:00"),
+     "punch": 0, "device": "Main Gate IN"}, headers=H)
+_t.sleep(1.0)
+r = req("POST", "/api/outbox/flush", {"limit": 100}, headers=H)
+_mp2 = _hits.get("/map", [])
+assert any(h.get("student") == "1001" and h.get("pin") == "1001"
+           for h in _mp2), "unmapped fallback broken: %s" % _mp2[-3:]
+PASS += 1; print("[OK] unmapped person falls back to PIN")
+
+r = req("POST", "/api/links/import",
+        {"csv": "user_id,kind,ext_id\n%s,admission,ADM-99\n%s,employee,"
+               "EMP-%d\n%s,admission,ADM-88\n"
+               % (_MAPU, _MAPU, _N % 999, _MAPU + "9")}, headers=H)
+assert r.get("ok") and r.get("added", 0) >= 2 and r.get("updated", 0) >= 1, \
+    "links/import failed: %s" % json.dumps(r)[:300]
+PASS += 1; print("[OK] POST /api/links/import (+%d / ~%d / x%d)"
+                 % (r.get("added", 0), r.get("updated", 0),
+                    r.get("skipped", 0)))
+
+r = req("POST", "/api/links/delete", {"id": _row[0]["id"]}, headers=H)
+assert r.get("ok"), "links/delete failed"
+for _pu in (_MAPU, _MAPU + "9"):
+    _pr = req("GET", "/api/persons?limit=500", headers=H)
+    _pid = [p["id"] for p in _pr.get("persons", [])
+            if p["user_id"] == _pu]
+    if _pid:
+        req("POST", "/api/persons/delete", {"id": _pid[0]}, headers=H)
+req("POST", "/api/relays/delete", {"id": _tid2}, headers=H)
+PASS += 1; print("[OK] links/relays cleanup")
+
+# 24d. v2.3.4 GROUP ROUTING - students vs staff on one AdvAttend
+_cats = req("GET", "/api/categories", headers=H).get("categories", [])
+_stu = [c["id"] for c in _cats if c["name"].lower() == "student"]
+_tea = [c["id"] for c in _cats if c["name"].lower() in ("teacher", "staff")]
+assert _stu and _tea, "default Student / Teacher groups missing: %s" % _cats
+_SU, _TU = "6101%03d" % (_N % 1000), "6102%03d" % (_N % 1000)
+req("POST", "/api/persons/save",
+    {"user_id": _SU, "name": "Route Student", "category_id": _stu[0]},
+    headers=H)
+req("POST", "/api/persons/save",
+    {"user_id": _TU, "name": "Route Teacher", "category_id": _tea[0]},
+    headers=H)
+r = req("POST", "/api/relays/save",
+        {"name": "Students only", "url": "http://127.0.0.1:9399/students",
+         "format": "custom",
+         "custom_fields": '{"pin":"{pin}"}',
+         "dedup": "all", "groups": [_stu[0]]}, headers=H)
+assert r.get("ok"), "relays/save with groups failed: %s" % \
+    json.dumps(r)[:300]
+_tid3 = [t for t in r.get("targets", [])
+         if t["name"] == "Students only"][0]["id"]
+assert json.loads([t for t in r.get("targets", [])
+                   if t["id"] == _tid3][0]["groups"]) == [_stu[0]], \
+    "groups not stored"
+PASS += 1; print("[OK] POST /api/relays/save (groups=[Student]) stored")
+
+req("POST", "/api/punch", {"user_id": _SU,
+    "ts": _t.strftime("%Y-%m-%d 13:00:00"), "punch": 0,
+    "device": "Main Gate IN"}, headers=H)
+req("POST", "/api/punch", {"user_id": _TU,
+    "ts": _t.strftime("%Y-%m-%d 13:01:00"), "punch": 0,
+    "device": "Main Gate IN"}, headers=H)
+_t.sleep(1.0)
+r = req("POST", "/api/outbox/flush", {"limit": 100}, headers=H)
+assert r.get("ok"), "flush failed: %s" % json.dumps(r)[:200]
+_sv = _hits.get("/students", [])
+assert any(h.get("pin") == _SU for h in _sv), \
+    "student punch missing from group-filtered target: %s" % _sv[-3:]
+assert not any(h.get("pin") == _TU for h in _sv), \
+    "teacher punch leaked into students-only target: %s" % _sv[-3:]
+PASS += 1; print("[OK] group routing: student delivered, teacher filtered")
+
+# no filter = everyone (both groups)
+r = req("POST", "/api/relays/save",
+        {"id": _tid3, "name": "Students only",
+         "url": "http://127.0.0.1:9399/students",
+         "format": "custom", "custom_fields": '{"pin":"{pin}"}',
+         "dedup": "all", "groups": []}, headers=H)
+assert r.get("ok"), "groups clear failed"
+_tid3_rows = [t for t in r.get("targets", []) if t["id"] == _tid3]
+assert not _tid3_rows[0]["groups"], "groups not cleared"
+PASS += 1; print("[OK] groups=[] -> no filter (everyone)")
+
+req("POST", "/api/relays/delete", {"id": _tid3}, headers=H)
+for _pu in (_SU, _TU):
+    _pr = req("GET", "/api/persons?limit=500", headers=H)
+    _pid = [p["id"] for p in _pr.get("persons", [])
+            if p["user_id"] == _pu]
+    if _pid:
+        req("POST", "/api/persons/delete", {"id": _pid[0]}, headers=H)
+PASS += 1; print("[OK] group routing cleanup")
+
+# restore the default format and leave the relay OFF for later runs
+req("POST", "/api/website/save",
+    {"website_enabled": False, "website_format": "advattend",
+     "website_dedup": "all"}, headers=H)
 
 # 24b. BIOTIME FEATURES - org, approvals, device commands, reports
 r = req("POST", "/api/org/save", {"kind": "department",
@@ -442,41 +677,81 @@ assert _p.get("nickname") == "SmokeNick" and _p.get("employment_type") == \
 PASS += 1; print("[OK] person extended fields (nickname/gender/birthday/"
                  "hired/type/address) roundtrip")
 
-# 24e. v2.2.1 - shift planner: seed, save roundtrip, validation
+# 24e. v2.3.0 - shift planner: seed, save roundtrip, validation
 r = req("GET", "/api/planner", headers=H)
 st = r.get("state") or {}
-assert isinstance(st.get("shifts"), list) and st["shifts"], \
+assert isinstance(st.get("slots"), list) and st["slots"], \
     "planner state not seeded from shifts table"
-PASS += 1; print("[OK] GET /api/planner (library seeded: %d shifts)"
-                 % len(st["shifts"]))
+PASS += 1; print("[OK] GET /api/planner (library seeded: %d slots)"
+                 % len(st["slots"]))
 
-_pl = {"shifts": st["shifts"] + [{"id": "smoke1", "set": "Smoke",
-                                  "n": "Smoke evening", "a": "14:00",
-                                  "b": "22:00"}],
-        "groups": {"Smoke team": []},
-        "rules": [{"l": 0, "t": "all", "label": "All people",
-                   "s": ["smoke1"], "md": "set", "ro": 0,
-                   "wd": [1, 2, 3, 4, 5],
-                   "fr": "2026-01-01", "to": "2026-12-31"}],
-        "ex": {}}
+_pl = {"slots": st["slots"] + [{"id": "smoke1", "set": "Smoke",
+                                "n": "Smoke evening", "a": "14:00",
+                                "b": "22:00"}],
+       "groups": {"Smoke team": []},
+       "rules": [
+           {"ids": [], "g": ["Smoke team"], "s": ["smoke1"],
+            "mode": "daily", "week": {}, "dates": [],
+            "fr": "2026-01-01", "to": "2026-12-31", "extra": False},
+           {"ids": [_puid], "mode": "map",
+            "maps": {_puid: {"2026-03-02": ["smoke1"]}},
+            "name": "Smoke map", "s": []}],
+       "ex": {}, "depts": ["QA dept"]}
 r = req("POST", "/api/planner/save", {"state": _pl}, headers=H)
 assert r.get("ok"), "planner/save failed: %s" % json.dumps(r)[:200]
 r = req("GET", "/api/planner", headers=H)
-assert any(s["id"] == "smoke1" for s in r["state"]["shifts"]), \
-    "planner roundtrip lost the saved shift"
-assert r["state"]["rules"], "planner roundtrip lost the saved rule"
-PASS += 1; print("[OK] planner save -> reload roundtrip (shift + rule kept)")
+assert any(s["id"] == "smoke1" for s in r["state"]["slots"]), \
+    "planner roundtrip lost the saved slot"
+assert r["state"]["rules"] and len(r["state"]["rules"]) == 2, \
+    "planner roundtrip lost the saved rules"
+assert "QA dept" in r["state"]["depts"], "planner lost depts"
+PASS += 1; print("[OK] planner save -> reload roundtrip (slot + rules kept)")
 
-req("POST", "/api/planner/save", {"state": {"shifts": "bad"}},
+req("POST", "/api/planner/save", {"state": {"slots": "bad"}},
     headers=H, expect=400)
-req("POST", "/api/planner/save", {"state": {"shifts": [{"id": "x",
-    "n": "y", "a": "nope", "b": "17:00"}]}}, headers=H, expect=400)
+req("POST", "/api/planner/save", {"state": {"slots": [{"id": "x",
+    "n": "y", "a": "nope", "b": "17:00"}], "groups": {}, "rules": [],
+    "ex": {}}}, headers=H, expect=400)
+req("POST", "/api/planner/save", {"state": {"slots": [], "groups": {},
+    "rules": [{"mode": "wat"}], "ex": {}}}, headers=H, expect=400)
 PASS += 1; print("[OK] planner/save rejects invalid state (400)")
+
+# 24e2. v2.3.0 - group schedules CRUD
+_wk = [{"on": 1, "s": [["08:30", "15:30"]]}] * 5 + [{"on": 0, "s": []}] * 2
+req("POST", "/api/group-schedules/save",
+    {"name": "QA Smoke Group", "w": _wk}, headers=H)
+r = req("GET", "/api/group-schedules", headers=H)
+assert any(g["name"] == "QA Smoke Group" and g["w"][0]["on"] == 1
+           and g["w"][0]["s"][0] == ["08:30", "15:30"]
+           for g in r.get("schedules", [])), "group schedule not saved"
+PASS += 1; print("[OK] group-schedules save -> list roundtrip")
+req("POST", "/api/group-schedules/save",
+    {"name": "QA Smoke Group", "w": "bad"}, headers=H, expect=400)
+req("POST", "/api/group-schedules/delete",
+    {"name": "QA Smoke Group"}, headers=H)
+r = req("GET", "/api/group-schedules", headers=H)
+assert not any(g["name"] == "QA Smoke Group"
+               for g in r.get("schedules", [])), "group schedule not deleted"
+PASS += 1; print("[OK] group-schedules delete works")
+
+# 24e3. v2.3.0 - shift assignment (roster / person modal)
+r = req("POST", "/api/shift-assign",
+        {"person_id": _vpid, "shift_id": 1}, headers=H)
+assert r.get("ok"), "shift-assign failed"
+r = req("GET", "/api/shift-assign", headers=H)
+assert str(_vpid) in (r.get("assign") or {}), "assignment not listed"
+PASS += 1; print("[OK] shift-assign POST -> GET roundtrip")
+r = req("POST", "/api/shift-assign",
+        {"person_id": _vpid, "shift_id": 0}, headers=H)
+r = req("GET", "/api/shift-assign", headers=H)
+assert str(_vpid) not in (r.get("assign") or {}), "assignment not cleared"
+PASS += 1; print("[OK] shift-assign clear (0)")
 
 # restore a clean planner state so it cannot interfere with the
 # engine checks below
-req("POST", "/api/planner/save", {"state": {"shifts": st["shifts"],
-    "groups": {}, "rules": [], "ex": {}}}, headers=H)
+req("POST", "/api/planner/save",
+    {"state": {"slots": st["slots"], "groups": {}, "rules": [],
+               "ex": {}, "depts": []}}, headers=H)
 PASS += 1; print("[OK] planner state restored to clean seed")
 
 # 24f. v2.2.1 - ADMS VerifyType + WorkCode through the iclock push route

@@ -46,11 +46,21 @@ def sync_nsis_version():
     p = os.path.join(ROOT, "installer", "setup.nsi")
     if not os.path.isfile(p):
         return
-    s = open(p, encoding="utf-8", newline="").read()
-    n = re.sub(r'!define VER "[^"]*"', '!define VER "%s"' % VERSION, s)
-    if n != s:
-        open(p, "w", encoding="utf-8", newline="").write(n)
-        print("[OK] setup.nsi VER synced to %s" % VERSION)
+    for attempt in range(5):
+        try:
+            s = open(p, encoding="utf-8", newline="").read()
+            n = re.sub(r'!define VER "[^"]*"', '!define VER "%s"' % VERSION, s)
+            if n != s:
+                open(p, "w", encoding="utf-8", newline="").write(n)
+                print("[OK] setup.nsi VER synced to %s" % VERSION)
+            return
+        except OSError as e:
+            if _locked(e) and attempt < 4:
+                print("[i] setup.nsi is locked (open editor?) - retry"
+                      " %d/5 in 2 s ..." % (attempt + 1))
+                time.sleep(2)
+                continue
+            raise
 
 
 def step(title):
@@ -74,6 +84,78 @@ def wipe(path):
     shutil.rmtree(path, ignore_errors=True)
 
 
+# ---------------------------------------------------------- copy
+# v2.3.0 build-fix (2026-12-30 build log): Windows antivirus (Defender)
+# holds freshly extracted .bat/.ps1 files for a moment while scanning
+# them, and an open editor does the same - a plain copy then dies with
+# "[Errno 13] Permission denied" and the whole build fails at step 5/8.
+# Every file copy in this build now RETRIES with a growing wait and
+# names the file it is waiting for, and a pre-flight check warns about
+# locked files before the build even starts.
+def _locked(e):
+    """Errno 13 permission denied / Errno 32 sharing violation."""
+    return isinstance(e, OSError) and e.errno in (13, 32)
+
+
+_COPY_WAITS = (1.0, 2.0, 3.0, 5.0)     # ~11 s total patience per file
+
+
+def _copy_with_retry(src, dst):
+    for attempt in range(len(_COPY_WAITS) + 1):
+        try:
+            shutil.copy2(src, dst)
+            if attempt:
+                print("[OK] %s copied after %d retry(ies)"
+                      % (os.path.relpath(src, ROOT), attempt))
+            return
+        except OSError as e:
+            if not _locked(e) or attempt == len(_COPY_WAITS):
+                if _locked(e):
+                    print("")
+                    print("[X] %s is STILL locked after %d tries"
+                          " (~%.0f s)." % (src, len(_COPY_WAITS) + 1,
+                                           sum(_COPY_WAITS)))
+                    print("    Close any editor holding that file, or"
+                          " add the project folder to your antivirus")
+                    print("    exclusion list (Windows Security >"
+                          " Virus & threat protection > Manage settings")
+                    print("    > Exclusions), then run the build again.")
+                raise
+            print("[i] %s is locked (antivirus scan or open editor?)"
+                  " - retry %d/%d in %.0f s ..."
+                  % (os.path.relpath(src, ROOT), attempt + 1,
+                     len(_COPY_WAITS), _COPY_WAITS[attempt]))
+            time.sleep(_COPY_WAITS[attempt])
+
+
+def preflight_locks():
+    """Warn (never fail) when a file this build must read is locked
+    right now - names it BEFORE minutes of build work are spent."""
+    locked = []
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        dirnames[:] = [d for d in dirnames
+                      if d not in ("dist", "__pycache__", ".git")]
+        for f in filenames:
+            p = os.path.join(dirpath, f)
+            try:
+                with open(p, "rb"):
+                    pass
+            except OSError as e:
+                if _locked(e):
+                    locked.append(os.path.relpath(p, ROOT))
+    if locked:
+        print("[!] WARNING: %d file(s) are locked right now:"
+              % len(locked))
+        for f in locked[:8]:
+            print("      " + f)
+        if len(locked) > 8:
+            print("      ... and %d more" % (len(locked) - 8))
+        print("    Copies retry locked files automatically (~11 s each),"
+              " but an antivirus exclusion for the project folder")
+        print("    (or closing the editor holding them) makes the build"
+              " instant. Continuing ...")
+
+
 # ---------------------------------------------------------- 1. sync
 def sync_hubs():
     win = open(os.path.join(HUB_WIN, "advattend.py"), "rb").read()
@@ -82,9 +164,9 @@ def sync_hubs():
     # console.html + modules ride along identically
     for f in ("console.html", "gui_app.py", "tray_windows.py",
               "service_main.py", "tool.py", "advattend.ico"):
-        src = os.path.join(HUB_WIN, f)
-        if os.path.isfile(src):
-            shutil.copy2(src, os.path.join(HUB_UNIX, f))
+        srcf = os.path.join(HUB_WIN, f)
+        if os.path.isfile(srcf):
+            _copy_with_retry(srcf, os.path.join(HUB_UNIX, f))
     print("[OK] tool/unix/hub synced byte-identical to tool/windows/hub")
 
 
@@ -207,22 +289,27 @@ def smoke(skip):
 
 # ---------------------------------------------------------- 5. stage
 def copy2(src, dst):
-    shutil.copy2(src, dst)
+    _copy_with_retry(src, dst)
 
 
 def stage_portable(stage):
     """The portable file set = the SFX payload (identical sets)."""
     wipe(stage)
     os.makedirs(stage)
-    shutil.copytree(HUB_WIN, os.path.join(stage, "tool", "windows", "hub"))
-    shutil.copytree(HUB_UNIX, os.path.join(stage, "tool", "unix", "hub"))
+    shutil.copytree(HUB_WIN, os.path.join(stage, "tool", "windows", "hub"),
+                    copy_function=_copy_with_retry)
+    shutil.copytree(HUB_UNIX, os.path.join(stage, "tool", "unix", "hub"),
+                    copy_function=_copy_with_retry)
     ds = os.path.join(ROOT, "tool", "devicesync.py")
     if os.path.isfile(ds):
         copy2(ds, os.path.join(stage, "tool", "devicesync.py"))
-    shutil.copytree(os.path.join(ROOT, "install"), os.path.join(stage, "install"))
+    shutil.copytree(os.path.join(ROOT, "install"),
+                    os.path.join(stage, "install"),
+                    copy_function=_copy_with_retry)
     rt = os.path.join(ROOT, "installer", "runtime")
     if os.path.isdir(rt):
-        shutil.copytree(rt, os.path.join(stage, "installer", "runtime"))
+        shutil.copytree(rt, os.path.join(stage, "installer", "runtime"),
+                        copy_function=_copy_with_retry)
     else:
         # v2.2.5 build-fix: a pure source tree may not carry the bundled
         # Windows Python - say so and keep building (NSIS still packages
@@ -236,7 +323,7 @@ def stage_portable(stage):
         if os.path.isfile(p):
             copy2(p, os.path.join(stage, "installer", "sfx", f))
     os.makedirs(os.path.join(stage, "docs"))
-    for f in ("BUILD-WINDOWS.md", "API.md", "user-guide.html"):
+    for f in ("BUILD-WINDOWS.md", "API.md", "CONNECT-SOFTWARE.md", "ADVANCED-SCHOOL-GUIDE.md", "user-guide.html"):
         p = os.path.join(ROOT, "docs", f)
         if os.path.isfile(p):
             copy2(p, os.path.join(stage, "docs", f))
@@ -444,7 +531,7 @@ def build_deb():
     if os.path.isfile(ds):
         files.append(("opt/advattend/tool/devicesync.py", ds))
     add_tree(os.path.join(ROOT, "install"), "opt/advattend/install")
-    for f in ("BUILD-WINDOWS.md", "API.md", "user-guide.html"):
+    for f in ("BUILD-WINDOWS.md", "API.md", "CONNECT-SOFTWARE.md", "ADVANCED-SCHOOL-GUIDE.md", "user-guide.html"):
         p = os.path.join(ROOT, "docs", f)
         if os.path.isfile(p):
             files.append(("opt/advattend/docs/" + f, p))
@@ -513,6 +600,7 @@ def main():
     print("%s v%s - build-all (AdvPrint pattern)" % (APP, VERSION))
     print("  root: " + ROOT)
     os.makedirs(DIST, exist_ok=True)
+    preflight_locks()
 
     step("1/8  sync hub copies")
     sync_hubs()

@@ -1,4 +1,4 @@
-# AdvAttend v2.2.5
+# AdvAttend v2.3.4
 
 World-class attendance MIDDLEWARE:
 
@@ -21,11 +21,12 @@ embedded web console, SQLite storage and auto-start. Built on the
                          install-unix.sh, START-*.vbs, hub-stop.ps1
     tool/devicesync.py   standalone device bridge (pyzk based, optional)
     scripts/             build-all.py, embed_console.py, smoke_test.py
-    docs/                BUILD-WINDOWS.md, API.md, user-guide.html
+    docs/                BUILD-WINDOWS.md, API.md, CONNECT-SOFTWARE.md,
+                         ADVANCED-SCHOOL-GUIDE.md, user-guide.html
 
 ## Use it
 
-**Windows - the easy way:** run `AdvAttend-Setup-v2.0.2.exe`
+**Windows - the easy way:** run `AdvAttend-Setup-v2.3.4.exe`
 (one file: installs, auto-runs at logon, opens the console - no Python
 needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 
@@ -33,7 +34,7 @@ needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 `install\install-windows.bat` to register auto-run + Start Menu).
 
 **Linux / macOS:** `sh install/install-unix.sh` (auto-start, health
-check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.0.2.deb`
+check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.3.4.deb`
 then `advattend setup`.
 
 **Console:** http://127.0.0.1:9236/ui - first login `admin` / `admin123`.
@@ -42,6 +43,91 @@ events) and - in the Connect tab - the **Website relay** card: set your
 website receiver URL + token, tick Enable, and every punch flows to
 your site; when the site is down the punches wait in the **Outbox**
 (SQLite) and retry automatically.
+
+## New in v2.3.4 - students + staff together, Advanced School rebrand
+
+- **Students AND staff in one system:** every relay destination (and the
+  primary relay) can be limited to chosen **groups** - students to one
+  endpoint (day-wise, admission numbers), teachers &amp; staff to another
+  (every punch, employee numbers) - all from the same devices, at the same
+  time. Reports, month matrix, late/early and overtime cover everyone.
+- **Advanced School rebrand:** the school preset is now **Advanced School**
+  (the software formerly named Advanced School) - same payload format, updated
+  everywhere. Full step-by-step setup guide: `docs/ADVANCED-SCHOOL-GUIDE.md`.
+
+## New in v2.3.3 - ID mapping + any-brand connectors
+
+- **ID mapping (device user &#8596; your software's code):** keep ANY User ID
+  on the devices; map each person to the code your software expects
+  (Admission No, Student ID, Employee No, Staff code - any label). Each
+  relay destination picks which code to send; unmapped people fall back
+  to their PIN, and one code can never belong to two people (guarded,
+  UNIQUE in the DB). Manage with filters, search and CSV bulk
+  import/export in Connect → ID mapping.
+- **Any brand:** brand-neutral connectors - Advanced School or any other
+  school management brand, HR & payroll, hospital, ERP, all at once.
+
+## New in v2.3.2 - the universal software connector
+
+- **Payload formats on the relay:** *Advanced School* (`{uid, user_id, t, ip,
+  serial_number}`, one POST per punch - exactly what its own tool sends),
+  *Custom template* (map your own fields for any HR / hospital / ERP:
+  placeholders like `{user_id} {ts} {date} {time} {device}`), or the
+  AdvAttend batch envelope (default). See `docs/CONNECT-SOFTWARE.md`.
+- **Replace the Advanced School Biometric Attendance App:** preset + day-wise
+  first-punch mode; no license server, no internet dependency, offline
+  outbox with retry, multi-device.
+- **Multiple destinations at once:** Connect tab → Software connectors -
+  every punch goes to all enabled targets, each with its own URL, token,
+  format and dedup, each retried independently.
+- **Day-wise dedup:** "first punch per person per day" per destination.
+
+## New in v2.3.1 - month matrix v2 + searchable selects
+
+- **Month calendar matrix (theme-demo v3.7):** custom From-To range (up
+  to a year, multi-month), weekday initials, Hide weekends, sticky
+  per-person totals (P/L/H/A/V/W/Att.) and an "All users" footer row -
+  plus a real .xlsx Excel export generated fully offline.
+- **select2-style searchable selects:** data-heavy dropdowns (people /
+  devices / groups, 50+ rows) turn into searchable combos with keyboard
+  navigation; only the first 60 matches render, so big lists stay fast.
+
+## New in v2.3.0 - the v3.4 theme, group schedules and the all-new Schedules & shifts
+
+- **Group schedules:** a weekly timetable per group (group / sub-group) -
+  day on/off, multi-slot days, copy to working days, CSV export. Server-saved.
+- **All-new Schedules & shifts:** pick people -> pick time slots -> choose
+  when (every day / weekly / dates / rotate), a calendar with hour totals
+  and clash detection, a one-tap day picker dialog, clone weeks, copy a
+  person, CSV import/export, undo. Group hours are the engine default;
+  assignments and per-day overrides beat them.
+- **Groups & sub-groups:** categories are Groups, departments are
+  Sub-groups - managed from the Organization panel with Hours / Assign
+  shortcuts.
+- **Pro tables everywhere:** pagination, row selection + CSV export,
+  filter, column show/hide, click-to-sort headers.
+- **Shift & Holiday quick edit** with 24-hour bars; **Attendance Log**
+  live stats + search + date presets; **daily summary status filter**.
+- **API:** /api/group-schedules, /api/shift-assign (validated + audited),
+  planner v2.3.0 model with auto-migration from v2.2.x state.
+
+## New in v2.2.6 - true mobile UI, full delete options, multi-mode devices, DB indexes
+
+- **Works on phones, properly:** the sidebar now opens on a phone
+  (menu button -> drawer), table rows show their column names, forms and
+  buttons are finger-sized, dialogs scroll, the planner fits the screen.
+- **Complete delete coverage:** punches (single row or the whole
+  filtered range), categories, console accounts - all guarded and
+  audited. Deleting a person now also cleans its schedules, leaves and
+  pending corrections.
+- **One device, many modes at the same time:** pull + push (+ simulator)
+  can run together on the same device; tick any combination. A pull-only
+  device that starts pushing gets push added automatically.
+- **15 database indexes** + range-scan queries: dashboards, logs and
+  reports stay fast past 100k punches. Persons/users lists load from an
+  indexed, case-insensitive name sort.
+- **UI bug fixes:** restored the broken script structure (a missing
+  brace), removed the duplicate sidebar entry, indexed the LIKE queries.
 
 ## New in v2.2.5 - connect & manage from any phone or PC
 

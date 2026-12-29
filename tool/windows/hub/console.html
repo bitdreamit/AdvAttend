@@ -5,7 +5,7 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AdvAttend Console - Bit Dream IT</title>
+<title>AdvAttend | Bit Dream IT - Innovative IT Solution</title>
 <style>
 /* ============ AdvAttend theme tokens (AdvPrint-style) ============ */
 :root{--mono:'Cascadia Mono','JetBrains Mono','SF Mono',Consolas,'Liberation Mono',monospace;
@@ -195,9 +195,15 @@ border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2)}
 .dev .meta{display:flex;gap:14px;margin-top:10px;font-size:11px;color:var(--ink-2);flex-wrap:wrap}
 .dev .meta b{color:var(--ink)}
 .dev .actions{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.dev .name .mode-tag{margin-left:4px}
 .mode-tag{font-size:9.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;padding:2px 8px;border-radius:8px;
 background:var(--blue-soft);color:var(--blue-deep);border:1px solid var(--blue-line)}
 .mode-tag.sim{background:var(--purple-bg);color:var(--purple);border-color:var(--purple-line)}
+/* v2.2.6 device-modal mode picker */
+.modegrid{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.modegrid .chip{display:inline-flex;align-items:center;gap:8px}
+.modegrid input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue)}
+label.f .lbl{display:block;font-size:11.5px;font-weight:600;color:var(--ink-2);margin-bottom:2px}
 
 /* ============ feed / mini charts ============ */
 .feed{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto}
@@ -236,6 +242,7 @@ padding:12px 14px;overflow-x:auto;line-height:1.6;margin:10px 0}
 /* ============ status bar ============ */
 .statusbar{flex:0 0 auto;display:flex;align-items:center;gap:14px;height:26px;padding:0 14px;
 background:var(--status-bg);border-top:1px solid var(--line);font-size:10.5px;color:var(--ink-2)}
+.statusbar{overflow:hidden}.statusbar span{white-space:nowrap;flex:0 1 auto}.statusbar #sbBrand{overflow:hidden;text-overflow:ellipsis}
 .statusbar .grow{flex:1}
 
 /* ============ modal / toast / login ============ */
@@ -475,13 +482,147 @@ table.sched th,table.sched td{padding:7px 10px}
 .link{background:none;border:0;color:var(--blue);font:inherit;font-weight:600;cursor:pointer;padding:0}
 .pri{padding:2px 9px;border-radius:99px;font-size:12px;border:1px solid var(--line)}.p1{background:var(--err-bg);color:var(--err)}.p2{background:var(--warn-bg);color:var(--warn)}
 </style>
+
+<style>
+/* ===== v2.3.0 theme-demo v3.4 styles: shift picker dialog ===== */
+dialog.pk{position:fixed;inset:0;margin:auto;height:fit-content;width:min(640px,94vw);max-height:90vh;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);flex-direction:column;gap:8px}
+dialog.pk[open]{display:flex}
+dialog.pk::backdrop{background:rgba(16,24,40,.45)}
+.pkh input{width:100%;box-sizing:border-box}.pkl{overflow:auto;min-height:120px;flex:1}.pkl h4{margin:10px 0 6px}.pkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.pkg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;font:inherit}
+.pkg button.on{background:#18181b!important;color:#fff!important;border-color:#18181b!important}.pkg button.on *{color:#fff!important}.pko,.pkf{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pkn{margin:0;font-size:12.5px;color:var(--ink-2)}
+.pkn.bad{color:var(--err)}
+.pk h3{margin:0 0 8px}
+</style>
+<style>
+/* ===== v2.3.0 shift planner (theme-demo v3.4) ===== */
+.sa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px}
+#panel-planner .card{padding:16px}#panel-planner h3{font-size:14px;margin:0 0 12px}#panel-planner .card>*+h3{margin-top:20px}#panel-planner small{font-weight:400;color:var(--muted)}
+#panel-planner .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}#panel-planner .row h3{margin:0 auto 0 0}
+#panel-planner input:not([type=checkbox]),#panel-planner select{height:34px;padding:0 10px;max-width:100%}#fq,#ft{width:100%}
+.list{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px}.list label{display:flex;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.chips,.days{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.ch1,.seg button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:7px 11px;cursor:pointer;font:inherit}
+.ch1.on,.seg button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.seg{display:flex;gap:6px}.days .ch1{min-width:78px}.days small{display:block;font-size:10.5px;color:inherit!important;opacity:.75}
+#go{width:100%;height:38px;margin-top:8px}#msg{margin-top:8px;min-height:18px}.hint{color:var(--muted);margin:8px 0;font-size:12px}
+.wkc{margin-top:16px}.scr{overflow-x:auto}.cr{display:grid;grid-template-columns:150px repeat(7,minmax(92px,1fr));border-bottom:1px solid var(--line);min-width:794px}
+.cr>*{padding:8px}.cr em{display:block;font-style:normal;font-size:11.5px}.cr .bad{outline:1px solid var(--err);color:var(--err)}
+.rule{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.rule span{flex:1;min-width:220px}
+@media(max-width:900px){.sa{grid-template-columns:minmax(0,1fr)}}
+.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:16px}.mg .list{max-height:300px}.mg .rule{padding:8px 10px;gap:6px}.mg .rule span{min-width:100%}
+.cr button{background:none;border:0;border-radius:0;color:inherit;text-align:left;cursor:pointer}.cr button:hover{background:var(--surface-2)}.cr em.def{opacity:.75;font-size:10.5px}
+</style>
+<style id="pro-att-css">
+/* ===== v2.3.0 pro attendance: quick edit + stats ===== */
+#panel-shifts .card,#panel-attendance .card,#panel-reports .card{border:1px solid var(--line);border-radius:10px;box-shadow:none}
+#panel-shifts .ch,#panel-attendance .ch{flex-wrap:wrap;gap:10px}
+#panel-shifts .tbl th,#panel-attendance .tbl th,#panel-reports .tbl th{position:sticky;top:0;background:var(--panel);font-weight:600;text-transform:none;letter-spacing:0;z-index:1}
+#panel-shifts .tbl td,#panel-attendance .tbl td{padding-top:10px;padding-bottom:10px;font-variant-numeric:tabular-nums}
+#panel-planner .card{border:1px solid var(--line);border-radius:10px;box-shadow:none}
+#panel-planner .sa h3{padding-bottom:8px;border-bottom:1px solid var(--line)}
+#panel-planner .cr.h{position:sticky;top:0;background:var(--panel);z-index:1}
+.pa-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:12px}
+.pa-stats div{padding:12px 16px;font-size:12px;color:var(--ink-2)}.pa-stats b{display:block;font-size:20px;color:var(--ink)}
+.pa-q{margin-bottom:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px;overflow-x:auto}
+.pa-q h3{margin:0 0 4px;font-size:14px}.pa-q p{margin:0 0 8px;font-size:12px;color:var(--muted)}
+.pa-r{display:grid;grid-template-columns:150px minmax(180px,1fr) 100px 100px 72px 150px;gap:8px;align-items:center;min-width:800px;padding:8px 0;border-top:1px solid var(--line)}
+.pa-bar{position:relative;height:14px;border-radius:4px;background:var(--line);overflow:hidden}.pa-bar i{position:absolute;top:0;bottom:0}
+.pa-r small{display:block;color:var(--muted)}.pa-r .inp{width:100%}.pa-r span:last-child{display:flex;gap:6px}
+.pa-tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pa-r:hover{background:var(--tbl-hover)}.pa-r .pa-bar{height:18px}.pa-stats div+div{border-left:1px solid var(--line)}
+#panel-planner .ch1{border-radius:8px}#panel-planner .cr:nth-child(even){background:color-mix(in srgb,var(--line) 30%,transparent)}
+</style>
+<style id="grp-css">
+/* ===== v2.3.0 group schedules ===== */
+.gs-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.gs-top .on{background:var(--blue);border-color:var(--blue);color:#fff}
+.gs-box{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px;overflow-x:auto}
+.gs-box table{width:100%;min-width:640px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.gs-box th,.gs-box td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+.gs-off{color:var(--muted)}.gs-note{font-size:12px;color:var(--muted);margin-top:10px}
+.gs-day{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:14px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.gs-name{font-weight:600}.gs-name small{display:block;font-weight:400;color:var(--muted)}
+.gs-bar{position:relative;height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:4px 0 10px}.gs-bar i{position:absolute;top:0;bottom:0;background:var(--blue)}
+.gs-slots{display:flex;flex-wrap:wrap;gap:8px}.gs-slot{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:4px}
+.gs-chip{display:block;white-space:nowrap;background:var(--line);border-radius:6px;padding:3px 7px;margin:2px 0;font-size:12px}
+@media(max-width:700px){.gs-day{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>.sched-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px}.sched-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font:600 13px var(--ui);color:var(--ink-2);cursor:pointer}.sched-tabs button.on{color:var(--blue);border-bottom-color:var(--blue)}</style>
+<style>
+/* ===== v2.3.0 org groups card ===== */
+#grpCard table{width:100%}#grpCard table input[type=checkbox],#grpCard details{display:none!important}#grpCard tr.sub td:first-child{padding-left:40px}#grpCard td .btn{margin-right:6px}#grpCard .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+</style>
+<style>
+/* ===== v2.3.0 pro tables: pagination, row select, column view ===== */
+.pg,.tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 2px;font-size:13px}.pg>span:first-child{margin-right:auto;color:var(--ink-2)}.pg select,.tb input{font:inherit;padding:4px 10px}.tb input{width:240px;max-width:100%}
+.pg-hide,.col-hide{display:none!important}.content .tblwrap table{border:1px solid var(--line);border-radius:8px;background:var(--panel)}.content th{text-transform:none!important;letter-spacing:0!important;font-size:13px!important;height:40px;padding-top:0;padding-bottom:0}
+.content tbody tr:last-child td{border-bottom:0}.content tr.sel td{background:var(--tbl-hover)}.rs{width:16px;height:16px;accent-color:#18181b;margin-right:12px;vertical-align:middle}
+.tb details{position:relative;margin-left:auto}.tb summary{list-style:none;cursor:pointer}.tb .menu{position:absolute;right:0;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0002;padding:6px;min-width:170px}.tb .menu label{display:block;padding:5px 8px;white-space:nowrap}
+@media(max-width:640px){.tb{justify-content:flex-start}}
+</style>
+<style>/* month matrix */
+#calGrid{width:max-content;min-width:100%;overflow:visible;font-size:14px;font-variant-numeric:tabular-nums}
+div:has(>#calGrid){overflow:auto!important;max-height:70vh}
+#calGrid>div{padding:9px 0;text-align:center;min-width:0}
+#calGrid .hd{position:sticky;top:0;z-index:2;background:var(--surface-2);font-size:14px}
+#calGrid .hd small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+#calGrid .rn{position:sticky;left:0;z-index:1;background:var(--panel);text-align:left;padding:9px 12px;overflow:hidden;text-overflow:ellipsis}
+#calGrid .tot{position:sticky;z-index:1;background:var(--panel);font-weight:700;border-bottom:1px solid var(--line)}
+#calGrid .t0{color:var(--ok);border-left:2px solid var(--line)}#calGrid .t1{color:var(--warn)}#calGrid .t2{color:var(--purple)}#calGrid .t3{color:var(--err)}#calGrid .t4,#calGrid .t5{color:var(--blue-deep)}#calGrid .t6{background:var(--surface-2)}
+#calGrid .hd.tot,#calGrid .hd.rn{z-index:3;background:var(--surface-2)}
+#calGrid .ft{background:var(--surface-2);font-weight:700;border-top:2px solid var(--line)}
+#calLegend{font-size:13.5px}
+@media(max-width:820px){#calGrid .tot{position:static}#calGrid .hd.tot{position:sticky}#calGrid .rn{max-width:120px}}
+</style>
+<style>/* compact matrix header */
+#calGrid.notot .tot{display:none}
+html[data-theme] body #mxCard .ch{padding:8px 12px;gap:8px;flex-wrap:wrap}
+html[data-theme] body #mxCard .cb{padding:6px 12px 12px}
+#mxBar{gap:6px!important;font-size:12.5px;font-weight:500}
+html[data-theme] body #mxBar .inp,html[data-theme] body #mxBar .btn{height:30px!important;min-height:30px!important;font-size:12.5px!important}
+#mxCard #calLegend{font-size:11.5px;margin-bottom:6px!important;line-height:1}
+#mxCard #calLegend *{padding-top:1px;padding-bottom:1px;min-height:0;height:auto;font-size:11.5px}
+#calGrid>div{padding-top:7px;padding-bottom:7px}
+#mxCard div:has(>#calGrid){max-height:76vh!important}
+</style>
+<style>
+/* ===== v2.3.1 select2-style searchable combo (50+ options stay fast) ===== */
+.aa2w{position:relative;display:inline-block;vertical-align:middle}
+select.aa2src{display:none!important}
+.aa2btn{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:6px 12px;font:inherit;font-size:12.5px;text-align:left;color:var(--ink);background:var(--input-bg);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.aa2btn:hover{border-color:var(--line-3)}
+.aa2btn:focus-visible{outline:none;border-color:var(--blue);box-shadow:var(--ring)}
+.aa2btn .aa2val{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.aa2btn .aa2car{color:var(--muted);font-size:9px;flex:0 0 auto}
+.aa2menu{position:absolute;z-index:90;top:calc(100% + 4px);left:0;min-width:100%;max-width:min(440px,94vw);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh-3);display:flex;flex-direction:column;overflow:hidden}
+.aa2menu[hidden]{display:none}
+.aa2q{width:100%;box-sizing:border-box;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:10px 12px!important;background:var(--panel);color:var(--ink)}
+.aa2list{max-height:262px;overflow-y:auto;padding:4px}
+.aa2row{display:block;width:100%;text-align:left;font:inherit;font-size:12.5px;padding:8px 10px;border:0;background:none;color:var(--ink);border-radius:6px;cursor:pointer;min-height:38px;overflow-wrap:anywhere}
+.aa2row:hover{background:var(--tbl-hover)}
+.aa2row.cur{font-weight:700}
+.aa2row.act{background:var(--blue-soft);outline:1px solid var(--blue-line)}
+.aa2row .sub{display:block;font-size:10.5px;color:var(--muted);font-weight:400}
+.aa2note{padding:6px 12px;font-size:11px;color:var(--muted);border-top:1px solid var(--line-soft)}
+.aa2note[hidden]{display:none}
+/* v2.3.1 mobile: matrix toolbar never clips its buttons */
+#mxBar .btn,#mxBar label{flex:0 0 auto;white-space:nowrap}
+#mxBar .inp{max-width:100%}
+@media(max-width:820px){
+  #mxBar{gap:6px}
+  .aa2btn{min-height:40px;font-size:16px}
+  .aa2row{min-height:44px;font-size:15px}
+  .aa2list{max-height:44vh}
+  .aa2menu{max-width:96vw}
+}
+</style>
 </head>
 <body>
 <div id="app">
   <!-- window chrome -->
   <div class="chrome">
     <div class="logo">A</div>
-    <div><div class="title">AdvAttend</div><div class="sub" id="chromeVer">v2.2.5 - biometric attendance hub <span class="bstamp" id="buildStamp">__BUILD_STAMP__</span></div></div>
+    <div><div class="title">AdvAttend</div><div class="sub" id="chromeVer">Bit Dream IT - Innovative IT Solution <span class="bstamp" id="buildStamp">__BUILD_STAMP__</span></div></div>
     <div class="spacer"></div>
     <div class="pill" id="hubPill"><span class="dot"></span><span id="hubPillTxt">hub</span></div>
     <div class="clock mono" id="clock">--:--:--</div>
@@ -496,7 +637,6 @@ table.sched th,table.sched td{padding:7px 10px}
     <div class="mi" data-menu="attendance">Attendance</div>
     <div class="mi" data-menu="reports">Report</div>
     <div class="mi" data-menu="sync">Connect</div>
-    <div class="mi" data-menu="live">Live</div>
     <div class="mi" data-menu="guide">Guide</div>
     <div class="mi" data-menu="settings">Settings</div>
     <div class="mi" data-menu="about">About</div>
@@ -507,11 +647,13 @@ table.sched th,table.sched td{padding:7px 10px}
   <div class="main">
     <!-- sidebar -->
     <div class="sidebar">
-      <div class="sb-group">Overview</div><div class="sb-item" data-tab="dashboard"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></svg><span>Dashboard</span></div><div class="sb-item" data-tab="workbench"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg><span>Workbench</span></div>      <div class="sb-group">Personnel</div><div class="sb-item" data-tab="users"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M17 3.5a4 4 0 0 1 0 9"/><path d="M22 21c0-3-1.5-5.4-4-6.4"/></svg><span>Employee</span><span class="badge" id="bdgPersons">0</span></div><div class="sb-item" data-tab="org"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="8.5" y="14" width="7" height="7" rx="1"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg><span>Organization</span></div>      <div class="sb-group">Device</div><div class="sb-item" data-tab="devices"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3"/></svg><span>Device Control</span><span class="badge" id="bdgDevices">0</span></div><div class="sb-item" data-tab="devicecmds"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 8-4 4 4 4M17 8l4 4-4 4M13 5l-2 14"/></svg><span>Device Command</span></div><div class="sb-item" data-tab="devicelog"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Device Log</span></div>      <div class="sb-group">Attendance</div><div class="sb-item" data-tab="attendance"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg><span>Transaction Report</span></div><div class="sb-item" data-tab="shifts"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>Shift &amp; Holiday</span></div><div class="sb-item" data-tab="planner"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>Shift planner</span></div><div class="sb-item" data-tab="approvals"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>Approvals</span><span class="badge" id="bdgApprovals">0</span></div>      <div class="sb-group">Report</div><div class="sb-item" data-tab="reports"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Summary Reports</span></div><div class="sb-item" data-tab="replate"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span>Late-in / Early-out</span></div><div class="sb-item" data-tab="repabsent"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8M16 8l-8 8"/></svg><span>Absent</span></div><div class="sb-item" data-tab="repot"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/><path d="M17 3l4 4M21 3l-4 4"/></svg><span>Overtime</span></div><div class="sb-item" data-tab="manual"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3l4 4L8 20l-5 1 1-5z"/></svg><span>Manual Punch</span></div>      <div class="sb-group">Website</div><div class="sb-item" data-tab="sync"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3 4 7l4 4"/><path d="M4 7h9a7 7 0 0 1 7 7"/><path d="m16 21 4-4-4-4"/><path d="M20 17h-9a7 7 0 0 1-7-7"/></svg><span>Connect Any Software</span></div><div class="sb-item" data-tab="live"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Live sync</span></div>      <div class="sb-group">System</div><details class="fg"><summary>Modules</summary><div class="sb-item" data-tab="devicecmds"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3"/></svg><span>Access Control</span></div><div class="sb-item" data-tab="f8"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M17 3.5a4 4 0 0 1 0 9"/><path d="M22 21c0-3-1.5-5.4-4-6.4"/></svg><span>Visitor Passes</span></div><div class="sb-item" data-tab="f9"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>Device approval</span></div></details><details class="fg"><summary>Workforce</summary><div class="sb-item" data-tab="f1"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Shift roster</span></div><div class="sb-item" data-tab="f2"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Overtime</span></div><div class="sb-item" data-tab="f3"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Leave management</span></div><div class="sb-item" data-tab="f4"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Punch correction</span></div><div class="sb-item" data-tab="f5"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Late and early rules</span></div><div class="sb-item" data-tab="f6"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Comp-off</span></div><div class="sb-item" data-tab="f7"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Remote check-in</span></div><div class="sb-item" data-tab="f8"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Visitor passes</span></div></details><div class="sb-item" data-tab="catalog"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Feature catalogue</span></div><div class="sb-item" data-tab="guide"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/></svg><span>Guide</span></div><div class="sb-item" data-tab="settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg><span>Settings</span></div><div class="sb-item" data-tab="about"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M12 12v4"/></svg><span>About</span></div>
-      <div class="sb-note"><b>Tip</b> - every panel has a <b>Docs</b> button that opens this Guide at the matching section, with screenshots.</div>
+      <div class="sb-group">Overview</div><div class="sb-item" data-tab="dashboard"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></svg><span>Dashboard</span></div>
+      <div class="sb-group">People</div><div class="sb-item" data-tab="users"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M17 3.5a4 4 0 0 1 0 9"/><path d="M22 21c0-3-1.5-5.4-4-6.4"/></svg><span>Employee</span><span class="badge" id="bdgPersons">0</span></div><div class="sb-item" data-tab="org"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="8.5" y="14" width="7" height="7" rx="1"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg><span>Organization</span></div>
+      <div class="sb-group">Devices</div><div class="sb-item" data-tab="devices"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3"/></svg><span>Device Control</span><span class="badge" id="bdgDevices">0</span></div><div class="sb-item" data-tab="f9"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>Device approval</span></div><div class="sb-item" data-tab="devicelog"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Device Log</span></div>
+      <div class="sb-group">Attendance</div><div class="sb-item" data-tab="attendance"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg><span>Transaction Report</span></div><div class="sb-item" data-tab="planner"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>Schedules &amp; shifts</span></div><div class="sb-item" data-tab="shifts"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>Shift &amp; Holiday</span></div><div class="sb-item" data-tab="approvals"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><span>Approvals</span><span class="badge" id="bdgApprovals">0</span></div><div class="sb-item" data-tab="f3"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Leave management</span></div><div class="sb-item" data-tab="f4"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="3"/></svg><span>Punch correction</span></div>
+      <div class="sb-group">Reports</div><div class="sb-item" data-tab="reports"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Summary Reports</span></div><div class="sb-item" data-tab="replate"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span>Late-in / Early-out</span></div><div class="sb-item" data-tab="repabsent"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8M16 8l-8 8"/></svg><span>Absent</span></div><div class="sb-item" data-tab="repot"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/><path d="M17 3l4 4M21 3l-4 4"/></svg><span>Overtime</span></div>
+      <div class="sb-group">System</div><div class="sb-item" data-tab="sync"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3 4 7l4 4"/><path d="M4 7h9a7 7 0 0 1 7 7"/><path d="m16 21 4-4-4-4"/><path d="M20 17h-9a7 7 0 0 1-7-7"/></svg><span>Connect Any Software</span></div><div class="sb-item" data-tab="settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg><span>Settings</span></div><div class="sb-item" data-tab="guide"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/></svg><span>Guide</span></div><div class="sb-item" data-tab="about"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M12 12v4"/></svg><span>About</span></div>
     </div>
-
-    <!-- ============ panels ============ -->
     <div class="content" id="content">
 
       <!-- DASHBOARD -->
@@ -723,8 +865,9 @@ start();})();</script><div class="panel" id="panel-devices">
         </div>
         <div class="devgrid" id="devGrid"></div>
         <div class="note" style="margin-top:14px;background:var(--blue-soft);border:1px solid var(--blue-line);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--ink-2)">
-          <b>Real device setup:</b> set the device IP + port 4370 + commkey, mode <b>pull</b> - the hub polls it automatically.
-          For <b>push</b> mode, point the device's ADMS/server URL to <span class="mono-url" id="pushUrlInline" style="padding:2px 8px;display:inline-block">http://&lt;this-pc&gt;:9236/iclock/cdata</span>.
+          <b>Real device setup:</b> set the device IP + port 4370 + commkey, tick <b>pull</b> - the hub polls it automatically.
+          For <b>push</b> (ADMS), point the device's server URL to <span class="mono-url" id="pushUrlInline" style="padding:2px 8px;display:inline-block">http://&lt;this-pc&gt;:9236/iclock/cdata</span>.
+          <b>v2.2.6:</b> one device may run pull AND push (and more) at the same time - tick any combination; duplicate punches are deduped automatically.
         </div>
       </div>
 
@@ -733,18 +876,18 @@ start();})();</script><div class="panel" id="panel-devices">
         <div class="p-head">
           <div><h2>Users</h2><div class="desc">Any category: Student / Teacher / Staff / Visitor / custom. Biometric identifiers per user: fingerprint, face, RFID card, QR-PIN.</div></div>
           <div class="right">
-            <select class="inp" id="userCat" style="width:140px"><option value="">All categories</option></select>
+            <select class="inp" id="userCat" style="width:140px"><option value="">All groups</option></select>
             <input class="inp" id="userSearch" placeholder="Search name / ID / card" style="width:190px">
             <button class="btn" id="userExport">Export CSV</button>
             <button class="btn" id="userImport">Import CSV</button>
             <button class="btn blue" id="userAdd">Add user</button>
-            <button class="btn" id="userCats">Categories</button>
+            <button class="btn" id="userCats">Groups</button>
             <button class="btn" data-docs="g-users">Docs</button>
           </div>
         </div>
         <div class="card">
           <table class="tbl" id="userTbl"><thead><tr>
-            <th>ID</th><th>Name</th><th>Category</th><th>Department</th><th>Fingerprint</th><th>Face</th><th>Card</th><th>QR-PIN</th><th>Status</th><th style="width:120px"></th>
+            <th>ID</th><th>Name</th><th>Group</th><th>Sub-group</th><th>Fingerprint</th><th>Face</th><th>Card</th><th>QR-PIN</th><th>Status</th><th style="width:120px"></th>
           </tr></thead><tbody id="userRows"></tbody></table>
         </div>
       </div>
@@ -752,7 +895,7 @@ start();})();</script><div class="panel" id="panel-devices">
       <!-- ATTENDANCE LOG -->
       <div class="panel" id="panel-attendance">
         <div class="p-head">
-          <div><h2>Attendance Log</h2><div class="desc">Raw punches from all sources - devices, push, REST API, webhooks, import.</div></div>
+          <div><h2>Attendance Log</h2><div class="desc">Raw punches from all sources - devices, push, REST API, webhooks, import. v2.2.6: wrong punches can be deleted one by one or as a filtered batch.</div></div>
           <div class="right">
             <input class="inp" type="date" id="logFrom" style="width:140px">
             <input class="inp" type="date" id="logTo" style="width:140px">
@@ -760,12 +903,13 @@ start();})();</script><div class="panel" id="panel-devices">
             <select class="inp" id="logDev" style="width:150px"><option value="">All devices</option></select>
             <button class="btn blue" id="logApply">Apply</button>
             <button class="btn" id="logExport">Export CSV</button>
+            <button class="btn danger" id="logDelRange">Delete filtered</button>
             <button class="btn" data-docs="g-logs">Docs</button>
           </div>
         </div>
         <div class="card"><div style="max-height:520px;overflow:auto">
           <table class="tbl" id="logTbl"><thead><tr>
-            <th>Time</th><th>ID</th><th>Name</th><th>Category</th><th>Direction</th><th>Device</th><th>Source</th><th>Verify</th><th>Work code</th>
+            <th>Time</th><th>ID</th><th>Name</th><th>Group</th><th>Direction</th><th>Device</th><th>Source</th><th>Verify</th><th>Work code</th><th style="width:60px"></th>
           </tr></thead><tbody id="logRows"></tbody></table></div>
         </div>
       </div>
@@ -773,7 +917,7 @@ start();})();</script><div class="panel" id="panel-devices">
       <!-- REPORTS -->
       <div class="panel" id="panel-reports">
         <div class="p-head">
-          <div><h2>Reports</h2><div class="desc">Daily summary, month calendar matrix (P / L / H / A / V / W) and range statistics - CSV export included.</div></div>
+          <div><h2>Reports</h2><div class="desc">Daily summary, month calendar matrix (P / L / H / A / V / W - any month or custom range, totals, Excel export) and range statistics.</div></div>
           <div class="right">
             <button class="btn" data-docs="g-reports">Docs</button>
           </div>
@@ -786,7 +930,7 @@ start();})();</script><div class="panel" id="panel-devices">
               <button class="btn" id="repDayCsv">CSV</button>
             </div></div>
           <div class="cb"><table class="tbl" id="repDailyTbl"><thead><tr>
-            <th>ID</th><th>Name</th><th>Category</th><th>In</th><th>Out</th><th>Worked</th><th>Late</th><th>Shift</th><th>Status</th>
+            <th>ID</th><th>Name</th><th>Group</th><th>In</th><th>Out</th><th>Worked</th><th>Late</th><th>Shift</th><th>Status</th>
           </tr></thead><tbody id="repDailyRows"></tbody></table></div>
         </div>
         <div class="card" style="margin-bottom:12px">
@@ -885,6 +1029,81 @@ start();})();</script><div class="panel" id="panel-devices">
           <div class="ch"><span>Ready-made templates</span><span class="chip">copy &amp; paste</span></div>
           <div class="cb" id="tplList"></div>
         </div>
+        <div class="card" style="margin-bottom:12px">
+          <div class="ch"><span>Software connectors - works with ANY brand</span><span class="chip" id="relayCount">0 targets</span></div>
+          <div class="cb">
+<p style="font-size:12px;color:var(--ink-2);margin-bottom:10px">Connect AdvAttend to <b>any software, any brand</b> - Advanced School or any other school management system, HR &amp; payroll, hospital / clinic, ERP - all at the same time, and route each group separately (students to one endpoint, teachers &amp; staff to another). Pick a preset to fill the payload format, add extra destinations below (the primary relay lives in <b>Settings &rarr; Website relay</b>), and map your people&rsquo;s codes in the <b>ID mapping</b> card so the devices never need re-enrolling.</p>
+<div class="grid2" style="gap:8px">
+  <div class="card" style="margin:0"><div class="cb"><b>Advanced School</b><p style="font-size:11.5px;color:var(--ink-2)">For the Advanced School Management software (formerly Advanced School): format <code>{uid, user_id, t, ip, serial_number}</code>, one POST per punch, first punch per day. Put your Advanced School URL in the relay and set the device serial in its settings.</p><button class="btn blue" data-preset="advanced-school">Use preset</button></div></div>
+  <div class="card" style="margin:0"><div class="cb"><b>School ERP - any other brand</b><p style="font-size:11.5px;color:var(--ink-2)">Every other school management software: map your fields freely - <code>{"student_id":"{user_id}","class":"{device}"}</code> - and send admission numbers via ID mapping instead of re-enrolling.</p><button class="btn blue" data-preset="school">Use preset</button></div></div>
+</div>
+<div class="grid2" style="gap:8px;margin-top:8px">
+  <div class="card" style="margin:0"><div class="cb"><b>HR / payroll</b><p style="font-size:11.5px;color:var(--ink-2)">Custom template for employee systems: <code>{"employee_id":"{user_id}","timestamp":"{ts}","direction":"{punch}"}</code>. Works for any JSON API.</p><button class="btn blue" data-preset="hr">Use preset</button></div></div>
+  <div class="card" style="margin:0"><div class="cb"><b>Hospital / clinic</b><p style="font-size:11.5px;color:var(--ink-2)">Separate date + time fields some HIS systems need: <code>{"staff_code":"{user_id}","date":"{date}","time":"{time}","ward":"{device}"}</code>.</p><button class="btn blue" data-preset="hospital">Use preset</button></div></div>
+</div>
+<p style="font-size:11.5px;color:var(--muted);margin:10px 0 0">Any other software too: REST pull, webhooks and API keys for machine-to-machine - full guide in <code>docs/CONNECT-SOFTWARE.md</code> and the step-by-step <code>docs/ADVANCED-SCHOOL-GUIDE.md</code> <button class="btn" data-docs="g-sync" style="margin-left:6px">Open docs</button></p>
+<div style="margin-top:12px"><b style="font-size:12.5px">Extra relay destinations</b> <span style="font-size:11.5px;color:var(--muted)">(each with its own URL, format, person ID, groups and dedup - all get every punch)</span></div>
+<table class="tbl"><thead><tr><th>Name</th><th>URL</th><th>Format</th><th>Person ID</th><th>Groups</th><th>Send</th><th>State</th><th style="width:210px"></th></tr></thead>
+<tbody id="relayRows"></tbody></table>
+<details class="fg" style="margin-top:10px"><summary>Add / edit a destination</summary><div style="padding-top:10px">
+<div class="grid2">
+<div><label class="f">Name<input class="inp" id="rtName" placeholder="School ERP"></label></div>
+<div><label class="f">Punch receiver URL (POST)<input class="inp mono" id="rtUrl" placeholder="https://yoursoftware.com/api/attendance"></label></div>
+</div>
+<div class="grid2" style="margin-top:8px">
+<div><label class="f">Token (X-AdvAttend-Token + Bearer)<input class="inp mono" id="rtToken" placeholder="secret"></label></div>
+<div><label class="f">Extra headers (JSON)<input class="inp mono" id="rtHeaders" placeholder='{"X-Key":"value"}'></label></div>
+</div>
+<div class="grid2" style="margin-top:8px">
+<div><label class="f">Payload format<select class="inp mono" id="rtFormat"><option value="advattend">AdvAttend standard (batch)</option><option value="advanced-school">Advanced School</option><option value="custom">Custom template</option></select></label></div>
+<div><label class="f">Send which punches<select class="inp mono" id="rtDedup"><option value="all">Every punch</option><option value="first-daily">First punch per day</option></select></label></div>
+</div>
+<div class="grid2" style="margin-top:8px">
+<div><label class="f">Person ID to send<select class="inp mono" id="rtIdSource"></select></div>
+<div style="align-self:end;font-size:11px;color:var(--muted)">Device PIN by default, or a mapped code (Admission No, Student ID, Employee No&hellip;) - manage them in the ID mapping card below.</div>
+</div>
+<div style="margin-top:8px"><label class="f">Only send these groups (leave all unchecked = every person - students, teachers, staff)</label>
+<div id="rtGroups" style="display:flex;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:12px"></div></div>
+<div style="margin-top:8px" id="rtCustomWrap" hidden><label class="f">Custom field template (JSON)<textarea class="inp mono" id="rtCustom" rows="3" placeholder='{"employee_id":"{user_id}","timestamp":"{ts}"}'></textarea></label></div>
+<div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
+<label style="display:flex;gap:6px;align-items:center;font-size:12px;font-weight:600"><input type="checkbox" id="rtEnabled" checked> Enabled</label>
+<input type="hidden" id="rtId">
+<button class="btn blue" id="rtSave">Save destination</button>
+<button class="btn" id="rtCancel" hidden>Cancel edit</button>
+</div>
+</div></details>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:12px">
+          <div class="ch"><span>ID mapping - device user &harr; your software&rsquo;s code</span><span class="chip" id="lkCount">0</span></div>
+          <div class="cb">
+<p style="font-size:12px;color:var(--ink-2);margin-bottom:10px">Your devices keep <b>any</b> User ID (PIN) - here you map each person to the code your software expects: <b>Admission No, Student ID, Employee No, Staff code</b> or any label you like (the &ldquo;kind&rdquo;). Each relay destination then chooses which code to send. One code can never belong to two people, so there are no conflicts - and people without a mapping simply send their PIN.</p>
+<div class="grid2" style="gap:8px;margin-bottom:10px">
+<div><label class="f">Person<select class="inp" id="lkPerson"></select></div>
+<div><label class="f">Code kind (e.g. admission, student, employee, staff)<input class="inp" id="lkKind" list="lkKinds" placeholder="admission"><datalist id="lkKinds"></datalist></label></div>
+</div>
+<div class="grid2" style="gap:8px">
+<div><label class="f">External code / ID in your software<input class="inp mono" id="lkExt" placeholder="e.g. ADM-2026-0417"></label></div>
+<div style="align-self:end;display:flex;gap:8px;flex-wrap:wrap">
+<button class="btn blue" id="lkSave">Save mapping</button>
+<button class="btn" id="lkCancel" hidden>Cancel edit</button>
+<input type="hidden" id="lkId">
+</div>
+</div>
+<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+<select class="inp mono" id="lkFilter" style="width:auto;min-width:140px"><option value="">All kinds</option></select>
+<input class="inp" id="lkSearch" placeholder="Search person / code" style="width:200px">
+<button class="btn" id="lkExport">Export CSV</button>
+<span class="chip" id="lkShown">0</span>
+</div>
+<div class="fbox" style="max-height:260px;overflow:auto;margin-top:8px"><table><thead><tr><th>#</th><th>Person</th><th>Device PIN</th><th>Kind</th><th>Code</th><th>Updated</th><th style="width:130px"></th></tr></thead><tbody id="lkRows"></tbody></table></div>
+<details class="fg" style="margin-top:10px"><summary>Bulk import (CSV: user_id, kind, ext_id)</summary><div style="padding-top:8px">
+<p style="font-size:11.5px;color:var(--muted);margin:0 0 8px">One mapping per line - e.g. <code>1001,admission,ADM-2026-0417</code>. A header row is skipped; conflicting codes are skipped and reported. Export first, edit in Excel, import back.</p>
+<textarea class="inp mono" id="lkCsv" rows="4" placeholder="user_id,kind,ext_id"></textarea>
+<div style="margin-top:8px"><button class="btn blue" id="lkImport">Import CSV</button><span id="lkImportMsg" style="font-size:11.5px;color:var(--muted);margin-left:8px"></span></div>
+</div></details>
+          </div>
+        </div>
         <div class="cards c2">
           <div class="card"><div class="ch"><span>Webhooks (we push to you)</span>
             <div style="display:flex;gap:8px">
@@ -911,25 +1130,16 @@ start();})();</script><div class="panel" id="panel-devices">
 </div>
 </div></div>
 <div class="card"><div class="ch"><span>Middleware checklist</span><span class="chip">devices &lt;=&gt; AdvAttend &lt;=&gt; website</span></div><div class="cb" id="wbCheck">-</div></div></div>
-<div class="panel" id="panel-org"><div class="p-head"><div><h2>Organization</h2><div class="desc">Departments, positions and areas (ZKBioTime Organization).</div></div><div class="right"><button class="btn" id="orgRefresh">Refresh</button></div></div>
+<div class="panel" id="panel-org"><div class="p-head"><div><h2>Groups &amp; organization</h2><div class="desc">Manage groups and sub-groups here. Positions and areas are listed below.</div></div><div class="right"><button class="btn" id="orgRefresh">Refresh</button></div></div>
 <div class="card" style="margin-bottom:12px"><div class="ch"><span>Add unit</span><span class="chip">admin</span></div><div class="cb">
 <div class="grid2">
-<div><label class="f">Kind</label><select id="orgKind"><option value="department">Department</option><option value="position">Position</option><option value="area">Area</option></select></div>
+<div><label class="f">Kind</label><select id="orgKind"><option value="position">Position</option><option value="area">Area</option></select></div>
 <div><label class="f">Name</label><input id="orgName" placeholder="e.g. Main Gate Staff"></div>
 </div>
 <div style="margin-top:10px"><button class="btn" id="orgSave">Add</button></div>
 </div></div>
 <div class="card"><div class="ch"><span>Units</span><span class="chip" id="orgCount">0</span></div><div class="cb"><div class="fbox"><table><thead><tr><th>Kind</th><th>Name</th><th>Created</th><th></th></tr></thead><tbody id="orgRows"></tbody></table></div></div></div></div>
 
-<div class="panel" id="panel-planner">
-  <div class="p-head"><div><h2>Shift planner</h2><div class="desc">Assign shifts to everyone, a category, a department, a group or one person - person rules beat group, department, category, then everyone. Saved on the server, every admin sees the same plan.</div></div><span class="chip">server-saved</span></div>
-  <details class="box"><summary id="libT">Shift library</summary><div class="ln" id="lib"></div><div class="ln"><input id="sn" placeholder="Shift name" aria-label="Shift name"><input type="time" id="sa" aria-label="Start" value="09:00"><input type="time" id="sb" aria-label="End" value="17:00"><button class="btn blue" id="sadd">Add or update shift</button><button class="btn" id="sdel">Delete shift</button><button class="btn" id="plib">Load starter shifts</button></div></details>
-  <details class="box"><summary>Groups</summary><div class="ln"><input id="gn" placeholder="Group name" aria-label="Group name" list="gl"><datalist id="gl"></datalist><button class="btn" id="gs">Save group</button></div><div class="ln" id="gm"></div></details>
-  <details class="box" open><summary>Assign shifts</summary><div class="ln"><select id="lv" aria-label="Assign to"></select><select id="tg" aria-label="Which"></select><select id="md" aria-label="Method"><option value="set">Replace lower rules</option><option value="add">Add as extra slot</option></select><select id="ro" aria-label="Rotation"><option value="">All ticked shifts each day</option><option value="1">Rotate daily</option><option value="7">Rotate weekly</option></select></div><div class="ln" id="pick"></div><div class="ln" id="wd"></div><div class="ln">From <input type="date" id="fr" aria-label="From"> To <input type="date" id="to" aria-label="To"><button class="btn blue" id="ar">Add rule</button><span id="msg" role="status"></span></div><div id="rules"></div></details>
-  <details class="box" open><summary>Copy, import and export</summary><div class="ln"><button class="btn" data-pre="week">This week</button><button class="btn" data-pre="month">This month</button> From <input type="date" id="xf" aria-label="Range start"> To <input type="date" id="xt" aria-label="Range end"><button class="btn" id="xe">Export CSV</button><label class="btn">Import CSV<input type="file" id="xi" accept=".csv" hidden></label></div> <div class="ln"><button class="btn" data-copy="7">Copy previous week</button><button class="btn" data-copy="28">Copy previous 4 weeks</button><span>or copy from</span><input type="date" id="cs" aria-label="Copy from start"><input type="date" id="ce" aria-label="Copy from end"><button class="btn blue" id="cp">Copy into the range above</button><button class="btn" id="un">Undo</button></div> <p id="xm" role="status">Copy and export use the people shown in the calendar filter.</p></details>
-  <div class="ln"><select id="vw" aria-label="View"><option value="1">Daily</option><option value="7" selected>Weekly</option><option value="31">Monthly</option></select><input type="date" id="vd" aria-label="Start date"><input id="vq" placeholder="Name, department or category" aria-label="Filter people"><b id="cf" role="status"></b></div>
-  <p>Click a day to override it with the shifts ticked above (none = day off).</p><div class="sg" id="g"></div>
-</div>
 <div class="panel" id="panel-approvals"><div class="p-head"><div><h2>Approvals</h2><div class="desc">Punch corrections: an operator proposes, an admin approves - the punch then enters the log (and the website relay) as source=manual.</div></div><div class="right"><button class="btn" id="apRefresh">Refresh</button></div></div>
 <div class="card" style="margin-bottom:12px"><div class="ch"><span>Propose correction</span><span class="chip">operator+</span></div><div class="cb">
 <div class="grid2">
@@ -958,7 +1168,7 @@ start();})();</script><div class="panel" id="panel-devices">
 <div class="card"><div class="ch"><span>Late-in</span><span class="chip" id="leCount">0</span></div><div class="cb"><div class="fbox"><table><thead><tr><th>User</th><th>Name</th><th>Shift</th><th>In</th><th>Late (min)</th><th>Status</th></tr></thead><tbody id="leRows"></tbody></table></div></div></div>
 <div class="card" style="margin-top:12px"><div class="ch"><span>Early-out</span><span class="chip" id="eoCount">0</span></div><div class="cb"><div class="fbox"><table><thead><tr><th>User</th><th>Name</th><th>Shift</th><th>Out</th><th>Early (min)</th><th>Status</th></tr></thead><tbody id="eoRows"></tbody></table></div></div></div></div>
 <div class="panel" id="panel-repabsent"><div class="p-head"><div><h2>Absent</h2><div class="desc">Employees with no punch on the selected day (auto-absent rule).</div></div><div class="right"><input type="date" id="abDay"> <button class="btn" id="abGo">Show</button></div></div>
-<div class="card"><div class="ch"><span>Absentees</span><span class="chip" id="abCount">0</span></div><div class="cb"><div class="fbox"><table><thead><tr><th>User</th><th>Name</th><th>Category</th><th>Shift</th><th>Status</th></tr></thead><tbody id="abRows"></tbody></table></div></div></div></div>
+<div class="card"><div class="ch"><span>Absentees</span><span class="chip" id="abCount">0</span></div><div class="cb"><div class="fbox"><table><thead><tr><th>User</th><th>Name</th><th>Group</th><th>Shift</th><th>Status</th></tr></thead><tbody id="abRows"></tbody></table></div></div></div></div>
 <div class="panel" id="panel-repot"><div class="p-head"><div><h2>Overtime</h2><div class="desc">Worked minutes beyond the assigned shift (15+ minutes).</div></div><div class="right"><input type="date" id="otDay"> <button class="btn" id="otGo">Show</button></div></div>
 <div class="card"><div class="ch"><span>Overtime</span><span class="chip" id="otCount">0</span></div><div class="cb"><div class="fbox"><table><thead><tr><th>User</th><th>Name</th><th>Shift</th><th>In</th><th>Out</th><th>Worked</th><th>OT (min)</th></tr></thead><tbody id="otRows"></tbody></table></div></div></div></div>
 <div class="panel" id="panel-manual"><div class="p-head"><div><h2>Manual Punch</h2><div class="desc">Admin adds a punch directly (regularization) - audited and relayed to the website like any other punch.</div></div><div class="right"><button class="btn" data-docs="g-sync">Docs</button></div></div>
@@ -1024,7 +1234,7 @@ start();})();</script><div class="panel" id="panel-devices">
               <label class="f" style="margin-top:10px">Simulator interval (seconds)<input class="inp" type="number" id="setSimInt" min="5" max="600" style="width:120px"></label>
             </div></div>
           <div class="card"><div class="ch"><span>Console accounts</span><button class="btn blue" id="acctAdd">Add account</button></div>
-            <table class="tbl"><thead><tr><th>Username</th><th>Role</th><th>Last login</th></tr></thead>
+            <table class="tbl"><thead><tr><th>Username</th><th>Role</th><th>Last login</th><th style="width:70px"></th></tr></thead>
             <tbody id="acctRows"></tbody></table></div>
           <div class="card"><div class="ch"><span>Data &amp; backup</span></div>
             <div class="cb">
@@ -1059,6 +1269,7 @@ start();})();</script><div class="panel" id="panel-devices">
 <li><b>Website punch receiver URL (POST)</b> - the endpoint on YOUR site that accepts one punch JSON per call (sample below).</li>
 <li><b>Token</b> - AdvAttend sends it in both <code>X-AdvAttend-Token</code> and <code>Authorization: Bearer</code> headers; verify it server-side before trusting a punch.</li>
 <li><b>Optional URLs</b> - users list (GET) lets your site push users to the hub; new-user URL (POST) lets the hub push device users to your site; set the pull interval and batch size to your taste.</li>
+<li><b>Payload format</b> - pick <b>Advanced School</b> to feed the Advanced School Management software (one JSON per punch, day-wise first punch), <b>Custom</b> to map your own fields for any HR / hospital / ERP software, or the AdvAttend batch envelope.</li>
 <li><b>Enable relay, then press Test now</b> - a test punch goes through the whole chain. Watch the <code>pending / failed / sent</code> counters and the Outbox table right below; Retry failed re-queues errors, Flush now sends everything waiting.</li>
 </ol>
 <p><b>Payload your receiver gets:</b></p>
@@ -1078,6 +1289,17 @@ start();})();</script><div class="panel" id="panel-devices">
 <div><label class="f">Extra headers (JSON)</label><input id="webHeaders" class="mono" style="width:100%" placeholder='{"X-Key":"value"}'></div>
 <div><label class="f">Users pull interval (minutes) / batch size</label><div style="display:flex;gap:8px"><input id="webInterval" class="mono" style="width:50%" value="5"><input id="webBatch" class="mono" style="width:50%" value="50"></div></div>
 </div>
+<div class="grid2" style="margin-top:8px">
+<div><label class="f">Payload format - speak any software's language</label><select id="webFormat" class="mono"><option value="advattend">AdvAttend standard (batch JSON)</option><option value="advanced-school">Advanced School (uid, user_id, t, ip, serial_number)</option><option value="custom">Custom template (map your own fields)</option></select></div>
+<div><label class="f">Send which punches</label><select id="webDedup" class="mono"><option value="all">Every punch (IN and OUT)</option><option value="first-daily">First punch per person per day (day-wise)</option></select></div>
+</div>
+<div id="webCustomWrap" hidden style="margin-top:8px"><label class="f">Custom field template (JSON - placeholders: {user_id} {name} {ts} {date} {time} {punch} {status} {device} {device_ip} {device_sn} {source} {pin})</label><textarea id="webCustom" class="mono" rows="3" style="width:100%" placeholder='{"employee_id":"{user_id}","timestamp":"{ts}","terminal":"{device}","direction":"{punch}"}'></textarea></div>
+<div class="grid2" style="margin-top:8px">
+<div><label class="f">Person ID to send</label><select id="webIdSource" class="mono"></select></div>
+<div style="align-self:end;font-size:11px;color:var(--muted)">Device PIN by default, or a mapped code (Admission No, Employee No&hellip;) - mappings live in <b>Connect &rarr; ID mapping</b>.</div>
+</div>
+<div style="margin-top:8px"><label class="f">Only send these groups (leave all unchecked = every person - students, teachers, staff)</label>
+<div id="webGroups" style="display:flex;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:12px"></div></div>
 <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
 <label style="display:flex;gap:6px;align-items:center;font-size:12px;font-weight:600"><input type="checkbox" id="webEnabled"> Enable relay</label>
 <button class="btn" id="webSave">Save</button>
@@ -1089,7 +1311,7 @@ start();})();</script><div class="panel" id="panel-devices">
 </div></div>
 <div class="card"><div class="ch"><span>Outbox - the offline queue</span><span class="chip">SQLite, survives restarts</span></div><div class="cb">
 <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap"><button class="btn" id="obFlush">Flush now</button><button class="btn" id="obRetry">Retry failed</button><span style="font-size:11.5px;color:var(--muted);align-self:center" id="obInfo">-</span></div>
-<div class="fbox" style="max-height:220px;overflow:auto"><table><thead><tr><th>#</th><th>Created</th><th>State</th><th>Tries</th><th>Last error</th></tr></thead><tbody id="obRows"></tbody></table></div>
+<div class="fbox" style="max-height:220px;overflow:auto"><table><thead><tr><th>#</th><th>To</th><th>Created</th><th>State</th><th>Tries</th><th>Last error</th></tr></thead><tbody id="obRows"></tbody></table></div>
 </div></div>
         </div>
       </div>
@@ -1099,6 +1321,24 @@ start();})();</script><div class="panel" id="panel-devices">
         <div class="p-head">
           <div><h2>About &amp; Diagnostics</h2><div class="desc">Version, doctor self-check and audit trail.<p style="font-size:11px;color:var(--muted);text-align:center;margin:8px 0 0">Console build: <span class="bstamp">__BUILD_STAMP__</span></p></div></div>
           <div class="right"><button class="btn blue" id="doctorRun">Run doctor</button></div>
+        </div>
+        <div class="card" style="margin-bottom:12px">
+          <div class="ch"><span>What&rsquo;s new in v2.3.4</span><span class="chip">release notes</span></div>
+          <div class="cb"><ul style="font-size:12px;color:var(--ink-2);line-height:1.8;padding-left:18px">
+            <li><b>Students + staff in one system:</b> AdvAttend now runs <b>student and staff (teacher / other user) attendance at the same time</b> - every relay destination (and the primary relay) can be limited to chosen groups, so one destination gets the students (day-wise, admission numbers) and another gets the teachers &amp; staff (every punch, employee numbers), all from the same devices. Reports, month matrix, late / early and overtime work per group for everyone.</li>
+            <li><b>Rebrand:</b> the school preset is now <b>Advanced School</b> (the software formerly named Advanced School) - same payload format, updated names everywhere (UI + docs). A full step-by-step guide ships in <code>docs/ADVANCED-SCHOOL-GUIDE.md</code>.</li>
+            <li><b>ID mapping (device user &harr; your software&rsquo;s code):</b> keep <b>any</b> User ID on the devices and map each person to the code your software expects - Admission No, Student ID, Employee No, Staff code or any label you like. Each relay destination picks which code to send; people without a mapping fall back to their PIN, and a code can never belong to two people (conflict-guarded, UNIQUE in the database). Manage in <b>Connect &rarr; ID mapping</b> with filters, search, CSV bulk import / export.</li>
+            <li><b>Any brand, not just school:</b> the connectors UI is brand-neutral - Advanced School or <b>any other</b> school management brand, HR &amp; payroll, hospital / clinic, ERP - with a &ldquo;School ERP (any other brand)&rdquo; preset next to Advanced School.</li>
+            <li><b>Per-destination person ID:</b> every relay target (and the primary relay) has a &ldquo;Person ID to send&rdquo; setting - device PIN or any mapped code - so the same punch can carry the admission number to the school app and the employee number to payroll, with zero re-enrollment.</li>
+            <li><b>v2.3.2:</b> payload formats (Advanced School / custom template), day-wise first-punch mode, multiple relay destinations, connector presets, <code>docs/CONNECT-SOFTWARE.md</code>.</li>
+            <li><b>v2.3.1 highlights:</b> month calendar matrix v2 (custom ranges, xlsx export), searchable select2-style dropdowns, group schedules, pro tables everywhere (pagination / filter / CSV), the all-new Schedules &amp; shifts planner, groups &amp; sub-groups, shift / holiday quick edit, plus all v2.2.6 fixes (mobile UI, delete options, multi-mode devices, DB indexes).</li>
+            <li><b>Group schedules:</b> a weekly timetable per group (group / sub-group) - day on/off, multiple time slots, copy to working days, CSV export. Group hours are the DEFAULT in the planner and feed the attendance engine.</li>
+            <li><b>All-new Schedules &amp; shifts:</b> pick people &rarr; pick time slots &rarr; choose when (every day / weekly / pick dates / rotate), a calendar with hour totals and clash detection, one-tap day picker dialog, clone weeks, copy a person&rsquo;s schedule, CSV import/export, undo. Server-saved - every admin sees the same plan.</li>
+            <li><b>Groups &amp; sub-groups:</b> categories are now Groups, departments are Sub-groups; the Organization panel manages both with Hours and Assign shortcuts.</li>
+            <li><b>Pro tables everywhere:</b> every list gets pagination (10-250 rows), row selection with CSV export, a text filter and column show/hide; click a header to sort.</li>
+            <li><b>Shift &amp; Holiday quick edit:</b> stats row (shifts / night / holidays / next holiday) and inline editing with 24-hour bars; the Attendance Log gains live summary cards, search and date presets.</li>
+            <li><b>Fixed:</b> the shift-assign endpoint the console always called but the server never had (person Shift override + roster), plus all v2.2.6 fixes (mobile UI, delete options, multi-mode devices, DB indexes).</li>
+          </ul></div>
         </div>
         <div class="card" style="margin-bottom:12px">
           <div class="ch"><span>Doctor</span><span class="chip" id="doctorBadge">not run</span></div>
@@ -1115,9 +1355,12 @@ start();})();</script><div class="panel" id="panel-devices">
 
     </div>
   </div>
+  <!-- v2.3.0: mobile navigation - floating menu pill (theme-demo) -->
+  <button id="burger" aria-label="Open menu" aria-expanded="false">&#9776;</button>
   <!-- status bar -->
   <div class="statusbar">
-    <span id="sbApp">AdvAttend v2.2.4</span>
+    <span id="sbBrand" style="white-space:nowrap">AdvAttend, provided by Bit Dream IT - Innovative IT Solution</span>
+    <span id="sbApp">AdvAttend v2.3.0</span>
     <span class="grow"></span>
     <span id="sbHealth">health: -</span>
     <span id="sbData">data: -</span>
@@ -1131,8 +1374,8 @@ start();})();</script><div class="panel" id="panel-devices">
     <div class="grid2">
       <label class="f">User ID (device PIN)<input class="inp" id="pfUserId" placeholder="1001"></label>
       <label class="f">Full name<input class="inp" id="pfName" placeholder="Rahim Uddin"></label>
-      <label class="f">Category<select class="inp" id="pfCat"></select></label>
-      <label class="f">Department<input class="inp" id="pfDept" placeholder="Class 10-A / Office"></label>
+      <label class="f">Group<select class="inp" id="pfCat"></select></label>
+      <label class="f">Sub-group<input class="inp" id="pfDept" placeholder="Class 10-A / Office"></label>
       <label class="f">Designation<input class="inp" id="pfDesig"></label>
       <label class="f">Shift override<select class="inp" id="pfShift"><option value="">- default shift -</option></select></label>
       <label class="f">Phone<input class="inp" id="pfPhone"></label>
@@ -1162,9 +1405,16 @@ start();})();</script><div class="panel" id="panel-devices">
       <label class="f">IP address<input class="inp" id="dfIp" placeholder="192.168.1.201"></label>
       <label class="f">Port<input class="inp" id="dfPort" type="number" value="4370"></label>
       <label class="f">Comm key<input class="inp" id="dfKey" value="0"></label>
-      <label class="f">Mode<select class="inp" id="dfMode"><option value="pull">pull (hub polls device)</option><option value="push">push (device pushes to hub)</option><option value="simulator">simulator (demo)</option></select></label>
       <label class="f">Location<input class="inp" id="dfLoc" placeholder="Main gate"></label>
-      <label class="f" style="flex-direction:row;align-items:center;gap:8px;align-self:end"><input type="checkbox" id="dfEnabled" checked> Enabled</label>
+      <label class="f" style="align-self:end"><input type="checkbox" id="dfEnabled" checked> Enabled</label>
+    </div>
+    <div class="f" style="margin-top:6px"><span class="lbl">Modes - tick any combination</span>
+      <div class="modegrid">
+        <label class="chip" style="cursor:pointer;padding:8px 12px"><input type="checkbox" id="dfMPull"> <b>pull</b> - hub polls this device (TCP 4370)</label>
+        <label class="chip" style="cursor:pointer;padding:8px 12px"><input type="checkbox" id="dfMPush"> <b>push</b> - device sends to the hub (ADMS /iclock)</label>
+        <label class="chip" style="cursor:pointer;padding:8px 12px"><input type="checkbox" id="dfMSim"> <b>simulator</b> - built-in test device</label>
+      </div>
+      <div class="fnote">One, two or all three at the same time - e.g. pull + push: the hub polls the device AND the device may push to the hub; punches never duplicate.</div>
     </div>
   </div>
   <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn blue" id="devSave">Save device</button></div></div>
@@ -1188,12 +1438,12 @@ start();})();</script><div class="panel" id="panel-devices">
 </div>
 
 <div class="overlay" id="ovCats">
-  <div class="modal"><div class="mh"><h3>Categories</h3><button class="btn" data-close>Close</button></div>
+  <div class="modal"><div class="mh"><h3>Groups</h3><button class="btn" data-close>Close</button></div>
   <div class="mb">
-    <div style="display:flex;gap:8px">
-      <input class="inp" id="catName" placeholder="Category name e.g. Driver" style="flex:1">
-      <input class="inp" id="catColor" value="#1d4ed8" style="width:90px">
-      <button class="btn blue" id="catAdd">Add</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input class="inp" id="catName" placeholder="Category name e.g. Driver" style="flex:1 1 150px">
+      <input class="inp" id="catColor" value="#1d4ed8" style="flex:0 0 100px">
+      <button class="btn blue" id="catAdd" style="flex:0 0 auto">Add</button>
     </div>
     <table class="tbl"><thead><tr><th>Name</th><th>Color</th><th style="width:80px"></th></tr></thead>
     <tbody id="catRows"></tbody></table>
@@ -1232,7 +1482,7 @@ start();})();</script><div class="panel" id="panel-devices">
   <div class="box">
     <div class="lg">A</div>
     <h1>AdvAttend Console</h1>
-    <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:4px">Biometric attendance hub <span id="lgVer">v2.2.5</span> <span class="bstamp">__BUILD_STAMP__</span></p>
+    <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:4px">Biometric attendance hub <span id="lgVer">v2.3.0</span> <span class="bstamp">__BUILD_STAMP__</span></p>
     <p style="font-size:11px;color:var(--muted);text-align:center;margin:2px 0 0">Bit Dream IT - Innovative IT Solution</p>
     <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
       <label class="f">Username<input class="inp" id="lgUser" autocomplete="username"></label>
@@ -1331,6 +1581,12 @@ function setTab(tab){
   $$(".menubar .mi").forEach(function(el){
     el.classList.toggle("active", el.getAttribute("data-menu") === tab);
   });
+  var loaders = { dashboard: loadDashboard, devices: loadDevices, users: loadUsers, attendance: loadLogs, reports: loadReports, shifts: loadShifts, sync: loadSync, guide: buildGuide, settings: loadSettings, about: loadAbout, workbench: loadWorkbench, org: loadOrg, approvals: loadCorrections, devicecmds: loadDeviceCmds, devicelog: loadDeviceLog, replate: loadLateEarly, repabsent: loadAbsent, repot: loadOT, manual: loadManual, modules: function(){}, f1: loadRoster, f2: loadOTSummary, f3: loadLeaves, f4: loadCorr, f5: loadRules, f6: loadCompoff, f7: loadRemote, f8: loadVisitors, f9: loadDevAppr, planner: function(){ if (window.planInit) planInit(); }, groups: function(){ if (window.grpDraw) grpDraw(); } };
+  if (loaders[tab]) loaders[tab]();
+  /* v2.2.6: after picking a tab on a phone, close the drawer - the user
+     wants to see the panel, not the menu */
+  if (document.body.classList.contains("nav-open")) closeNav();
+}
 /* ---------- workforce modules (ZKBioTime parity, v2.2) ---------- */
 var _Wpersons = [], _Wshifts = [], _Wdevices = [];
 function _wbase(cb){
@@ -1730,11 +1986,39 @@ $("#devRows").addEventListener("click", function(e){
   if (on) setEnabled(parseInt(on, 10), true);
   if (off) setEnabled(parseInt(off, 10), false);
 });
-  var loaders = { dashboard: loadDashboard, devices: loadDevices, users: loadUsers, attendance: loadLogs, reports: loadReports, shifts: loadShifts, sync: loadSync, guide: buildGuide, settings: loadSettings, about: loadAbout, workbench: loadWorkbench, org: loadOrg, approvals: loadCorrections, devicecmds: loadDeviceCmds, devicelog: loadDeviceLog, replate: loadLateEarly, repabsent: loadAbsent, repot: loadOT, manual: loadManual, modules: function(){}, f1: loadRoster, f2: loadOTSummary, f3: loadLeaves, f4: loadCorr, f5: loadRules, f6: loadCompoff, f7: loadRemote, f8: loadVisitors, f9: loadDevAppr, planner: loadPlanner };
-  if (loaders[tab]) loaders[tab]();
-}
 $$(".sb-item").forEach(function(el){ el.onclick = function(){ setTab(el.getAttribute("data-tab")); }; });
 $$(".menubar .mi").forEach(function(el){ el.onclick = function(){ setTab(el.getAttribute("data-menu")); }; });
+
+/* ---------- v2.2.6: mobile navigation (burger -> sidebar drawer) ---------- */
+function openNav(){
+  document.body.classList.add("nav-open");
+  var b = $("#burger"); if (b) { b.setAttribute("aria-expanded", "true"); b.innerHTML = "\u2715"; }
+}
+function closeNav(){
+  document.body.classList.remove("nav-open");
+  var b = $("#burger"); if (b) { b.setAttribute("aria-expanded", "false"); b.innerHTML = "\u2630"; }
+}
+(function(){
+  var b = $("#burger");
+  if (!b) return;
+  b.onclick = function(){
+    if (document.body.classList.contains("nav-open")) closeNav();
+    else openNav();
+  };
+  /* tap on the dark backdrop closes the drawer */
+  document.body.addEventListener("click", function(e){
+    if (!document.body.classList.contains("nav-open")) return;
+    if (e.target === document.body) closeNav();
+  }, true);
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && document.body.classList.contains("nav-open"))
+      closeNav();
+  });
+  /* resizing to desktop resets the drawer */
+  window.addEventListener("resize", function(){
+    if (window.innerWidth > 820) closeNav();
+  });
+})();
 document.addEventListener("click",function(e){ var l = e.target.closest("[data-tab-link]"); if (l) { setTab(l.getAttribute("data-tab-link")); }
   var d = e.target.closest("[data-docs]");
   if (d) { setTab("guide"); setTimeout(function(){ scrollToGuide(d.getAttribute("data-docs")); }, 60); }
@@ -1841,9 +2125,14 @@ function loadDevices(){
   api("/api/devices", function(j){
     $("#devGrid").innerHTML = j.devices.map(function(d){
       var cls = d.status === "online" ? "dot-online" : d.status === "error" ? "dot-error" : "dot-offline";
+      /* v2.2.6: one tag per active mode (pull, push, simulator - any mix) */
+      var tags = String(d.mode || "pull").split(",")
+        .filter(function(m){ return m; })
+        .map(function(m){
+          return '<span class="mode-tag' + (m === 'simulator' ? ' sim' : '') + '">' + esc(m) + '</span>';
+        }).join("");
       return '<div class="dev"><div class="name"><span class="status-dot ' + cls + '"></span>' +
-        esc(d.name) + '<span class="mode-tag' + (d.mode === 'simulator' ? ' sim' : '') + '">' +
-        d.mode + '</span></div>' +
+        esc(d.name) + tags + '</div>' +
         '<div class="loc">' + esc(d.location || "-") + '</div>' +
         '<div class="meta"><span>IP <b class="mono">' + esc(d.ip || "-") + ':' + d.port + '</b></span>' +
         '<span>SN <b class="mono">' + esc(d.sn || "-") + '</b></span>' +
@@ -1900,14 +2189,24 @@ function openDevice(d){
   $("#dfIp").value = d ? (d.ip || "") : "";
   $("#dfPort").value = d ? d.port : 4370;
   $("#dfKey").value = d ? (d.commkey || "0") : "0";
-  $("#dfMode").value = d ? d.mode : "pull";
   $("#dfLoc").value = d ? (d.location || "") : "";
   $("#dfEnabled").checked = d ? !!d.enabled : true;
+  /* v2.2.6 multi-mode: tick which of pull / push / simulator this device
+     runs - any combination works at the same time */
+  var modes = d ? String(d.mode || "pull").split(",") : ["pull"];
+  $("#dfMPull").checked = modes.indexOf("pull") >= 0;
+  $("#dfMPush").checked = modes.indexOf("push") >= 0;
+  $("#dfMSim").checked = modes.indexOf("simulator") >= 0;
   $("#devSave").onclick = function(){
+    var picked = [];
+    if ($("#dfMPull").checked) picked.push("pull");
+    if ($("#dfMPush").checked) picked.push("push");
+    if ($("#dfMSim").checked) picked.push("simulator");
+    if (!picked.length) { toast("tick at least one mode", "err"); return; }
     api("/api/devices/save", {method: "POST", body: {
       id: d ? d.id : null, name: $("#dfName").value, sn: $("#dfSn").value,
       ip: $("#dfIp").value, port: +$("#dfPort").value, commkey: $("#dfKey").value,
-      mode: $("#dfMode").value, location: $("#dfLoc").value,
+      mode: picked.join(","), location: $("#dfLoc").value,
       enabled: $("#dfEnabled").checked ? 1 : 0
     }}, function(j){
       if (j.ok) { $("#ovDevice").classList.remove("show"); toast("device saved", "ok"); loadDevices(); }
@@ -1923,7 +2222,7 @@ function loadUsers(){
     CATS = j.categories;
     var sel = $("#userCat");
     var cur = sel.value;
-    sel.innerHTML = '<option value="">All categories</option>' + j.categories.map(function(c){
+    sel.innerHTML = '<option value="">All groups</option>' + j.categories.map(function(c){
       return '<option value="' + c.id + '"' + (cur === String(c.id) ? " selected" : "") + '>' +
         esc(c.name) + '</option>';
     }).join("");
@@ -1936,12 +2235,12 @@ function loadUsers(){
     fetchUsers();
   });
 }
-var UPAGE_SZ = 25, UPAGE = 0, _usT = null;
+var _usT = null;
 function fetchUsers(){
   var q = "/api/persons?";
   if ($("#userCat").value) q += "category=" + $("#userCat").value + "&";
   if ($("#userSearch").value) q += "q=" + encodeURIComponent($("#userSearch").value) + "&";
-  q += "limit=" + UPAGE_SZ + "&offset=" + (UPAGE * UPAGE_SZ);
+  q += "limit=2000";
   api(q, function(j){
     $("#userRows").innerHTML = j.persons.map(function(p){
       return '<tr><td class="mono">' + esc(p.user_id) + '</td><td><b>' + esc(p.name) + '</b></td>' +
@@ -1970,28 +2269,12 @@ function fetchUsers(){
             function(j){ toast("user deleted", "ok"); fetchUsers(); }); });
       };
     });
-    var total = j.total || 0;
-    var pages = Math.max(1, Math.ceil(total / UPAGE_SZ));
-    if (UPAGE >= pages) { UPAGE = pages - 1; fetchUsers(); return; }
-    if (!$("#userNav")) {
-      $("#userRows").closest("table").insertAdjacentHTML("afterend",
-        '<div id="userNav" class="unav">' +
-        '<button class="btn" id="uPrev">&larr; Prev</button>' +
-        '<span id="uInfo"></span>' +
-        '<button class="btn" id="uNext">Next &rarr;</button></div>');
-      $("#uPrev").onclick = function(){ if (UPAGE > 0){ UPAGE--; fetchUsers(); } };
-      $("#uNext").onclick = function(){ if (UPAGE < pages - 1){ UPAGE++; fetchUsers(); } };
-    }
-    $("#uInfo").textContent = "showing " + (total ? (UPAGE * UPAGE_SZ + 1) : 0) +
-      "-" + Math.min(total, (UPAGE + 1) * UPAGE_SZ) + " of " + total +
-      " users  (page " + (UPAGE + 1) + "/" + pages + ")";
-    $("#uPrev").disabled = UPAGE === 0;
-    $("#uNext").disabled = UPAGE >= pages - 1;
+    /* v2.3.0: the pro-table system paginates client-side now - load them all */
   });
 }
-$("#userCat").onchange = function(){ UPAGE = 0; fetchUsers(); };
+$("#userCat").onchange = function(){ fetchUsers(); };
 $("#userSearch").oninput = function(){
-  clearTimeout(_usT); UPAGE = 0;
+  clearTimeout(_usT);
   _usT = setTimeout(fetchUsers, 300);
 };
 $("#userAdd").onclick = function(){ openPerson(null); };
@@ -2066,15 +2349,41 @@ $("#userCats").onclick = function(){
 function renderCats(cats){
   $("#catRows").innerHTML = cats.map(function(c){
     return '<tr><td><span class="chip"><span class="dot" style="color:' + esc(c.color) +
-      ';background:currentColor"></span>' + esc(c.name) + '</span></td>' +
+      ';background:currentColor"></span>' + esc(c.name) +
+      (c.is_default ? ' <span class="chip st-P">default</span>' : '') + '</span></td>' +
       '<td class="mono">' + esc(c.color) + '</td>' +
-      '<td></td></tr>';
+      '<td>' + adminOnlyEl('<button class="btn danger" data-catdel="' + c.id +
+      '"' + (c.is_default ? ' disabled title="the default category cannot be deleted"' : '') +
+      '>Del</button>') + '</td></tr>';
   }).join("");
+  $$("#catRows [data-catdel]").forEach(function(b){
+    b.onclick = function(){
+      var id = +b.getAttribute("data-catdel");
+      var c = cats.filter(function(x){ return x.id === id; })[0] || {};
+      confirmBox("Delete category", 'Delete "' + (c.name || "?") + '"?',
+        function(){
+          api("/api/categories/delete", {method: "POST", body: {id: id}},
+            function(j){
+              if (j.ok) { toast("category deleted", "ok");
+                api("/api/categories", function(k){
+                  renderCats(k.categories); loadUsers(); }); }
+              else toast(j.error || "failed", "err");
+            });
+        });
+    };
+  });
 }
 $("#catAdd").onclick = function(){
   api("/api/categories/save", {method: "POST", body: {
     name: $("#catName").value, color: $("#catColor").value}}, function(j){
-    if (j.ok) { toast("category added", "ok"); loadUsers(); }
+    if (j.ok) {
+      toast("category added", "ok");
+      $("#catName").value = "";
+      /* v2.2.6: refresh the open modal list too (it used to keep the
+         stale rows until you closed and reopened the dialog) */
+      api("/api/categories", function(k){ renderCats(k.categories); });
+      loadUsers();
+    }
     else toast(j.error || "failed", "err");
   });
 };
@@ -2104,10 +2413,44 @@ function fetchLogs(){
         '<td>' + esc(l.dev_name || "-") + '</td>' +
         '<td><span class="chip">' + esc(l.source) + '</span></td>' +
         '<td>' + (vtxt ? '<span class="chip">' + esc(vtxt) + '</span>' : "-") + '</td>' +
-        '<td>' + esc(l.workcode || "-") + '</td></tr>';
-    }).join("") || '<tr><td colspan="9" style="color:var(--muted)">no punches in range</td></tr>';
+        '<td>' + esc(l.workcode || "-") + '</td>' +
+        '<td>' + adminOnlyEl('<button class="btn danger" data-logdel="' + l.id + '">Del</button>') + '</td></tr>';
+    }).join("") || '<tr><td colspan="10" style="color:var(--muted)">no punches in range</td></tr>';
+    $$("#logRows [data-logdel]").forEach(function(b){
+      b.onclick = function(){
+        confirmBox("Delete punch",
+          "Delete this punch permanently? Reports recalculate at once.",
+          function(){
+            api("/api/logs/delete", {method: "POST",
+              body: {ids: [+b.getAttribute("data-logdel")]}},
+              function(k){
+                if (k.ok) { toast("punch deleted", "ok"); fetchLogs(); }
+                else toast(k.error || "failed", "err");
+              });
+          });
+      };
+    });
   });
 }
+/* v2.2.6: bulk delete - removes EVERYTHING matching the current filter
+   (dates + user + device), not just the loaded page */
+if (ROLE !== "admin") { var _ld = $("#logDelRange"); if (_ld) _ld.classList.add("hide"); }
+$("#logDelRange").onclick = function(){
+  confirmBox("Delete filtered punches",
+    "Delete ALL punches from " + $("#logFrom").value + " to " +
+    $("#logTo").value + ($("#logUser").value ? " for user " +
+      $("#logUser").value : "") + ($("#logDev").value ?
+      " on the selected device" : "") + "? This cannot be undone.",
+    function(){
+      api("/api/logs/delete", {method: "POST", body: {
+        from: $("#logFrom").value, to: $("#logTo").value,
+        user_id: $("#logUser").value, device: $("#logDev").value || 0
+      }}, function(k){
+        if (k.ok) { toast(k.deleted + " punches deleted", "ok"); fetchLogs(); }
+        else toast(k.error || "failed", "err");
+      });
+    });
+};
 $("#logApply").onclick = fetchLogs;
 $("#logExport").onclick = function(){
   fetchWithAuth("/api/export/transactions?from=" + $("#logFrom").value + "&to=" +
@@ -2180,27 +2523,68 @@ $("#repDayCsv").onclick = function(){
   fetchWithAuth("/api/export/attendance?from=" + $("#repDay").value + "&to=" +
     $("#repDay").value, function(blob){ saveBlob(blob, "daily_" + $("#repDay").value + ".csv"); });
 };
-function fetchRepMonth(){
-  api("/api/report/month?year=" + $("#repYear").value + "&month=" + $("#repMonth").value,
-    function(j){
-      var days = j.days;
-      var head = '<div class="hd" style="left:0;position:sticky;z-index:2">User</div>' +
-        Array.apply(null, Array(days)).map(function(_, i){
-          return '<div class="hd" style="min-width:18px">' + (i + 1) + '</div>';
-        }).join("");
-      var rows = Object.keys(j.rows).map(function(uid){
-        var r = j.rows[uid];
-        return '<div class="rn">' + esc(r.name) + '</div>' +
-          Array.apply(null, Array(days)).map(function(_, i){
-            var c = r.days[i + 1] || "";
-            return '<div class="cc ' + c + '" style="min-width:18px">' + c + '</div>';
-          }).join("");
-      }).join("");
-      $("#calGrid").innerHTML = head + rows;
-      $("#calGrid").style.gridTemplateColumns = "150px repeat(" + days + ",18px)";
-    });
+function fetchRepMonth(toExcel){
+  var y=+$("#repYear").value,m=+$("#repMonth").value,from=$("#mxFrom").value,to=$("#mxTo").value;
+  function iso(t){return new Date(t).toISOString().slice(0,10)}
+  if(!from||!to){if(!m){toast("Choose a month, or both start and end dates","err");return}from=iso(Date.UTC(y,m-1,1));to=iso(Date.UTC(y,m,0))}
+  var dates=[];for(var t=Date.parse(from);t<=Date.parse(to)&&dates.length<=366;t+=864e5)dates.push(iso(t));
+  if(!dates.length||dates.length>366){toast("End date must be after start date, within one year","err");return}
+  var months=dates.map(function(d){return d.slice(0,7)}).filter(function(v,i,a){return a.indexOf(v)===i});
+  Promise.all(months.map(function(k){return new Promise(function(done){api("/api/report/month?year="+k.slice(0,4)+"&month="+(+k.slice(5)),function(j){
+    /* demo data holds December 2026 only */
+    done({k:k,rows:j.rows,names:j.rows})})})})).then(function(list){
+    var K=["P","L","H","A","V","W"],by={},ids=[];
+    list.forEach(function(o){by[o.k]=o.rows;Object.keys(o.names).forEach(function(u){if(ids.indexOf(u)<0)ids.push(u)})});
+    function name(u){for(var i=0;i<list.length;i++)if(list[i].names[u])return list[i].names[u].name;return u}
+    function code(u,d){var r=by[d.slice(0,7)][u];return r&&r.days[+d.slice(8)]||""}
+    var shown=$("#mxNoWk").checked?dates.filter(function(d){var c=ids.map(function(u){return code(u,d)});return !(c.indexOf("W")>=0&&c.every(function(v){return v==="W"||!v}))}):dates;
+    var all=[0,0,0,0,0,0,0],col=shown.map(function(){return 0});
+    var rows=ids.map(function(u){
+      var n=[0,0,0,0,0,0];dates.forEach(function(d){var i=K.indexOf(code(u,d));if(i>=0)n[i]++});
+      n.push(n[0]+n[1]+n[2]);n.forEach(function(v,i){all[i]+=v});
+      return [name(u)].concat(n,shown.map(function(d,x){var c=code(u,d);if(c==="P"||c==="L"||c==="H")col[x]++;return c}))});
+    var head=["User"].concat(K,"Att.",shown),foot=["All users"].concat(all,col),table=[head].concat(rows,[foot]);
+    var long=months.length>1;
+    $("#calGrid").innerHTML=table.map(function(r,y){return r.map(function(v,x){
+      var cls=y===0?"hd":y===table.length-1?"cc ft":"cc",st="",txt=esc(String(v));
+      if(x===0)cls=(y===0?"hd":y===table.length-1?"ft":"")+" rn";
+      else if(x<8){cls+=" tot t"+(x-1);st=' style="left:'+(180+(x-1)*44)+'px"'}
+      else if(y===0){var dt=new Date(v);txt=dt.getUTCDate()+(long?"/"+(dt.getUTCMonth()+1):"")+"<small>"+["Su","Mo","Tu","We","Th","Fr","Sa"][dt.getUTCDay()]+"</small>"}
+      else if(cls==="cc")cls+=" "+txt;
+      return '<div class="'+cls+'"'+st+">"+txt+"</div>"}).join("")}).join("");
+    $("#calGrid").style.gridTemplateColumns="180px "+($("#calGrid").classList.contains("notot")?"":"repeat(7,44px) ")+"repeat("+shown.length+",minmax(40px,1fr))";
+    if(toExcel===true)saveBlob(xlsx(table),"attendance_"+from+"_to_"+to+".xlsx");
+  });
 }
-$("#repMonthGo").onclick = fetchRepMonth;
+function xlsx(table){
+  function x(v){return String(v).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  var H='<?xml version="1.0" encoding="UTF-8"?>',N="http://schemas.openxmlformats.org/",R=N+"officeDocument/2006/relationships",P=N+"package/2006/relationships",CT="application/vnd.openxmlformats-officedocument.spreadsheetml.";
+  var sheet=H+'<worksheet xmlns="'+N+'spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="8" width="6" customWidth="1"/><col min="9" max="'+Math.max(9,table[0].length)+'" width="11" customWidth="1"/></cols><sheetData>'+table.map(function(r){return"<row>"+r.map(function(v){return typeof v==="number"?"<c><v>"+v+"</v></c>":'<c t="inlineStr"><is><t>'+x(v)+"</t></is></c>"}).join("")+"</row>"}).join("")+"</sheetData></worksheet>";
+  var files=[["[Content_Types].xml",H+'<Types xmlns="'+N+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="'+CT+'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+CT+'worksheet+xml"/></Types>'],
+    ["_rels/.rels",H+'<Relationships xmlns="'+P+'"><Relationship Id="rId1" Type="'+R+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ["xl/workbook.xml",H+'<workbook xmlns="'+N+'spreadsheetml/2006/main" xmlns:r="'+R+'"><sheets><sheet name="Attendance" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ["xl/_rels/workbook.xml.rels",H+'<Relationships xmlns="'+P+'"><Relationship Id="rId1" Type="'+R+'/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+    ["xl/worksheets/sheet1.xml",sheet]];
+  var te=new TextEncoder(),out=[],dir=[],off=0,size=0;
+  function crc(b){var c=-1;for(var i=0;i<b.length;i++){c^=b[i];for(var k=0;k<8;k++)c=c>>>1^(0xEDB88320&-(c&1))}return(c^-1)>>>0}
+  function rec(a){var b=[];a.forEach(function(f){for(var i=0;i<f[1];i++)b.push(f[0]>>>8*i&255)});return new Uint8Array(b)}
+  files.forEach(function(f){var n=te.encode(f[0]),d=te.encode(f[1]),m=[[20,2],[0x800,2],[0,2],[0,2],[33,2],[crc(d),4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+    var h=rec([[0x04034b50,4]].concat(m));out.push(h,n,d);
+    var c=rec([[0x02014b50,4],[20,2]].concat(m,[[0,2],[0,2],[0,2],[0,4],[off,4]]));dir.push(c,n);size+=c.length+n.length;off+=h.length+n.length+d.length});
+  return new Blob(out.concat(dir,[rec([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[size,4],[off,4],[0,2]])]),{type:CT+"sheet"});
+}
+(function(){
+  var bar=$("#repMonthGo").parentNode;bar.style.flexWrap="wrap";bar.id="mxBar";bar.closest(".card").id="mxCard";
+  bar.insertAdjacentHTML("beforeend",'<label>From <input type="date" class="inp" id="mxFrom"></label><label>To <input type="date" class="inp" id="mxTo"></label><label><input type="checkbox" id="mxNoWk"> Hide weekends</label><button type="button" class="btn" id="mxTot" aria-pressed="false">Hide totals</button><button type="button" class="btn" id="mxXls">Export Excel</button>');
+  function custom(){var s=$("#repMonth");if(!s.querySelector('option[value=""]'))s.add(new Option("Custom",""),0);s.value=""}
+  $("#mxFrom").onchange=$("#mxTo").onchange=custom;
+  $("#repMonth").addEventListener("change",function(){$("#mxFrom").value=$("#mxTo").value=""});
+  $("#repYear").addEventListener("change",function(){$("#mxFrom").value=$("#mxTo").value=""});
+  $("#mxNoWk").onchange=function(){fetchRepMonth()};
+  $("#mxTot").onclick=function(){var off=$("#calGrid").classList.toggle("notot");this.textContent=off?"Show totals":"Hide totals";this.setAttribute("aria-pressed",off);fetchRepMonth()};
+  $("#mxXls").onclick=function(){fetchRepMonth(true)};
+})();
+$("#repMonthGo").onclick = function(){fetchRepMonth()};
 function fetchRepRange(){
   api("/api/report/range?from=" + $("#repFrom").value + "&to=" + $("#repTo").value,
     function(j){
@@ -2312,6 +2696,7 @@ $("#weekendSave").onclick = function(){
 
 /* ---------- sync / connect any software ---------- */
 function loadSync(){
+ loadLinks();
  loadWebsite();
   api("/api/templates", function(j){
     $("#syncLocal").textContent = j.base_url + "/ui";
@@ -2416,8 +2801,10 @@ $$("[data-wb]").forEach(function(b){ b.onclick = function(){
 var ORG = {rows:[]};
 function loadOrg(){
  api("/api/org", function(j){ ORG.rows = j.org || [];
-  $("#orgCount").textContent = ORG.rows.length + " units";
-  $("#orgRows").innerHTML = ORG.rows.map(function(o){
+  /* v2.3.0: 'department' units moved to Groups & sub-groups - hide them here */
+  var shown_rows = ORG.rows.filter(function(o){ return o.kind !== "department"; });
+  $("#orgCount").textContent = shown_rows.length + " units";
+  $("#orgRows").innerHTML = shown_rows.map(function(o){
    return "<tr><td><span class=\"chip\">" + esc(o.kind) + "</span></td><td>" + esc(o.name) +
     "</td><td>" + esc(o.created || "") + "</td><td><button class=\"btn\" data-orgdel=\"" + o.id + "\">Delete</button></td></tr>";
   }).join("") || '<tr><td colspan="4" style="color:var(--muted)">none yet</td></tr>';
@@ -2425,6 +2812,7 @@ function loadOrg(){
    api("/api/org/delete", {method:"POST", body:{id: +b.getAttribute("data-orgdel")}}, function(){ toast("Unit deleted", "ok"); loadOrg(); });
   };});
  });
+ if(window.orgGroupsLoad)orgGroupsLoad();
 }
 $("#orgSave").onclick = function(){
  api("/api/org/save", {method:"POST", body:{kind: $("#orgKind").value, name: $("#orgName").value.trim()}}, function(j){
@@ -2551,6 +2939,163 @@ $("#mpAdd").onclick = function(){
  });
 };
 
+function webFmtToggle(){
+  $("#webCustomWrap").hidden = $("#webFormat").value !== "custom";
+  $("#rtCustomWrap").hidden = $("#rtFormat").value !== "custom";
+}
+/* ---------- v2.3.3: ID mapping (device user <-> software code) ---------- */
+var _linkKinds = [], _linkRows = [];
+/* ---------- v2.3.4: per-group relay routing (students vs staff) -------- */
+var _catsCache = null;
+function _cats(cb){
+  if (_catsCache){ cb(_catsCache); return; }
+  api("/api/categories", function(j){
+    _catsCache = (j.categories || []);
+    cb(_catsCache);
+  });
+}
+function drawGroupChecks(cid, val){
+  var el = $("#" + cid); if (!el) return;
+  if (typeof val !== "undefined" && val !== null) el.setAttribute("data-val", JSON.stringify(val || []));
+  var v = [];
+  try { v = JSON.parse(el.getAttribute("data-val") || "[]") || []; } catch(e){}
+  _cats(function(cats){
+    el.innerHTML = cats.length ? cats.map(function(c){
+      return '<label style="display:flex;gap:6px;align-items:center;white-space:nowrap">' +
+        '<input type="checkbox" value="' + c.id + '"' +
+        (v.indexOf(c.id) >= 0 ? " checked" : "") + '> ' + esc(c.name) + '</label>';
+    }).join("") : '<span style="color:var(--muted);font-size:11px">no groups yet - create them in Organization</span>';
+  });
+}
+function readGroupChecks(cid){
+  return $$("#" + cid + " input[type=checkbox]").filter(function(b){
+    return b.checked;
+  }).map(function(b){ return +b.value; });
+}
+function groupsLabel(v, cats){
+  try {
+    var g = JSON.parse(v || "[]") || [];
+    if (!g.length) return "all";
+    var m = {};
+    (cats || _catsCache || []).forEach(function(c){ m[c.id] = c.name; });
+    var n = g.map(function(id){ return m[id] || ("#" + id); });
+    return n.length <= 2 ? n.join(", ") : (n.length + " groups");
+  } catch(e){ return "all"; }
+}
+function populateIdSource(sel, val){
+  var el = $("#" + sel); if (!el) return;
+  if (typeof val !== "undefined" && val !== null) el.setAttribute("data-val", val);
+  val = el.getAttribute("data-val") || "pin";
+  var opt = '<option value="pin">Device User ID (PIN) - as enrolled</option>' +
+    _linkKinds.map(function(k){
+      return '<option value="link:' + esc(k) + '">Mapped code: ' + esc(k) + "</option>";
+    }).join("");
+  el.innerHTML = opt;
+  el.value = ([].concat(...el.options).map(o=>o.value).indexOf(val) >= 0) ? val : "pin";
+}
+function loadLinks(){
+  api("/api/links", function(j){
+    _linkRows = j.links || [];
+    _linkKinds = (j.kinds || []).slice();
+    ["admission","student","employee","staff"].forEach(function(s){
+      if (_linkKinds.indexOf(s) < 0) _linkKinds.push(s);
+    });
+    _linkKinds.sort();
+    $("#lkKinds").innerHTML = _linkKinds.map(function(k){
+      return '<option value="' + esc(k) + '">';
+    }).join("");
+    $("#lkFilter").innerHTML = '<option value="">All kinds</option>' +
+      _linkKinds.map(function(k){
+        return '<option value="' + esc(k) + '">' + esc(k) + "</option>";
+      }).join("");
+    populateIdSource("webIdSource");
+    populateIdSource("rtIdSource");
+    drawLinks();
+    api("/api/persons", function(p){
+      _Wpersons = p.persons || [];
+      /* values = device user_id (what /api/links/save expects),
+         not the person row id */
+      $("#lkPerson").innerHTML =
+        '<option value="">- select person -</option>' +
+        _Wpersons.map(function(pp){
+          return '<option value="' + esc(pp.user_id) + '">' +
+            esc(pp.name) + " (" + esc(pp.user_id) + ")</option>";
+        }).join("");
+    });
+  });
+}
+function drawLinks(){
+  var kind = $("#lkFilter").value || "", q = ($("#lkSearch").value || "").toLowerCase();
+  var rows = _linkRows.filter(function(r){
+    if (kind && r.kind !== kind) return false;
+    if (q && ((r.name || "") + " " + (r.user_id || "") + " " + r.kind + " " +
+        (r.ext_id || "")).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  $("#lkCount").textContent = _linkRows.length + " mapping" + (_linkRows.length === 1 ? "" : "s");
+  $("#lkShown").textContent = rows.length + " shown";
+  $("#lkRows").innerHTML = rows.map(function(r){
+    return "<tr><td>" + r.id + "</td><td><b>" + esc(r.name || "?") +
+      "</b></td><td>" + esc(r.user_id || "?") + "</td><td>" + esc(r.kind) +
+      "</td><td class='mono'>" + esc(r.ext_id) + "</td><td>" +
+      esc(r.updated || "-") + "</td><td>" +
+      '<button class="btn" data-lkedit="' + r.id + '">Edit</button> ' +
+      '<button class="btn danger" data-lkdel="' + r.id + '">Del</button></td></tr>';
+  }).join("") || '<tr><td colspan="7" style="color:var(--muted)">no mappings yet - add one above (people without a mapping send their device PIN)</td></tr>';
+  $$("[data-lkedit]").forEach(function(b){ b.onclick = function(){
+    var r = _linkRows.filter(function(x){return x.id === +b.getAttribute("data-lkedit");})[0];
+    if (!r) return;
+    $("#lkId").value = r.id; $("#lkPerson").value = r.user_id || "";
+    $("#lkKind").value = r.kind; $("#lkExt").value = r.ext_id;
+    $("#lkCancel").hidden = false;
+  }; });
+  $$("[data-lkdel]").forEach(function(b){ b.onclick = function(){
+    api("/api/links/delete", {method:"POST", body:{id:+b.getAttribute("data-lkdel")}}, function(j){
+      if (j.ok){ toast("mapping deleted","ok"); loadLinks(); }
+    });
+  }; });
+}
+function lkClear(){
+  $("#lkId").value = ""; $("#lkPerson").value = ""; $("#lkKind").value = "";
+  $("#lkExt").value = ""; $("#lkCancel").hidden = true;
+}
+$("#lkSave").onclick = function(){
+  var uid = $("#lkPerson").value, kind = $("#lkKind").value.trim(),
+      ext = $("#lkExt").value.trim();
+  if (!uid || !kind || !ext){ toast("person, kind and code are all required","err"); return; }
+  api("/api/links/save", {method:"POST", body:{id: $("#lkId").value || null,
+    user_id: uid, kind: kind, ext_id: ext}}, function(j){
+    if (j.ok){ toast("mapping saved","ok"); lkClear(); loadLinks(); }
+    else toast(j.error || "save failed", "err");
+  });
+};
+$("#lkCancel").onclick = lkClear;
+$("#lkFilter").addEventListener("change", drawLinks);
+$("#lkSearch").addEventListener("input", drawLinks);
+$("#lkExport").onclick = function(){
+  var kind = $("#lkFilter").value || "";
+  var url = "/api/links/export" + (kind ? "?kind=" + encodeURIComponent(kind) : "");
+  fetch(url, {headers: {"X-Auth": TOKEN}}).then(function(r){ return r.text(); })
+   .then(function(t){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([t], {type: "text/csv"}));
+    a.download = "id-mapping" + (kind ? "-" + kind : "") + ".csv";
+    a.click(); URL.revokeObjectURL(a.href);
+  });
+};
+$("#lkImport").onclick = function(){
+  var t = $("#lkCsv").value.trim();
+  if (!t){ toast("paste CSV rows first","err"); return; }
+  api("/api/links/import", {method:"POST", body:{csv: t}}, function(j){
+    if (j.ok){
+      $("#lkImportMsg").textContent = "added " + (j.added||0) + ", updated " +
+        (j.updated||0) + ", skipped " + (j.skipped||0);
+      toast("import done: +" + (j.added||0) + " / ~" + (j.updated||0) +
+            " / x" + (j.skipped||0), "ok");
+      loadLinks();
+    } else toast(j.error || "import failed", "err");
+  });
+};
 function loadWebsite(){
  api("/api/website", function(j){ var w=j.website;
   $("#webState").textContent = w.enabled ? "ON" : "off";
@@ -2558,27 +3103,136 @@ function loadWebsite(){
   $("#webUsers").value=w.users_url||""; $("#webNew").value=j.new_user_url||"";
   $("#webHeaders").value=j.headers||"";
   $("#webInterval").value=j.interval||"5"; $("#webBatch").value=j.batch||"50";
+  $("#webFormat").value=w.format||"advattend";
+  $("#webDedup").value=w.dedup||"all";
+  $("#webCustom").value=w.custom_fields||"";
+  if (window._presetApply){ /* preset clicked in Connect tab: fill after load */
+    $("#webFormat").value=window._presetApply.format;
+    $("#webDedup").value=window._presetApply.dedup;
+    $("#webCustom").value=window._presetApply.custom;
+    window._presetApply=null;
+  }
+  populateIdSource("webIdSource", w.id_source||"pin");
+  var _wg = [];
+  try { _wg = JSON.parse(w.groups || "[]") || []; } catch(e){}
+  drawGroupChecks("webGroups", _wg);
+  webFmtToggle();
   $("#webEnabled").checked=!!w.enabled;
   $("#webCounts").textContent="pending "+w.pending+" / failed "+w.failed+" / sent "+w.sent;
   $("#webMsg").textContent = w.last_send_error ? ("last relay error: "+w.last_send_error)
     : (w.last_send_ok ? ("last relay OK: "+w.last_send_ok) : "no relay attempt yet");
+  loadRelayTargets(w.targets||[]);
   api("/api/outbox?n=50", function(k){
    $("#obRows").innerHTML = (k.outbox||[]).map(function(r){
-    return "<tr><td>"+r.id+"</td><td>"+esc(r.created)+"</td><td>"+esc(r.state)+
+    return "<tr><td>"+r.id+"</td><td>"+esc(r.dest||"primary")+"</td><td>"+esc(r.created)+"</td><td>"+esc(r.state)+
      "</td><td>"+r.attempts+"</td><td>"+esc((r.last_error||"").slice(0,60))+"</td></tr>";
-   }).join("") || '<tr><td colspan="5" style="color:var(--muted)">empty - punches relay instantly</td></tr>';
+   }).join("") || '<tr><td colspan="6" style="color:var(--muted)">empty - punches relay instantly</td></tr>';
    var c=k.counts||{};
    $("#obInfo").textContent=(c.pending||0)+" pending / "+(c.failed||0)+" failed / "+(c.sent||0)+" sent";
   });
  });
 }
+var FMT_LABEL = {advattend: "AdvAttend batch", "advanced-school": "Advanced School", custom: "Custom"};
+var DEDUP_LABEL = {all: "every punch", "first-daily": "first / day"};
+function loadRelayTargets(targets){
+ $("#relayCount").textContent = (targets.length) + " target" + (targets.length===1?"":"s");
+ var IDSRC_LABEL = function(v){ return v && v.indexOf("link:")===0 ?
+   "code: "+v.slice(5) : "PIN"; };
+ $("#relayRows").innerHTML = targets.map(function(t){
+  var st = t.enabled ? (t.last_error ? '<span class="chip st-A">error</span>'
+    : (t.last_ok ? '<span class="chip st-P">ok '+esc(t.last_ok)+"</span>" : '<span class="chip">idle</span>'))
+    : '<span class="chip st-A">off</span>';
+  return "<tr><td><b>"+esc(t.name)+"</b></td>"+
+   '<td class="mono" style="font-size:10.5px;word-break:break-all">'+esc(t.url)+"</td>"+
+   "<td>"+esc(FMT_LABEL[t.format]||t.format)+"</td><td>"+esc(IDSRC_LABEL(t.id_source||"pin"))+"</td><td>"+esc(groupsLabel(t.groups))+"</td><td>"+esc(DEDUP_LABEL[t.dedup]||t.dedup)+"</td>"+
+   "<td>"+st+"</td>"+
+   '<td><button class="btn" data-rtest="'+t.id+'">Test</button> '+
+   '<button class="btn" data-redit="'+t.id+'">Edit</button> '+
+   '<button class="btn danger" data-rdel="'+t.id+'">Del</button></td></tr>';
+ }).join("") || '<tr><td colspan="8" style="color:var(--muted)">none - use the presets above or add one below (the main relay is in Settings)</td></tr>';
+ $$("[data-rtest]").forEach(function(b){ b.onclick = function(){
+   api("/api/relays/test", {method:"POST", body:{id:+b.getAttribute("data-rtest")}}, function(j){
+     toast(j.ok?("test OK (HTTP "+j.code+")"):("test failed: "+(j.error||j.code)), j.ok?"ok":"err");
+   });
+ }; });
+ $$("[data-redit]").forEach(function(b){ b.onclick = function(){
+   var t = targets.filter(function(x){return x.id === +b.getAttribute("data-redit");})[0];
+   if (!t) return;
+   $("#rtId").value = t.id; $("#rtName").value = t.name; $("#rtUrl").value = t.url;
+   $("#rtToken").value = t.token||""; $("#rtHeaders").value = t.headers||"{ }";
+   $("#rtFormat").value = t.format||"advattend"; $("#rtDedup").value = t.dedup||"all";
+   $("#rtCustom").value = t.custom_fields||""; $("#rtEnabled").checked = !!t.enabled;
+   populateIdSource("rtIdSource", t.id_source||"pin");
+   var _tg = [];
+   try { _tg = JSON.parse(t.groups || "[]") || []; } catch(e){}
+   drawGroupChecks("rtGroups", _tg);
+   webFmtToggle(); $("#rtCancel").hidden = false;
+   $("#rtName").focus();
+ }; });
+ $$("[data-rdel]").forEach(function(b){ b.onclick = function(){
+   api("/api/relays/delete", {method:"POST", body:{id:+b.getAttribute("data-rdel")}}, function(j){
+     if (j.ok){ toast("destination deleted","ok"); loadWebsite(); }
+   });
+ }; });
+ /* v2.3.4: keep the group checkboxes ready before the first edit */
+ if (!$$("#rtGroups input[type=checkbox]").length) drawGroupChecks("rtGroups", []);
+}
+function rtClear(){
+ $("#rtId").value=""; $("#rtName").value=""; $("#rtUrl").value=""; $("#rtToken").value="";
+ $("#rtHeaders").value=""; $("#rtFormat").value="advattend"; $("#rtDedup").value="all";
+ $("#rtCustom").value=""; $("#rtEnabled").checked=true; $("#rtCancel").hidden=true;
+ populateIdSource("rtIdSource", "pin");
+ drawGroupChecks("rtGroups", []);
+}
+$("#rtSave").onclick=function(){
+ var custom = $("#rtCustom").value.trim();
+ try { if (custom) JSON.parse(custom); } catch(e){ toast("custom template is not valid JSON","err"); return; }
+ var headers = $("#rtHeaders").value.trim();
+ try { if (headers) JSON.parse(headers); } catch(e){ toast("headers is not valid JSON","err"); return; }
+ api("/api/relays/save", {method:"POST", body:{id: $("#rtId").value || null,
+  name: $("#rtName").value.trim(), url: $("#rtUrl").value.trim(),
+  token: $("#rtToken").value.trim(), headers: headers,
+  format: $("#rtFormat").value, dedup: $("#rtDedup").value,
+  custom_fields: custom, enabled: $("#rtEnabled").checked,
+  id_source: $("#rtIdSource").value,
+  groups: readGroupChecks("rtGroups")}}, function(j){
+  if (j.ok){ toast("destination saved","ok"); rtClear(); loadWebsite(); }
+  else toast("save failed: "+(j.error||"?"),"err");
+ });
+};
+$("#rtCancel").onclick = rtClear;
+$("#webFormat").onchange = webFmtToggle; $("#rtFormat").onchange = webFmtToggle;
+var PRESETS = {
+ "advanced-school": {format: "advanced-school", dedup: "first-daily", custom: "",
+   note: "Advanced School preset: format {uid,user_id,t,ip,serial_number}, one POST per punch, first punch per day"},
+ school: {format: "custom", dedup: "first-daily",
+   custom: '{"student_id":"{user_id}","name":"{name}","date":"{date}","time":"{time}","class":"{device}"}',
+   note: "School ERP preset (any brand): student_id template loaded - map admission numbers in the ID mapping card"},
+ hr: {format: "custom", dedup: "all",
+   custom: '{"employee_id":"{user_id}","name":"{name}","timestamp":"{ts}","direction":"{punch}","device":"{device}"}',
+   note: "HR preset: custom template loaded - edit fields to match your software"},
+ hospital: {format: "custom", dedup: "all",
+   custom: '{"staff_code":"{user_id}","date":"{date}","time":"{time}","ward":"{device}","terminal_ip":"{device_ip}"}',
+   note: "Hospital preset: separate date/time fields - edit to match your HIS"}
+};
+$$("[data-preset]").forEach(function(b){ b.onclick = function(){
+ var p = PRESETS[b.getAttribute("data-preset")]; if (!p) return;
+ window._presetApply = p;   /* applied once loadWebsite() refreshes the form */
+ setTab("settings");
+ toast(p.note + " - now set the URL and Save", "ok");
+ window.scrollTo({top:0, behavior:"smooth"});
+}; });
 function webCollect(){
  return {website_enabled: $("#webEnabled").checked ? "1" : "0",
   website_url: $("#webUrl").value.trim(), website_token: $("#webToken").value.trim(),
   website_users_url: $("#webUsers").value.trim(), website_new_user_url: $("#webNew").value.trim(),
   website_headers: $("#webHeaders").value.trim(),
   website_interval: $("#webInterval").value.trim() || "5",
-  website_batch: $("#webBatch").value.trim() || "50"};
+  website_batch: $("#webBatch").value.trim() || "50",
+  website_format: $("#webFormat").value, website_dedup: $("#webDedup").value,
+  website_custom_fields: $("#webCustom").value.trim(),
+  website_id_source: $("#webIdSource").value,
+  website_groups: readGroupChecks("webGroups")};
 }
 $("#webSave").onclick=function(){ api("/api/website/save", {method:"POST", body:webCollect()}, function(j){ toast(j.ok?"Website relay saved":"Save failed", j.ok?"ok":"err"); loadWebsite(); }); };
 $("#webTest").onclick=function(){ api("/api/website/test", {method:"POST", body:{url:$("#webUrl").value.trim()}}, function(j){ toast(j.ok?("test OK (HTTP "+j.code+")"):("test failed: "+(j.error||j.code)), j.ok?"ok":"err"); loadWebsite(); }); };
@@ -2610,6 +3264,9 @@ function loadSettings(){
     $("#setDataDir").textContent = "Data folder: " + (j.config.data_dir_hint || "-");
     $("#setAllowedIps").value = j.config.allowed_ips || "";
   });
+  /* v2.3.2: the Website relay + Outbox cards live on this tab */
+  loadLinks();
+  loadWebsite();
   /* v2.2.5 - access from the network */
   api("/api/laninfo", function(j){
     if (j.error) return;
@@ -2638,10 +3295,30 @@ function fetchAccts(){
   api("/api/auth-users", function(j){
     if (!j.users) return;
     $("#acctRows").innerHTML = j.users.map(function(u){
-      return '<tr><td><b>' + esc(u.username) + '</b></td><td><span class="chip ' +
+      return '<tr><td><b>' + esc(u.username) + '</b>' +
+        (u.username === USER ? ' <span class="chip st-P">you</span>' : '') +
+        '</td><td><span class="chip ' +
         (u.role === "admin" ? "st-P" : "") + '">' + esc(u.role) + '</span></td>' +
-        '<td style="font-size:11px;color:var(--muted)">' + esc(u.last_login || "never") + '</td></tr>';
+        '<td style="font-size:11px;color:var(--muted)">' + esc(u.last_login || "never") + '</td>' +
+        '<td>' + adminOnlyEl('<button class="btn danger" data-acctdel="' + u.id +
+        '"' + (u.username === USER ? ' disabled title="cannot delete your own account"' : '') +
+        '>Del</button>') + '</td></tr>';
     }).join("");
+    $$("#acctRows [data-acctdel]").forEach(function(b){
+      b.onclick = function(){
+        var id = +b.getAttribute("data-acctdel");
+        var u = j.users.filter(function(x){ return x.id === id; })[0] || {};
+        confirmBox("Delete account", 'Delete the console account "' +
+          (u.username || "?") + '"? They can no longer sign in.',
+          function(){
+            api("/api/users/delete", {method: "POST", body: {id: id}},
+              function(k){
+                if (k.ok) { toast("account deleted", "ok"); fetchAccts(); }
+                else toast(k.error || "failed", "err");
+              });
+          });
+      };
+    });
   });
 }
 $("#acctAdd").onclick = function(){
@@ -2652,7 +3329,7 @@ $("#acctSave").onclick = function(){
   api("/api/users/save", {method: "POST", body: {
     username: $("#afUser").value, password: $("#afPw").value, role: $("#afRole").value}},
     function(j){
-      if (j.ok) { $("#ovAcct").classList.remove("show"); toast("account saved", "ok"); }
+      if (j.ok) { $("#ovAcct").classList.remove("show"); toast("account saved", "ok"); fetchAccts(); }
       else toast(j.error || "failed", "err");
     });
 };
@@ -2820,7 +3497,7 @@ function buildGuide(){
     '</div>',
 
     '<div class="gsec" id="g-sync"><h3>9. Connect any software</h3>' +
-    '<p>The middleware side: give your website / HR software the punch receiver URL, a secret token, and let <b>website relay</b> push every punch - with an offline outbox that retries with backoff. Pull your user list from the website on an interval, or let the hub POST new device users to you. API keys and webhooks for machine-to-machine access live here too.</p>' +
+    '<p>The middleware side: give your website / HR software the punch receiver URL, a secret token, and let <b>website relay</b> push every punch - with an offline outbox that retries with backoff. Pick a <b>payload format</b> that speaks your software&rsquo;s language: the <b>Advanced School</b> preset feeds the Advanced School Management software (no license server needed), or a <b>custom template</b> maps your own fields for any HR / hospital / ERP. Students and staff at the same time: limit any destination to chosen <b>groups</b> (students to one endpoint day-wise, teachers &amp; staff to another with every punch). Need several systems at once? The <b>Software connectors</b> card adds any number of relay destinations, each with its own format, person ID and groups. Pull your user list from the website on an interval, or let the hub POST new device users to you. API keys and webhooks for machine-to-machine access live here too - full guide: <span class="kbd">docs/CONNECT-SOFTWARE.md</span>, step-by-step: <span class="kbd">docs/ADVANCED-SCHOOL-GUIDE.md</span>.</p>' +
     shotHtml("sync", "Connect Any Software - relay, outbox, user sync, API keys") +
     '</div>',
 
@@ -3167,16 +3844,62 @@ function wrapTables(root){
     w.className = "tblwrap";
     t.parentNode.insertBefore(w, t);
     w.appendChild(t);
+    stampTable(t);
   });
 }
+/* v2.2.6: stamp data-label onto every td from the table's header, so the
+   mobile card layout shows WHICH value is which (before, the labels were
+   missing and every row was a bare pile of values) */
+function stampTable(t){
+  try {
+    var head = t.querySelector("thead tr") ||
+               t.querySelector("tr.hd");
+    if (!head) return;
+    var labels = [];
+    head.querySelectorAll("th,td").forEach(function(c){
+      labels.push((c.textContent || "").replace(/\s+/g, " ").trim());
+    });
+    if (!labels.length) return;
+    var tbs = t.tBodies;              /* HTMLCollection: no forEach! */
+    for (var b = 0; b < tbs.length; b++) {
+      var trs = tbs[b].querySelectorAll("tr");
+      for (var r = 0; r < trs.length; r++) {
+        var tr = trs[r];
+        if (tr.classList.contains("hd")) continue;
+        var tds = tr.querySelectorAll("td");
+        for (var i = 0; i < tds.length; i++) {
+          var lbl = i < labels.length ? labels[i] : "";
+          if (lbl && lbl.length <= 24) tds[i].setAttribute("data-label", lbl);
+          else if (!lbl) tds[i].removeAttribute("data-label");
+        }
+      }
+    }
+  } catch (e) { /* never break rendering over labels */ }
+}
+
+/* v2.3.0: click a table header to sort (theme-demo) */
+(function(){var c=document.querySelector(".content");
+c.addEventListener("click",function(e){var th=e.target.closest("th");if(!th||e.target.closest("input"))return;var h=th.parentNode,t=h.closest("table"),i=th.cellIndex;
+ var up=th.getAttribute("aria-sort")!=="ascending";Array.prototype.forEach.call(h.children,function(x){x.removeAttribute("aria-sort")});th.setAttribute("aria-sort",up?"ascending":"descending");
+ var rows=Array.prototype.filter.call(t.querySelectorAll("tr"),function(r){return r!==h&&r.children.length===h.children.length});
+ rows.sort(function(a,z){return a.children[i].textContent.trim().localeCompare(z.children[i].textContent.trim(),undefined,{numeric:true})*(up?1:-1)});
+ rows.forEach(function(r){r.parentNode.appendChild(r)})});
+})();
 new MutationObserver(function(muts){
   for (var i = 0; i < muts.length; i++) {
     var ad = muts[i].addedNodes;
     for (var k = 0; k < ad.length; k++) {
       var n = ad[k];
       if (n.nodeType !== 1) continue;
+      if (n.tagName === "TR" && n.closest && n.closest("table")) {
+        stampTable(n.closest("table"));
+        continue;
+      }
       if (n.tagName === "TABLE") wrapTables(n.parentNode);
       else if (n.querySelector && n.querySelector("table")) wrapTables(n);
+      else if (n.querySelectorAll) {
+        n.querySelectorAll("table").forEach(function(t){ stampTable(t); });
+      }
     }
   }
 }).observe(document.body, {childList: true, subtree: true});
@@ -3184,7 +3907,7 @@ new MutationObserver(function(muts){
 function boot(){
   api("/api/bootstrap", function(j){
     applyTheme(j.theme || "navy");
-    $("#chromeVer").innerHTML = "v" + j.version + " - biometric attendance hub <span class='bstamp' id='buildStamp'>__BUILD_STAMP__</span>";
+    $("#chromeVer").textContent = "Bit Dream IT - Innovative IT Solution";
   var _lv = document.getElementById("lgVer"); if (_lv) _lv.textContent = "v" + j.version;
     $("#sbApp").textContent = "AdvAttend v" + j.version;
   });
@@ -3290,7 +4013,8 @@ body :is(input,select,textarea,button,[tabindex]):focus-visible{outline:none;bor
 .content td{padding:11px 14px;border-bottom:1px solid var(--line-soft)}.content tr:hover td{background:var(--tbl-hover)}
 #burger{display:none}
 @media(max-width:820px){
-#burger{display:inline-flex;position:fixed;left:12px;bottom:12px;z-index:60;background:#18181b;color:#fff;border:0;border-radius:99px;padding:12px 18px;font:600 14px system-ui}
+/* v2.3.0: floating menu pill (theme-demo v3.4) - stays above the drawer */
+#burger{display:inline-flex;position:fixed;left:12px;bottom:12px;z-index:60;background:#18181b;color:#fff;border:0;border-radius:99px;padding:12px 18px;font:600 14px system-ui;cursor:pointer}
 .sidebar{position:fixed;top:0;bottom:0;left:0;z-index:55;width:260px!important;transform:translateX(-105%);visibility:hidden;transition:transform .22s,visibility .22s;box-shadow:0 0 40px #0004}
 body.nav-open .sidebar{transform:none;visibility:visible}
 body.nav-open:after{content:"";position:fixed;inset:0;background:#0006;z-index:50}
@@ -3330,9 +4054,63 @@ border-radius:10px;padding:10px 6px;text-align:center;font-weight:700}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:820px){body>div[style*='bottom: 28px']{display:none}}</style>
-<style>#panel-planner .box{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px;margin-bottom:12px}#panel-planner summary{cursor:pointer;font-weight:700}
-#panel-planner :is(input:not([type=checkbox]),select){font:inherit;padding:6px}.ln{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.tag{border:1px solid var(--line);border-left:5px solid;border-radius:8px;padding:4px 8px;font-size:12px;background:none;color:inherit;cursor:pointer}
-.sg{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.sg div.r{display:flex;border-bottom:1px solid var(--line)}.sg .n{position:sticky;left:0;background:var(--panel);width:130px;flex:none;padding:8px;font-weight:600}.sg button.c{width:104px;flex:none;min-height:44px;border:0;border-left:1px solid var(--line);background:none;color:inherit;cursor:pointer;padding:2px}.sg .h{width:104px;flex:none;padding:8px;font-size:12px}.sg .s{display:block;border-left:4px solid;background:#71717a18;font-size:11px;margin:2px;text-align:left;padding:2px 4px}.sg .bad{outline:2px solid #dc2626;outline-offset:-2px}</style>
+<style id="ui226">
+/* ===== v2.2.6 mobile + desktop polish (all themes) ===== */
+/* phone: iOS/Android zoom-on-focus fix - every text control at 16px */
+@media(max-width:820px){
+  body input:not([type=checkbox]):not([type=radio]),body select,body textarea{font-size:16px!important}
+  /* comfortable tap targets for fingers */
+  body .btn{min-height:40px;padding:8px 14px}
+  body .sb-item{padding-top:12px;padding-bottom:12px}
+  body label.f{display:block;margin:8px 0}
+  body label.f .inp,body label.f input,body label.f select{width:100%}
+  /* the floating menu pill needs room at the bottom of the page and
+     inside the drawer (it sits above the drawer when open) */
+  .content{padding-bottom:96px}
+  .sidebar{padding-bottom:118px}
+  /* modal bodies scroll on small screens */
+  .overlay{align-items:flex-end}
+  .modal{width:100vw;max-width:100vw;max-height:92vh;border-radius:14px 14px 0 0;margin:0}
+  .modal .mb{overflow:auto;-webkit-overflow-scrolling:touch;
+    padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+  .modal .mf{flex-wrap:wrap;gap:8px;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+  /* modal tables follow the phone card layout, not the 520px scroll width */
+  .overlay .tblwrap table{min-width:0!important}
+  /* chrome: keep the sign-out button tappable on phones */
+  .chrome .pill{padding:4px 8px}
+  #burger{padding:13px 22px;font-size:15px;box-shadow:0 6px 20px #0005}
+}
+@media(max-width:820px){
+  /* long panel descriptions must wrap, not run off the phone screen */
+  .p-head .desc{overflow-wrap:anywhere}
+}
+@media(max-width:640px){
+  .content td[data-label]{display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .content td[data-label]:before{content:attr(data-label);color:var(--ink-2);font-weight:600;
+    text-align:left;flex:0 0 auto;margin-right:10px}
+  .content td[data-label] .btn,.content td[data-label] button{margin-left:auto}
+  /* hidden thead means the action column label is gone - right align */
+  .content td:not([data-label]){text-align:right}
+  /* card layout inside modals too */
+  .overlay td[data-label]{display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .overlay td[data-label]:before{content:attr(data-label);color:var(--ink-2);font-weight:600;
+    text-align:left;flex:0 0 auto;margin-right:10px}
+  .overlay table,.overlay tbody,.overlay tr,.overlay td{display:block;width:auto!important}
+  .overlay thead{display:none}
+  .overlay tr{border-bottom:1px solid var(--line);padding:6px 0}
+  .p-head h2{font-size:17px}
+  .devgrid{gap:10px}
+  .dev .actions{display:flex;flex-wrap:wrap;gap:6px}
+  .dev .actions .btn{flex:1 1 40%}
+}
+/* desktop (and tablet) refinements */
+@media(min-width:821px){
+  #burger{display:none!important}
+  .sidebar{transform:none!important;visibility:visible!important}
+}
+/* the fixed burger must never cover the last row on phones */
+#burger{cursor:pointer;-webkit-tap-highlight-color:transparent}
+</style>
 <style id="premium">
 /* ===== v2.4 professional skin (all themes). Remove this block to revert ===== */
 html:root[data-theme]{--a2:#2457c5;--grad-accent:linear-gradient(var(--a2),var(--a2));--r-card:10px;--sh-1:0 1px 2px rgba(16,24,40,.05);--sh-2:0 4px 12px rgba(16,24,40,.08)}
@@ -3481,242 +4259,502 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-demo
 </script>
 <script>
 /* ---------- Shift planner (v2.2.1, server-saved via /api/planner) ---------- */
-var loadPlanner = (function(){
-  var loaded = false, P = [], st = {shifts: [], groups: {}, rules: [], ex: {}}, undo = null;
-  var LV = ["Everyone", "Category", "Department", "Group", "Person"];
-  var LIB = "School:School day 08:00 14:00,Period 1 08:00 08:45,Period 2 08:50 09:35,Period 3 09:40 10:25,Period 4 10:45 11:30,Period 5 11:35 12:20,Period 6 13:00 13:45,Coaching 15:00 17:00;Lab:Lab A 09:00 11:00,Lab B 11:00 13:00,Lab C 14:00 16:00,Lab evening 16:00 19:00,Research 10:00 18:00;Hospital:Ward morning 07:00 14:00,Ward evening 14:00 21:00,Ward night 21:00 07:00,Long day 08:00 20:00,Long night 20:00 08:00,On call 17:00 23:00,OPD 09:00 13:00;General:Office 09:00 17:00,Half day 09:00 13:00,Guard A 06:00 14:00,Guard B 14:00 22:00,Guard C 22:00 06:00";
-  function starterShifts(){
-    var out = [];
-    LIB.split(";").forEach(function(g){
-      var a = g.split(":"), name = a.shift();
-      a.join(":").split(",").forEach(function(x){
-        var m = x.match(/^(.*) (\d\d:\d\d) (\d\d:\d\d)$/);
-        if (m) out.push({id: "c" + out.length + "-" + Date.now(), set: name,
-                         n: m[1], a: m[2], b: m[3]});
-      });
+</script>
+<script id="grp-js">
+/* ===== v2.3.0 Group schedules (theme-demo v3.4, server-saved) ===== */
+(function(){
+var DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],ORDER=[6,0,1,2,3,4,5];
+function week(a,b){return DAYS.map(function(_,i){return{on:i!==5&&i!==6,s:[[a,b]]}})}
+var G=[],P=[],C=[],view="one",cur=0;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function save(n){api("/api/group-schedules/save",{method:"POST",body:{name:n,w:G.find(function(g){return g.n===n}).w}},
+  function(j){if(j.ok){toast("Group schedule saved","ok")}else toast(j.error||"not saved","err")})}
+function drop(n){api("/api/group-schedules/delete",{method:"POST",body:{name:n}},function(j){if(!j.ok)toast(j.error||"not deleted","err")})}
+function sync(){C.forEach(function(c){if(!G.some(function(g){return g.n.toLowerCase()===c.name.toLowerCase()}))G.push({n:c.name,w:week("09:00","17:00"),_new:1})})}
+function inG(x,n){return x.cat_name===n||x.cat_name+" / "+x.department===n}
+window.groupNames=function(){var a=G.map(function(g){return g.n});P.forEach(function(x){var k=x.cat_name+" / "+x.department;if(x.department&&a.indexOf(k)<0)a.push(k)});return a.sort()};
+function idx(n){return G.findIndex(function(g){return g.n===n})}
+window.GS={has:function(n){return idx(n)>=0},show:function(n){if(idx(n)<0){var b=G[idx(n.split(" / ")[0])];G.push({n:n,w:b?JSON.parse(JSON.stringify(b.w)):week("09:00","17:00")});save(n)}view="sep";cur=idx(n);openSched(0)},
+ add:function(n){G.push({n:n,w:week("09:00","17:00")});sync();save(n)},
+ drop:function(n){var i=idx(n);if(i>=0){G.splice(i,1);cur=Math.min(cur,G.length-1);drop(n)}
+  var j=C.findIndex(function(c){return c.name===n});if(j>=0){api("/api/categories/delete",{method:"POST",body:{id:C[j].id}},function(k){if(!k.ok)toast(k.error||"could not delete group","err")})}}};
+window.groupSlots=function(c,d,dp){var f=function(n){return G.find(function(x){return x.n.toLowerCase()===String(n).toLowerCase()})},g=f(c+" / "+dp)||f(c);if(!g)return null;var w=g.w[new Date(d+"T12:00").getDay()];return w.on?w.s.map(function(x){return"g:"+x[0]+"-"+x[1]}):[]};
+function overrides(n){var R=(window.planRules||[]),hit=0;P.filter(function(x){return inG(x,n)}).forEach(function(x){R.forEach(function(r){if((r.g||[]).indexOf(n)>=0||(r.ids||[]).indexOf(x.user_id)>=0)hit++})});return hit}
+function mins(t){return +t.slice(0,2)*60+ +t.slice(3)}
+function span(x){var a=mins(x[0]),b=mins(x[1]);return[a,b<=a?b+1440:b]}
+function clash(l){return l.some(function(x,i){return l.some(function(y,k){if(k<=i)return false;var p=span(x),q=span(y);return[-1440,0,1440].some(function(o){return p[0]<q[1]+o&&q[0]+o<p[1]})})})}
+function hours(l){var m=l.reduce(function(t,x){var v=span(x);return t+v[1]-v[0]},0);return Math.floor(m/60)+"h"+(m%60?" "+m%60+"m":"")}
+function hhmm(m){m%=1440;return("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2)}
+function bar(l){var b=el("div","gs-bar");l.forEach(function(x){var v=span(x);[[v[0],Math.min(v[1],1440)],[0,v[1]-1440]].forEach(function(q){if(q[1]>q[0]){var i=el("i");i.style.left=q[0]/14.4+"%";i.style.width=(q[1]-q[0])/14.4+"%";i.title=x[0]+"\u2013"+x[1];b.appendChild(i)}})});return b}
+var p=el("div","panel");p.id="panel-groups";
+p.innerHTML='<div class="p-head"><div><h2>Group schedules</h2><div class="desc">A weekly timetable for each group of people. Group hours are the default in the calendar; assignments override them.</div></div></div><div class="gs-top"></div><div class="gs-box"></div><p class="gs-note">Group hours feed late / absent calculation for everyone in the group - personal assignments and per-day overrides beat them.</p>';
+document.querySelector(".panel").parentNode.appendChild(p);
+var top=p.querySelector(".gs-top"),box=p.querySelector(".gs-box");
+function btn(t,fn,c){var b=el("button","btn"+(c?" "+c:""),t);b.type="button";b.onclick=fn;top.appendChild(b);return b}
+function count(n){return P.filter(function(x){return x.cat_name===n||x.cat_name+" / "+x.department===n}).length}
+function table(head){var t=el("table"),r=t.insertRow();head.forEach(function(h){r.appendChild(el("th",null,h))});box.appendChild(t);return t}
+function input(type,val,label){var i=el("input",type==="checkbox"?"":"inp");i.type=type;if(type==="checkbox")i.checked=val;else i.value=val;i.setAttribute("aria-label",label);return i}
+function csv(){var rows=[["Group","Day","Status","Slot","Start","End"]];G.forEach(function(g){ORDER.forEach(function(i){var d=g.w[i];if(!d.on)rows.push([g.n,DAYS[i],"Off","","",""]);else d.s.forEach(function(x,n){rows.push([g.n,DAYS[i],"Working",n+1,x[0],x[1]])})})});
+ var a=el("a");a.href=URL.createObjectURL(new Blob([rows.map(function(r){return r.map(function(v){v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(",")}).join("\n")],{type:"text/csv"}));a.download="group_schedules.csv";a.click()}
+function draw(){top.innerHTML="";box.innerHTML="";cur=Math.min(cur,G.length-1);
+ btn("All in one list",function(){view="one";draw()},view==="one"?"on":"");
+ G.forEach(function(g,i){btn(g.n,function(){view="sep";cur=i;draw()},view==="sep"&&cur===i?"on":"")});
+ var name=input("text","","New group name");name.placeholder="New group name";name.style.width="160px";top.appendChild(name);
+ btn("Add group",function(){var n=name.value.trim();if(!n||G.some(function(g){return g.n.toLowerCase()===n.toLowerCase()})){toast("Enter a new group name","err");return}G.push({n:n,w:week("09:00","17:00")});view="sep";cur=G.length-1;sync();save(n);draw()});
+ btn("Export CSV",csv);
+ if(view==="one"){var t=table(["Group"].concat(ORDER.map(function(i){return DAYS[i]}),"Overrides"));
+  G.forEach(function(g,gi){var r=t.insertRow(),c=r.insertCell(),b=el("button","btn",g.n);b.onclick=function(){view="sep";cur=gi;draw()};c.appendChild(b);
+   ORDER.forEach(function(i){var d=g.w[i],c=r.insertCell();if(!d.on){c.textContent="Off";c.className="gs-off"}else d.s.forEach(function(x){c.appendChild(el("span","gs-chip",x[0]+"\u2013"+x[1]))})});var o=el("button","btn",overrides(g.n)+" \u00b7 Assign");o.onclick=function(){window.assignGroup(g.n)};r.insertCell().appendChild(o)});return}
+ var g=G[cur];box.appendChild(el("h3",null,g.n+" \u00b7 "+count(g.n)+" people"));
+ ORDER.forEach(function(i){var d=g.w[i],r=el("div","gs-day"),lab=el("label","gs-name"),on=input("checkbox",d.on,DAYS[i]+" working");
+  lab.append(on," "+DAYS[i],el("small",null,d.on?hours(d.s):"Day off"));on.onchange=function(){d.on=on.checked;save(g.n);draw()};
+  var mid=el("div"),slots=el("div","gs-slots");mid.append(bar(d.on?d.s:[]),slots);
+  if(d.on){d.s.forEach(function(x,n){var w=el("span","gs-slot"),a=input("time",x[0],DAYS[i]+" slot "+(n+1)+" start"),b=input("time",x[1],DAYS[i]+" slot "+(n+1)+" end");
+     function change(){var l=d.s.slice();l[n]=[a.value,b.value];if(!a.value||!b.value||a.value===b.value||clash(l)){toast("Times are empty, equal or overlap another slot","err");a.value=x[0];b.value=x[1];return}d.s=l;save(g.n);draw()}
+     a.onchange=b.onchange=change;w.append(a,"\u2013",b);
+     if(d.s.length>1){var del=el("button","btn","\u00d7");del.setAttribute("aria-label","Remove slot "+(n+1));del.onclick=function(){d.s.splice(n,1);save(g.n);draw()};w.appendChild(del)}
+     slots.appendChild(w)});
+   var add=el("button","btn","+ Add slot");add.onclick=function(){var start=span(d.s[d.s.length-1])[1];for(var t=0;t<24;t++){var x=[hhmm(start+t*60),hhmm(start+t*60+60)];if(!clash(d.s.concat([x]))){d.s.push(x);save(g.n);draw();return}}toast("No free hour left on this day","err")};slots.appendChild(add)}
+  var cp=el("button","btn","Copy to working days");cp.disabled=!d.on;cp.onclick=function(){g.w.forEach(function(o){if(o.on)o.s=d.s.map(function(x){return x.slice()})});save(g.n);draw();toast(DAYS[i]+" slots copied","ok")};
+  r.append(lab,mid,cp);box.appendChild(r)});
+ var row=el("div","gs-top");row.style.marginTop="12px";box.appendChild(row);
+ function act(t,fn,c){var b=el("button","btn"+(c?" "+c:""),t);b.onclick=fn;row.appendChild(b)}
+ var armed=false;if(G.length>1)act("Delete group",function(e){if(!armed){armed=true;e.target.textContent="Press again to delete";return}GS.drop(G[cur].n);view="one";draw()},"danger")}
+window.grpDraw=draw;
+window.grpFetch=function(cb){
+  api("/api/persons?limit=2000",function(j){P=j.persons||[];api("/api/categories",function(k){C=k.categories||[];
+    api("/api/group-schedules",function(s){
+      G=(s.schedules||[]).map(function(g){return{n:g.name,w:g.w.map(function(d){return{on:d.on?1:0,s:(d.s||[]).map(function(x){return x.slice()})}})}});
+      sync();if(cb)cb();
     });
-    return out;
-  }
-  function q(i){ return p.querySelector("#" + i); }
-  function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c;
-    if (x != null) e.textContent = x; return e; }
-  function hue(i){ return "hsl(" + (st.shifts.findIndex(function(s){ return s.id === i; }) * 47) % 360 + " 70% 45%)"; }
-  function sh(i){ return st.shifts.find(function(s){ return s.id === i; }); }
-  function check(box, val, label, on){ var l = el("label"), c = el("input");
-    c.type = "checkbox"; c.value = val; c.checked = !!on;
-    l.appendChild(c); l.append(" " + label); box.appendChild(l); }
-  function ticked(id){ return Array.prototype.map.call(q(id).querySelectorAll("input:checked"),
-    function(x){ return x.value; }); }
-  function uniq(a){ return a.filter(function(x, i){ return x && a.indexOf(x) === i; }); }
-  function cat(p){ return p.cat_name || (CATS.find(function(c){ return c.id === p.category_id; }) || {}).name || ""; }
-  function iso(d){ return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-  function day(s, n){ var d = new Date(s + "T12:00"); d.setDate(d.getDate() + n); return d; }
-  function hit(r, x){ return r.l === 0 ||
-    (r.l === 1 && cat(x) === r.t) || (r.l === 2 && x.department === r.t) ||
-    (r.l === 3 && (st.groups[r.t] || []).indexOf(x.user_id) >= 0) ||
-    (r.l === 4 && x.user_id === r.t); }
-  function resolve(x, d){
-    var k = iso(d), out = null, sshifts = st.shifts;
-    if (st.ex[x.user_id + "|" + k] !== undefined && st.ex[x.user_id + "|" + k] !== null)
-      return st.ex[x.user_id + "|" + k];
-    st.rules.slice().sort(function(a, b){ return a.l - b.l; }).forEach(function(r){
-      if (k < r.fr || k > r.to || r.wd.indexOf(String(d.getDay())) < 0 || !hit(r, x)) return;
-      var s = r.s;
-      if (r.ro && s.length)
-        s = [s[Math.floor(Math.round((d - day(r.fr, 0)) / 864e5) / r.ro) % s.length]];
-      out = r.md === "add" && out !== null ? uniq(out.concat(s)) : s;
-    });
-    return out === null ? null : out;
-  }
-  function spans(l, off){ return l.map(sh).filter(Boolean).map(function(s){
-    var m = function(t){ return +t.slice(0, 2) * 60 + +t.slice(3); },
-        a = m(s.a), b = m(s.b);
-    if (b <= a) b += 1440;
-    return [a + off, b + off]; }); }
-  function clash(today, prev){ var t = spans(today, 0), all = t.concat(spans(prev, -1440));
-    return t.some(function(a, i){ return all.some(function(b, j){
-      return i !== j && a[0] < b[1] && b[0] < a[1]; }); }); }
-  function save(cb){
-    AA.api("/api/planner/save", {method: "POST", body: {state: st}}, function(j){
-      if (j.ok) { if (cb) cb(); } else AA.toast(j.error || "planner save failed", "err");
-    });
-  }
-  var p = document.getElementById("panel-planner");
-  function targets(){
-    var l = +q("lv").value,
-        o = l === 1 ? uniq(P.map(cat)) : l === 2 ? uniq(P.map(function(x){ return x.department; }))
-          : l === 3 ? Object.keys(st.groups) : l === 4 ? P.map(function(x){ return x.user_id; }) : ["all"];
-    q("tg").innerHTML = "";
-    o.forEach(function(v){
-      q("tg").add(new Option(l === 4 ? (P.find(function(x){ return x.user_id === v; }) || {}).name || v
-        : v === "all" ? "All people" : v, v));
-    });
-  }
-  function lists(){
-    q("libT").textContent = "Shift library (" + st.shifts.length + ")";
-    q("lib").innerHTML = ""; q("pick").innerHTML = "";
-    st.shifts.forEach(function(s){
-      var t = el("button", "tag", s.n + " " + s.a + "-" + s.b);
-      t.style.borderLeftColor = hue(s.id);
-      t.onclick = function(){ q("sn").value = s.n; q("sa").value = s.a; q("sb").value = s.b; };
-      q("lib").appendChild(t); check(q("pick"), s.id, s.n);
-    });
-    q("gm").innerHTML = "";
-    P.forEach(function(x){ check(q("gm"), x.user_id, x.name,
-      (st.groups[q("gn").value] || []).indexOf(x.user_id) >= 0); });
-    q("gl").innerHTML = "";
-    Object.keys(st.groups).forEach(function(g){ q("gl").appendChild(new Option(g)); });
-    q("rules").innerHTML = "";
-    st.rules.forEach(function(r, i){
-      var d = el("div", "ln"), b = el("button", "btn", "Remove");
-      d.appendChild(el("span", null, LV[r.l] + ": " + r.label + ", " +
-        (r.md === "add" ? "adds " : "") +
-        (r.s.map(function(x){ return (sh(x) || {}).n; }).join(" + ") || "day off") +
-        ", " + r.fr + " to " + r.to));
-      b.onclick = function(){ st.rules.splice(i, 1); all(); };
-      d.appendChild(b); q("rules").appendChild(d);
-    });
-  }
-  function grid(){
-    var g = q("g"), n = +q("vw").value, s = q("vd").value,
-        f = q("vq").value.toLowerCase(), bad = 0;
-    g.innerHTML = "";
-    if (!s) return;
-    var h = el("div", "r"); h.appendChild(el("span", "n", "Person"));
-    for (var i = 0; i < n; i++) h.appendChild(el("span", "h", day(s, i).toDateString().slice(0, 10)));
-    g.appendChild(h);
-    P.filter(function(x){ return (x.name + " " + x.department + " " + cat(x)).toLowerCase().indexOf(f) >= 0; })
-      .slice(0, 100).forEach(function(x){
-        var r = el("div", "r"); r.appendChild(el("span", "n", x.name));
-        for (var i = 0; i < n; i++)(function(d){
-          var l = resolve(x, d) || [], c = el("button", "c");
-          c.setAttribute("aria-label", x.name + " " + iso(d));
-          if (clash(l, resolve(x, day(iso(d), -1)) || [])) { c.classList.add("bad"); c.title = "Times overlap"; bad++; }
-          l.forEach(function(id){ var z = sh(id); if (!z) return;
-            var t = el("span", "s", z.n + " " + z.a); t.style.borderLeftColor = hue(id); c.appendChild(t); });
-          c.onclick = function(){ st.ex[x.user_id + "|" + iso(d)] = ticked("pick"); save(grid); };
-          r.appendChild(c);
-        })(day(s, i));
-        g.appendChild(r);
-      });
-    q("cf").textContent = bad ? bad + " clashes (red boxes)" : "No clashes";
-  }
-  function all(){ targets(); lists(); grid(); save(); }
-  function shown(){ var f = q("vq").value.toLowerCase();
-    return P.filter(function(x){ return (x.name + " " + x.department + " " + cat(x)).toLowerCase().indexOf(f) >= 0; }); }
-  function each(a, b, fn){ for (var i = 0, d = day(a, 0); iso(d) <= b && i < 370; i++, d = day(a, i)) fn(d, iso(d)); }
-  function range(){ var a = q("xf").value, b = q("xt").value;
-    if (!a || !b || b < a || (day(b, 0) - day(a, 0)) / 864e5 > 369) {
-      q("xm").textContent = "Choose a start and end date, at most one year apart"; return null; }
-    return [a, b]; }
-  function preset(k){ var d = day(q("vd").value, 0), a, b;
-    if (k === "week") { a = iso(day(iso(d), -d.getDay())); b = iso(day(a, 6)); }
-    else { a = iso(new Date(d.getFullYear(), d.getMonth(), 1, 12));
-      b = iso(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)); }
-    q("xf").value = a; q("xt").value = b; }
-  function copy(sa, sb){ var r = range(); if (!r) return;
-    if (!sa || !sb || sb < sa) { q("xm").textContent = "Choose the dates to copy from"; return; }
-    var len = Math.round((day(sb, 0) - day(sa, 0)) / 864e5) + 1, src = {}, ppl = shown();
-    ppl.forEach(function(x){ for (var i = 0; i < len; i++)
-      src[x.user_id + "|" + i] = (resolve(x, day(sa, i)) || []).slice(); });
-    undo = JSON.stringify(st.ex); var n = 0;
-    each(r[0], r[1], function(d, k){
-      var i = Math.round((d - day(sa, 0)) / 864e5); i = ((i % len) + len) % len;
-      ppl.forEach(function(x){ st.ex[x.user_id + "|" + k] = src[x.user_id + "|" + i]; n++; }); });
-    save(grid); q("xm").textContent = "Copied " + n + " person-days into " + r[0] + " to " + r[1]; }
-  function cell(v){ v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v;
-    return '"' + v.replace(/"/g, '""') + '"'; }
-  function csv(){ var r = range(); if (!r) return "";
-    var rows = [["user_id", "name", "date", "shifts", "times"]];
-    each(r[0], r[1], function(d, k){ shown().forEach(function(x){
-      var l = (resolve(x, d) || []).map(sh).filter(Boolean);
-      rows.push([x.user_id, x.name, k, l.map(function(z){ return z.n; }).join(" | "),
-        l.map(function(z){ return z.a + "-" + z.b; }).join(" | ")]); }); });
-    return rows.map(function(a){ return a.map(cell).join(","); }).join("\r\n"); }
-  function load(text){
-    var next = {}, bad = [], n = 0;
-    text.replace(/^\ufeff/, "").split(/\r?\n/).slice(1).forEach(function(line, i){
-      if (!line.trim()) return;
-      var c = (line.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(function(v){
-        return v.replace(/,$/, "").replace(/^"|"$/g, "").replace(/""/g, '"').trim(); });
-      var known = P.some(function(x){ return x.user_id === c[0]; }),
-          ok = /^\d{4}-\d\d-\d\d$/.test(c[2]),
-          ids = (c[3] || "").split("|").map(function(v){ return v.trim(); }).filter(Boolean)
-            .map(function(v){ return (st.shifts.find(function(z){ return z.n === v; }) || {}).id; });
-      if (!known || !ok || ids.indexOf(undefined) >= 0) bad.push(i + 2);
-      else { next[c[0] + "|" + c[2]] = ids; n++; }
-    });
-    if (bad.length) { q("xm").textContent = "Nothing imported. Fix lines: " +
-      bad.slice(0, 8).join(", ") + " (unknown user or shift, or date not YYYY-MM-DD)"; return; }
-    undo = JSON.stringify(st.ex); Object.assign(st.ex, next);
-    save(grid); q("xm").textContent = "Imported " + n + " person-days";
-  }
-  function bind(){
-    ["vw", "vd"].forEach(function(i){ q(i).onchange = grid; });
-    q("vq").oninput = grid; q("gn").onchange = lists; q("lv").onchange = targets;
-    q("sadd").onclick = function(){
-      var n = q("sn").value.trim(), a = q("sa").value, b = q("sb").value;
-      if (!n || !a || !b || a === b) return;
-      var s = st.shifts.find(function(z){ return z.n === n; });
-      if (s) { s.a = a; s.b = b; } else st.shifts.push({id: "c" + Date.now(), n: n, a: a, b: b, set: "Custom"});
-      all(); };
-    q("sdel").onclick = function(){
-      var s = st.shifts.find(function(z){ return z.n === q("sn").value.trim(); });
-      if (!s) return;
-      st.shifts.splice(st.shifts.indexOf(s), 1);
-      st.rules.forEach(function(r){ r.s = r.s.filter(function(i){ return i !== s.id; }); });
-      all(); };
-    q("plib").onclick = function(){
-      var have = {}; st.shifts.forEach(function(s){ have[s.n] = 1; });
-      starterShifts().forEach(function(s){ if (!have[s.n]) st.shifts.push(s); });
-      all(); AA.toast("starter shifts added", "ok"); };
-    q("gs").onclick = function(){ var n = q("gn").value.trim(); if (!n) return;
-      st.groups[n] = ticked("gm"); all(); };
-    q("ar").onclick = function(){
-      var r = {l: +q("lv").value, t: q("tg").value,
-               label: (q("tg").selectedOptions[0] || {}).text || q("tg").value,
-               s: ticked("pick"), md: q("md").value, ro: +q("ro").value || 0,
-               wd: ticked("wd").map(Number), fr: q("fr").value, to: q("to").value};
-      if (!r.t || !r.wd.length || !r.fr || r.to < r.fr || (r.md === "add" && !r.s.length)) {
-        q("msg").textContent = "Choose a target, weekdays, dates and shifts"; return; }
-      st.rules.push(r); q("msg").textContent = "Rule added"; all(); };
-    p.querySelectorAll("[data-pre]").forEach(function(b){
-      b.onclick = function(){ preset(b.getAttribute("data-pre")); }; });
-    p.querySelectorAll("[data-copy]").forEach(function(b){
-      b.onclick = function(){ var r = range(), n = +b.getAttribute("data-copy");
-        if (r) copy(iso(day(r[0], -n)), iso(day(r[0], -1))); }; });
-    q("cp").onclick = function(){ copy(q("cs").value, q("ce").value); };
-    q("un").onclick = function(){
-      if (!undo) { q("xm").textContent = "Nothing to undo"; return; }
-      st.ex = JSON.parse(undo); undo = null; save(grid); q("xm").textContent = "Undone"; };
-    q("xe").onclick = function(){ var t = csv(); if (!t) return;
-      var a = el("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + t], {type: "text/csv"}));
-      a.download = "schedule_" + q("xf").value + "_to_" + q("xt").value + ".csv"; a.click();
-      q("xm").textContent = "Exported"; };
-    q("xi").onchange = function(){ var f = this.files[0]; if (f) f.text().then(load); this.value = ""; };
-  }
-  function firstOpen(){
-    if (loaded) return;
-    loaded = true;
-    bind();
-    ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(function(d, i){
-      check(q("wd"), i, d, i < 5); });
-    LV.forEach(function(n, i){ q("lv").add(new Option(n, i)); });
-    AA.api("/api/persons?limit=2000", function(j){
-      P = j.persons || [];
-      AA.api("/api/planner", function(k){
-        st = k.state || st;
-        var t = AA.today();
-        if (!q("vd").value) q("vd").value = t;
-        preset("week");
-        all();
-      });
-    });
-  }
-  return firstOpen;
+  });});
+};
+window.grpInit=function(){grpFetch(draw)};
 })();
-var _plNav = document.querySelector('.sb-item[data-tab="planner"]');
-if (_plNav) _plNav.addEventListener("click", function(){ setTimeout(loadPlanner, 30); });
+</script>
+<script id="planner-js">
+/* ===== v2.3.0 Shift assign (theme-demo v3.4, server-saved) ===== */
+(function(){
+var P=[],WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+var st={slots:[],groups:{},rules:[],depts:[]},hist=[],last="";
+var gsel={},cell=null,sel={},slots={},week={},dates=[],mode="daily";
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var p=el("div","panel");p.id="panel-planner";
+p.innerHTML='<div class="p-head"><div><h2>Shift assign</h2><div class="desc">Choose people, choose time slots, choose when. A newer assignment replaces an older one on the same day.</div></div></div>'+
+'<div class="sa"><div class="card"><h3>1. People</h3><div class="row"><select id="fc"></select><select id="fd"></select><select id="fg"></select></div><p class="hint">Whole group (includes future members)</p><div id="gp" class="chips"></div><input id="fq" placeholder="Find a name or ID"><div class="row"><button class="btn" id="all">Select all shown</button><button class="btn" id="none">Clear</button><b id="cnt"></b></div><div id="ppl" class="list"></div><div class="row"><input id="gn" placeholder="Save selection as list"><button class="btn" id="gs">Save list</button></div></div>'+
+'<div class="card"><h3>2. Time slots <small>pick one or more</small></h3><select id="ft"></select><div id="sl" class="chips"></div><div class="row"><input id="nn" placeholder="New slot name"><input type="time" id="na" value="09:00"><input type="time" id="nb" value="17:00"><button class="btn" id="ns">Add slot</button></div>'+
+'<h3>3. When</h3><div class="seg" id="md"><button data-m="daily">Every day</button><button data-m="weekly">Weekly</button><button data-m="dates">Pick dates</button><button data-m="rotate">Rotate</button></div><select id="step"><option value="1">Change slot every day</option><option value="7">Change slot every week</option></select><div id="wk"></div><div id="dt"><div class="row"><input type="date" id="one"><button class="btn" id="addd">Add date</button></div><div id="dl" class="chips"></div></div><div class="row" id="rg"><label>From <input type="date" id="fr"></label><label>Until <input type="date" id="to"></label></div>'+
+'<label class="row"><input type="checkbox" id="xt"> Keep existing slots and add these</label><label class="row"><input type="checkbox" id="off"> Mark as day off</label><button class="btn blue" id="go">Save assignment</button><div id="msg" role="status"></div></div></div>'+
+'<div class="card wkc"><div class="row"><h3>Schedule</h3><button class="btn" id="pv">&larr;</button><input type="date" id="vd"><button class="btn" id="nx">&rarr;</button><select id="len"><option value="7">Week</option><option value="14">2 weeks</option><option value="31">31 days</option></select><button class="btn" id="un">Undo</button><button class="btn" id="ex">Export CSV</button><label class="btn">Import CSV<input type="file" id="im" accept=".csv" hidden></label></div><div id="ed" class="row" hidden><b id="edt"></b><button class="btn blue" id="eds">Set selected slots</button><button class="btn" id="edo">Day off</button><button class="btn" id="edc">Cancel</button></div><p class="hint">Click any day to choose its time slots. <b id="cf"></b></p><div class="scr" id="cal"></div></div><div class="card wkc"><h3>Clone</h3><div class="row"><span>Copy the</span><select id="cl"><option value="7">previous week</option><option value="28">previous 4 weeks</option></select><span>into the period starting</span><input type="date" id="cd"><button class="btn blue" id="cg">Clone for selected people</button></div><div class="row"><span>Copy the schedule of</span><select id="cp"></select><button class="btn" id="cpg">to selected people (dates shown above)</button></div></div><div class="mg"><div class="card"><h3>Time slots</h3><div class="row"><input id="sn" placeholder="Name"><input id="sc" placeholder="Type, e.g. School" list="sts"><datalist id="sts"></datalist><input type="time" id="sa1" value="09:00"><input type="time" id="sb1" value="17:00"><button class="btn blue" id="ssv">Add slot</button></div><div id="sm" class="list"></div></div><div class="card"><h3>Groups</h3><div class="row"><input id="ng" placeholder="New group"><button class="btn blue" id="ag">Create from selection</button></div><div id="gm" class="list"></div></div><div class="card"><h3>Departments</h3><div class="row"><input id="nd" placeholder="New department"><button class="btn blue" id="ad">Create</button></div><div id="dm" class="list"></div></div></div><div class="card wkc"><h3>Saved assignments</h3><div id="rl"></div></div>';
+document.querySelector(".panel").parentNode.appendChild(p);
+window.planDraw=draw;window.assignGroup=function(n){gsel={};gsel[n]=true;sel={};openSched(1)};
+function q(i){return p.querySelector("#"+i)}
+function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function add(s,n){var d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return iso(d)}
+function uniq(a){return a.filter(function(x,i){return x&&a.indexOf(x)===i})}
+function opts(id,all,list){var s=q(id),v=s.value;s.innerHTML="";s.add(new Option(all,""));list.forEach(function(x){s.add(new Option(x,x))});s.value=list.indexOf(v)>=0?v:""}
+function shown(){var c=q("fc").value,d=q("fd").value,g=q("fg").value,f=q("fq").value.toLowerCase();return P.filter(function(x){return(!c||x.cat_name===c)&&(!d||x.department===d)&&(!g||(st.groups[g]||[]).indexOf(x.user_id)>=0)&&(x.name+" "+x.user_id).toLowerCase().indexOf(f)>=0})}
+function ids(){return Object.keys(sel).filter(function(k){return sel[k]})}
+function check(box,label,on,fn){var l=el("label"),c=el("input");c.type="checkbox";c.checked=on;c.onchange=function(){fn(c.checked)};l.append(c,el("span",null,label));box.appendChild(l)}
+function people(){q("gp").innerHTML="";uniq(P.map(function(x){return x.cat_name}).concat(window.groupNames?window.groupNames():[])).forEach(function(n){q("gp").appendChild(chip(n,!!gsel[n],function(){gsel[n]=!gsel[n];people()}))});q("ppl").innerHTML="";shown().forEach(function(x){check(q("ppl"),x.name+" \u00b7 "+(x.department||x.cat_name),!!sel[x.user_id],function(v){sel[x.user_id]=v;count()})});count()}
+function count(){q("cnt").textContent=ids().length+" selected"}
+function chip(text,on,fn){var b=el("button","ch1"+(on?" on":""),text);b.type="button";b.setAttribute("aria-pressed",on);b.onclick=fn;return b}
+function slot(i){if(i.indexOf("g:")===0)return{id:i,n:"Group default",a:i.slice(2,7),b:i.slice(8)};return st.slots.find(function(s){return s.id===i})}
+function slotList(){opts("ft","All slot types",uniq(st.slots.map(function(s){return s.set})));var t=q("ft").value;q("sl").innerHTML="";st.slots.filter(function(s){return!t||s.set===t}).forEach(function(s){q("sl").appendChild(chip(s.n+" "+s.a+"\u2013"+s.b,!!slots[s.id],function(){slots[s.id]=!slots[s.id];slotList()}))})}
+function picked(){return Object.keys(slots).filter(function(k){return slots[k]&&slot(k)})}
+function when(){q("step").hidden=mode!=="rotate";p.querySelectorAll("#md button").forEach(function(b){b.classList.toggle("on",b.dataset.m===mode)});q("dt").hidden=mode!=="dates";q("rg").hidden=mode==="dates";var w=q("wk");w.innerHTML="";
+ if(mode==="weekly"){w.appendChild(el("p","hint","Select slots above, then press a day to give it those slots. Press again to clear."));var c=el("div","days");WD.forEach(function(n,i){var b=chip(n,!!week[i],function(){if(week[i])delete week[i];else{var s=picked();if(!s.length){q("msg").textContent="Select a time slot first";return}week[i]=s}when()});b.appendChild(el("small",null,week[i]?week[i].map(function(k){return(slot(k)||{}).n}).join(", "):"clear"));c.appendChild(b)});w.appendChild(c)}
+ q("dl").innerHTML="";dates.forEach(function(d){q("dl").appendChild(chip(d+" \u00d7",true,function(){dates.splice(dates.indexOf(d),1);when()}))})}
+function resolve(u,d){var me=P.find(function(x){return x.user_id==u}),c=me?me.cat_name:"",key=me&&me.department?c+" / "+me.department:null,day=new Date(d+"T12:00").getDay(),out=window.groupSlots?window.groupSlots(c,d,me?me.department:null)||[]:[];
+ st.rules.filter(function(r){return(r.ids||[]).indexOf(u)>=0||(r.g||[]).some(function(g){return g===c||(key&&g===key)||((st.groups[g]||[]).indexOf(u)>=0)})}).sort(function(a,b){function w(r){return(r.ids||[]).indexOf(u)>=0?2:1}return w(a)-w(b)}).forEach(function(r){var v;if(r.mode==="map"){v=(r.maps[u]||{})[d];if(!v)return}else if(r.mode==="dates"){if(r.dates.indexOf(d)<0)return;v=r.s}else{if(d<r.fr||(r.to&&d>r.to))return;if(r.mode==="weekly"&&!r.week[day])return;v=r.mode==="weekly"?r.week[day]:r.s;if(r.mode==="rotate"&&v.length)v=[v[Math.floor(Math.round((new Date(d+"T12:00")-new Date(r.fr+"T12:00"))/864e5)/r.step)%v.length]]}out=r.extra?uniq(out.concat(v)):v});return out.filter(slot)}
+function clash(l){var t=l.map(function(k){var s=slot(k),m=function(v){return +v.slice(0,2)*60+ +v.slice(3)},a=m(s.a),b=m(s.b);return[a,b<=a?b+1440:b]});return t.some(function(a,i){return t.some(function(b,j){return i<j&&a[0]<b[1]&&b[0]<a[1]})})}
+function span(){var a=[],s=q("vd").value,n=+q("len").value;if(s)for(var i=0;i<n;i++)a.push(add(s,i));return a}
+function hrs(k){var z=slot(k),m=function(v){return +v.slice(0,2)+v.slice(3)/60},h=m(z.b)-m(z.a);return h<=0?h+24:h}
+function cal(){var days=span(),g=q("cal"),bad=0;g.innerHTML="";if(!days.length)return;var cols="150px repeat("+days.length+",minmax(92px,1fr)) 60px",w=(210+days.length*92)+"px";
+ function row(c){var r=el("div",c);r.style.gridTemplateColumns=cols;r.style.minWidth=w;g.appendChild(r);return r}
+ var h=row("cr h");h.appendChild(el("b",null,"Person"));days.forEach(function(d){h.appendChild(el("b",null,WD[new Date(d+"T12:00").getDay()]+" "+d.slice(5)))});h.appendChild(el("b",null,"Hours"));
+ shown().slice(0,100).forEach(function(x){var r=row("cr"),t=0;r.appendChild(el("span",null,x.name));days.forEach(function(d){var l=resolve(x.user_id,d),c=el("button",clash(l)?"bad":"");c.type="button";c.title=x.name+" "+d;if(clash(l))bad++;l.forEach(function(k){t+=hrs(k);c.appendChild(el("em",k.indexOf("g:")?"def":null,slot(k).a+"\u2013"+slot(k).b))});
+  c.onclick=function(){pick(x,d,l)};r.appendChild(c)});r.appendChild(el("span",null,Math.round(t*10)/10))});
+ q("cf").textContent=bad?bad+" days have overlapping times (red).":""}
+var dlg=el("dialog","pk");document.body.appendChild(dlg);
+function pick(x,d,cur){var on={},wd=new Date(d+"T12:00").getDay();cur.forEach(function(k){on[k]=true});dlg.innerHTML="";
+ var head=el("div","pkh"),find=el("input"),list=el("div","pkl"),note=el("p","pkn"),foot=el("div","pkf");note.setAttribute("role","status");
+ head.appendChild(el("h3",null,x.name+" \u00b7 "+WD[wd]+" "+d));find.placeholder="Search slots, e.g. night or lab";find.setAttribute("aria-label","Search slots");head.appendChild(find);
+ var quick=el("label"),qc=el("input"),range=el("select"),all=el("input"),al=el("label");qc.type=all.type="checkbox";quick.append(qc," One tap: set and close");
+ [["day","This day only"],["week","Every "+WD[wd]+" shown"],["all","All days shown"]].forEach(function(o){range.add(new Option(o[1],o[0]))});range.setAttribute("aria-label","Apply to");
+ al.append(all," Also the "+ids().length+" selected people");al.hidden=!ids().length;
+ function chosen(){return st.slots.filter(function(z){return on[z.id]}).map(function(z){return z.id})}
+ function set(v){var days=range.value==="day"?[d]:span().filter(function(k){return range.value==="all"||new Date(k+"T12:00").getDay()===wd}),who=all.checked?uniq([x.user_id].concat(ids())):[x.user_id],m={};
+  who.forEach(function(u){m[u]={};days.forEach(function(k){m[u][k]=v.slice()})});put(m,v.length?"Day changed":"Day off");save();dlg.close();draw();toast("Saved: "+who.length+" people, "+days.length+" day(s)","ok")}
+ function show(){list.innerHTML="";var f=find.value.toLowerCase();uniq(st.slots.map(function(z){return z.set})).forEach(function(g){var m=st.slots.filter(function(z){return z.set===g&&(z.n+" "+g+" "+z.a).toLowerCase().indexOf(f)>=0});if(!m.length)return;list.appendChild(el("h4",null,g));var bx=el("div","pkg");
+   m.forEach(function(z){var b=el("button",on[z.id]?"on":"");b.type="button";b.setAttribute("aria-pressed",!!on[z.id]);b.append(el("b",null,z.n),el("span",null,z.a+"\u2013"+z.b));b.onclick=function(){if(qc.checked)return set([z.id]);on[z.id]=!on[z.id];show()};bx.appendChild(b)});list.appendChild(bx)});
+  var c=chosen(),bad=clash(c);note.textContent=bad?"Selected times overlap. Remove one to save.":c.length+" slot(s) selected";note.className="pkn"+(bad?" bad":"");ok.disabled=bad||!c.length}
+ function btn(t,c,fn){var b=el("button",c,t);b.type="button";b.onclick=fn;foot.appendChild(b);return b}
+ var ok=btn("Save","btn blue",function(){set(chosen())});btn("Day off","btn",function(){set([])});btn("Clear","btn",function(){on={};show()});btn("Cancel","btn",function(){dlg.close()});
+ var opt=el("div","pko");opt.append(range,al,quick);dlg.append(head,list,note,opt,foot);find.oninput=show;show();dlg.showModal()}
+function rules(){var box=q("rl");box.innerHTML="";if(!st.rules.length)box.appendChild(el("p","hint","Nothing saved yet."));st.rules.slice().reverse().forEach(function(r){var d=el("div","rule"),names=r.ids.map(function(u){return(P.find(function(x){return x.user_id===u})||{}).name}).filter(Boolean),t=r.mode==="map"?uniq([].concat.apply([],r.ids.map(function(u){return Object.keys(r.maps[u])}))).sort().filter(function(d,i,a){return!i||i===a.length-1}).join(" to "):r.mode==="dates"?r.dates.join(", "):r.fr+" to "+(r.to||"no end"),what=r.mode==="map"?r.name:r.mode==="weekly"?Object.keys(r.week).map(function(k){return WD[k]+": "+r.week[k].map(function(i){return(slot(i)||{}).n}).join(" + ")}).join("; "):r.s.map(function(i){return(slot(i)||{}).n}).join(" + ");
+ d.appendChild(el("span",null,(r.g||[]).map(function(n){return n+" group"}).concat(names.slice(0,3)).join(", ")+(names.length>3?" +"+(names.length-3):"")+" \u00b7 "+what+" \u00b7 "+t+(r.extra?" (added)":"")));var e=el("button","btn","Edit again"),x=el("button","btn danger","Remove");
+ e.onclick=function(){gsel={};(r.g||[]).forEach(function(n){gsel[n]=true});sel={};r.ids.forEach(function(u){sel[u]=true});slots={};(r.s||[]).forEach(function(k){slots[k]=true});mode=r.mode;week=Object.assign({},r.week);dates=(r.dates||[]).slice();q("fr").value=r.fr;q("to").value=r.to;q("xt").checked=r.extra;q("off").checked=r.mode!=="weekly"&&!r.s.length;q("step").value=r.step||1;draw();p.scrollIntoView()};
+ x.onclick=function(){st.rules.splice(st.rules.indexOf(r),1);save();draw()};e.hidden=r.mode==="map";d.append(e,x);box.appendChild(d)})}
+function draw(){window.planRules=st.rules;opts("fc","All groups",uniq(P.map(function(x){return x.cat_name})));opts("fd","All sub-groups",uniq(P.map(function(x){return x.department})));opts("fg","All saved lists",Object.keys(st.groups));people();slotList();when();cal();rules();manage()}
+["fc","fd","fg"].forEach(function(i){q(i).onchange=function(){people();cal()}});q("fq").oninput=function(){people();cal()};q("ft").onchange=slotList;q("vd").onchange=cal;
+q("pv").onclick=function(){q("vd").value=add(q("vd").value,-7);cal()};q("nx").onclick=function(){q("vd").value=add(q("vd").value,7);cal()};
+q("all").onclick=function(){shown().forEach(function(x){sel[x.user_id]=true});people()};q("none").onclick=function(){sel={};people()};
+q("gs").onclick=function(){var n=q("gn").value.trim();if(!n||!ids().length){q("msg").textContent="Select people and type a group name";return}st.groups[n]=ids();save();q("gn").value="";draw();q("msg").textContent="Group saved"};
+q("ns").onclick=function(){var n=q("nn").value.trim(),a=q("na").value,b=q("nb").value;if(!n||!a||!b||a===b){q("msg").textContent="Enter a name and two different times";return}var id="c"+Date.now();st.slots.push({id:id,set:"Custom",n:n,a:a,b:b});slots[id]=true;save();q("nn").value="";q("ft").value="";slotList()};
+p.querySelectorAll("#md button").forEach(function(b){b.onclick=function(){mode=b.dataset.m;when()}});
+q("addd").onclick=function(){var d=q("one").value;if(d&&dates.indexOf(d)<0){dates.push(d);dates.sort();when()}};
+q("go").onclick=function(){var r={ids:ids(),g:Object.keys(gsel).filter(function(k){return gsel[k]}),s:picked(),mode:mode,week:Object.assign({},week),dates:dates.slice(),fr:q("fr").value,to:q("to").value,extra:q("xt").checked,step:+q("step").value},m="",off=q("off").checked;if(off){r.s=[];r.extra=false}
+ if(!r.ids.length&&!r.g.length)m="Select at least one person";else if(mode!=="weekly"&&!off&&!r.s.length)m="Select at least one time slot";else if(mode==="weekly"&&!off&&!Object.keys(week).length)m="Press at least one weekday";else if(mode==="dates"&&!dates.length)m="Add at least one date";else if(mode!=="dates"&&(!r.fr||(r.to&&r.to<r.fr)))m="Check the From and Until dates";
+ if(m){q("msg").textContent=m;return}if(mode==="weekly"){r.s=[];if(off){r.mode="daily"}}st.rules.push(r);save();q("vd").value=mode==="dates"?dates[0]:r.fr;draw();q("msg").textContent="Saved for "+r.g.concat(r.ids.length?[r.ids.length+" people"]:[]).join(", ");toast("Shift assignment saved","ok")};
+function msg(t){q("msg").textContent=t;toast(t)}
+function item(box,text,acts){var d=el("div","rule");d.appendChild(el("span",null,text));acts.forEach(function(a){var b=el("button","btn"+(a[0]==="Delete"?" danger":""),a[0]);b.type="button";b.onclick=a[1];d.appendChild(b)});box.appendChild(d)}
+function sure(b,fn){return[b,function(e){var t=e.target;if(t.dataset.y){fn()}else{t.dataset.y=1;t.textContent="Confirm?"}}]}
+function inline(box,val,fn){var d=el("div","rule"),i=el("input"),b=el("button","btn blue","Save");i.value=val;b.onclick=function(){var v=i.value.trim();if(v)fn(v)};d.append(i,b);box.replaceWith(d)}
+var editing=null;
+function setPersonDept(x,v,done){api("/api/persons/save",{method:"POST",body:{id:x.id,user_id:x.user_id,name:x.name,
+  category_id:x.category_id||null,department:v,designation:x.designation||"",phone:x.phone||"",email:x.email||"",
+  card_no:x.card_no||"",pin_code:x.pin_code||"",fp_enrolled:x.fp_enrolled||0,face_enrolled:x.face_enrolled||0,
+  nickname:x.nickname||"",gender:x.gender||"",birthday:x.birthday||"",hired_date:x.hired_date||"",
+  employment_type:x.employment_type||"",address:x.address||"",active:x.active}},function(j){x.department=v;if(j.ok&&done)done()})}
+function manage(){var sm=q("sm"),gm=q("gm"),dm=q("dm");sm.innerHTML=gm.innerHTML=dm.innerHTML="";q("sts").innerHTML="";uniq(st.slots.map(function(z){return z.set})).forEach(function(v){q("sts").appendChild(new Option(v))});
+ st.slots.forEach(function(z){item(sm,z.n+" \u00b7 "+z.a+"\u2013"+z.b+" \u00b7 "+z.set,[["Edit",function(){editing=z.id;q("sn").value=z.n;q("sc").value=z.set;q("sa1").value=z.a;q("sb1").value=z.b;q("ssv").textContent="Update slot";q("sn").focus()}],["Clone",function(){st.slots.push(Object.assign({},z,{id:"c"+Date.now(),n:z.n+" copy"}));save();draw()}],sure("Delete",function(){st.slots.splice(st.slots.indexOf(z),1);save();draw()})])});
+ Object.keys(st.groups).forEach(function(g){item(gm,g+" ("+st.groups[g].length+")",[["Select",function(){sel={};st.groups[g].forEach(function(u){sel[u]=true});people()}],["Set members",function(){if(!ids().length)return msg("Select people first");st.groups[g]=ids();save();draw()}],["Rename",function(e){inline(e.target.parentNode,g,function(v){if(v!==g&&st.groups[v])return msg("That group already exists");var m=st.groups[g];delete st.groups[g];st.groups[v]=m;save();draw()})}],sure("Delete",function(){delete st.groups[g];save();draw()})])});
+ uniq(P.map(function(x){return x.department}).concat(st.depts)).sort().forEach(function(n){var mem=P.filter(function(x){return x.department===n});item(dm,n+" ("+mem.length+")",[["Select",function(){sel={};mem.forEach(function(x){sel[x.user_id]=true});people()}],["Move here",function(){if(!ids().length)return msg("Select people first");st.depts=uniq(st.depts.concat(n));P.filter(function(x){return sel[x.user_id]}).forEach(function(x){setPersonDept(x,n)});save();draw()}],["Rename",function(e){inline(e.target.parentNode,n,function(v){mem.forEach(function(x){setPersonDept(x,v)});st.depts=uniq(st.depts.filter(function(d){return d!==n}).concat(v));save();draw()})}],sure("Delete",function(){mem.forEach(function(x){setPersonDept(x,"")});st.depts=st.depts.filter(function(d){return d!==n});save();draw()})])});
+ var c=q("cp").value;q("cp").innerHTML="";P.forEach(function(x){q("cp").add(new Option(x.name,x.user_id))});if(c)q("cp").value=c}
+q("ssv").onclick=function(){var n=q("sn").value.trim(),a=q("sa1").value,b=q("sb1").value;if(!n||!a||!b||a===b)return msg("Enter a name and two different times");var z=editing&&slot(editing);if(!z){z={id:"c"+Date.now()};st.slots.push(z)}Object.assign(z,{n:n,a:a,b:b,set:q("sc").value.trim()||"Custom"});editing=null;q("sn").value="";q("ssv").textContent="Add slot";save();draw()};
+q("ag").onclick=function(){var n=q("ng").value.trim();if(!n||!ids().length)return msg("Select people and type a group name");if(st.groups[n])return msg("That group already exists");st.groups[n]=ids();q("ng").value="";save();draw()};
+q("ad").onclick=function(){var n=q("nd").value.trim();if(!n)return;st.depts=uniq(st.depts.concat(n));q("nd").value="";save();draw()};
+function put(maps,name){st.rules.push({ids:Object.keys(maps),mode:"map",maps:maps,name:name,s:[]})}
+function maps(users,fn,name){var all={};users.forEach(function(u){all[u]={};fn(u,all[u])});put(all,name);save();draw();msg(name+" done for "+users.length+" people")}
+q("cg").onclick=function(){var n=+q("cl").value,to=q("cd").value;if(!ids().length||!to)return msg("Select people and a start date");var who=ids().filter(function(u){for(var i=1;i<=n;i++)if(resolve(u,add(to,-i)).length)return true});if(!who.length)return msg("Nothing to clone in that earlier period");maps(who,function(u,m){for(var i=0;i<n;i++)m[add(to,i)]=resolve(u,add(to,i-n)).slice()},"Clone previous")};
+q("cpg").onclick=function(){var from=q("cp").value,t=ids().filter(function(u){return u!==from}),days=span();if(!t.length)return msg("Select other people first");maps(t,function(u,m){days.forEach(function(d){m[d]=resolve(from,d).slice()})},"Copied person")};
+function one(v){var m={};m[cell.u]={};m[cell.u][cell.d]=v;put(m,v.length?"Day changed":"Day off");q("ed").hidden=true;save();draw()}
+q("eds").onclick=function(){if(!picked().length)return msg("Select slots in step 2 first");one(picked())};q("edo").onclick=function(){one([])};q("edc").onclick=function(){q("ed").hidden=true};
+q("un").onclick=function(){if(!hist.length)return msg("Nothing to undo");last=hist.pop();st=JSON.parse(last);save();draw();toast("Undone","ok")};
+q("ex").onclick=function(){var rows=[["user_id","name","date","slots","times"]];shown().forEach(function(x){span().forEach(function(d){var l=resolve(x.user_id,d).map(slot);rows.push([x.user_id,x.name,d,l.map(function(z){return z.n}).join("|"),l.map(function(z){return z.a+"-"+z.b}).join("|")])})});var a=el("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(function(r){return r.map(function(v){v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(",")}).join("\r\n")],{type:"text/csv"}));a.download="shifts.csv";a.click()};
+q("im").onchange=function(){var f=this.files[0];this.value="";if(f)f.text().then(function(t){var by={},bad=[];t.replace(/^\ufeff/,"").split(/\r?\n/).slice(1).forEach(function(line,i){if(!line.trim())return;var c=line.split(",").map(function(v){return v.replace(/^"|"$/g,"").trim()}),v=(c[3]||"").split("|").filter(Boolean).map(function(n){return(st.slots.find(function(z){return z.n===n})||{}).id});if(!P.some(function(x){return x.user_id===c[0]})||!/^\d{4}-\d\d-\d\d$/.test(c[2])||v.indexOf(undefined)>=0)bad.push(i+2);else(by[c[0]]=by[c[0]]||{})[c[2]]=v});if(bad.length)return msg("Nothing imported. Check lines "+bad.slice(0,8).join(", "));maps(Object.keys(by),function(u,m){Object.assign(m,by[u])},"CSV import")})};
+q("len").onchange=cal;
+function save(){hist.push(last||JSON.stringify({slots:st.slots,groups:st.groups,rules:st.rules,depts:st.depts}));if(hist.length>20)hist.shift();last=JSON.stringify({slots:st.slots,groups:st.groups,rules:st.rules,depts:st.depts});
+ api("/api/planner/save",{method:"POST",body:{state:{slots:st.slots,groups:st.groups,rules:st.rules,ex:{},depts:st.depts}}},function(j){if(!j.ok)toast(j.error||"not saved to the server","err")})}
+window.planInit=function(){
+ api("/api/persons?limit=2000",function(j){P=j.persons||[];
+  api("/api/planner",function(k){var s=k.state||{};
+   st={slots:s.slots||[],groups:s.groups||{},rules:s.rules||[],depts:s.depts||[]};
+   q("fr").value=q("vd").value=q("cd").value=iso(new Date());
+   if(window.grpFetch){grpFetch(function(){draw()})}else{draw()}
+  });
+ });
+};
+window.planAddDept=function(n){st.depts=uniq(st.depts.concat(n));save();draw()};
+})();
+</script>
+<script>
+/* ===== v2.3.0 Schedules & shifts tabs (Group defaults / Assign & override) ===== */
+(function(){var n=document.querySelector('.sb-item[data-tab="planner"]');if(!n)return;
+var g=document.querySelector('.sb-item[data-tab="groups"]');
+if(!g){g=document.createElement("div");g.className="sb-item";g.dataset.tab="groups";g.style.display="none";n.parentNode.appendChild(g);}
+window.openSched=function(i){window.planInit&&planInit();if(!i&&window.grpInit)grpInit();
+ document.querySelectorAll(".sb-item").forEach(function(x){x.classList.toggle("active",x===n)});
+ $$(".panel").forEach(function(x){x.classList.remove("active")});
+ document.getElementById(i?"panel-planner":"panel-groups").classList.add("active")};
+["panel-groups","panel-planner"].forEach(function(id,k){var pp=document.getElementById(id),b=document.createElement("div");b.className="sched-tabs";["Group defaults","Assign & override"].forEach(function(t,i){var x=document.createElement("button");x.type="button";x.textContent=t;x.className=i===k?"on":"";x.onclick=function(){openSched(i)};b.appendChild(x)});pp.prepend(b);var h=pp.querySelector("h2");if(h)h.textContent="Schedules & shifts"});
+[].forEach.call(n.querySelectorAll("span"),function(x){if(x.textContent.trim()==="Schedules & shifts")x.textContent="Schedules & shifts"});
+g.style.display="none";n.onclick=function(){if(document.body.classList.contains("nav-open"))closeNav();openSched(0)}})();
+</script>
+<script id="pro-att-js">
+/* ===== v2.3.0 pro attendance: shift quick edit + log summary + status filter ===== */
+(function(){
+var $1=function(s){return document.querySelector(s)};
+function make(tag,cls,html){var e=document.createElement(tag);e.className=cls||"";e.innerHTML=html||"";return e}
+/* shift quick edit (real API) */
+var panel=$1("#panel-shifts"),head=panel.querySelector(".p-head"),stats=make("div","pa-stats"),quick=make("div","pa-q");
+head.after(stats,quick);
+function mins(t){var a=t.split(":");return +a[0]*60+ +a[1]}
+function len(a,b){return(mins(b)-mins(a)+1440)%1440}
+function bar(box,a,b,c){box.innerHTML="";var s=mins(a),n=len(a,b);[[s,Math.min(n,1440-s)],[0,s+n-1440]].forEach(function(x){if(x[1]>0){var i=make("i");i.style.cssText="left:"+x[0]/14.4+"%;width:"+x[1]/14.4+"%;background:"+c;box.appendChild(i)}})}
+function save(body,msg){api("/api/shifts/save",{method:"POST",body:body},function(j){if(j.ok){toast(msg,"ok");loadShifts()}else toast(j.error||"Shift not saved","err")})}
+function render(){api("/api/shifts",function(j){api("/api/holidays",function(h){
+ var now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),next=(h.holidays||[]).map(function(x){var d=new Date(x.day+"T00:00");if(x.recurring){d.setFullYear(now.getFullYear());if(d<today)d.setFullYear(now.getFullYear()+1)}return{d:d,n:x.name}}).filter(function(x){return x.d>=today}).sort(function(a,b){return a.d-b.d})[0];
+ stats.innerHTML="<div>Shifts<b>"+j.shifts.length+"</b></div><div>Night shifts<b>"+j.shifts.filter(function(s){return s.cross_midnight}).length+"</b></div><div>Holidays<b>"+(h.holidays||[]).length+"</b></div><div>Next holiday<b>"+(next?next.d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"None")+"</b>"+(next?esc(next.n):"")+"</div>";
+ quick.innerHTML="<h3>Quick edit</h3><p>Change times or grace minutes, then save. The bar shows a 24-hour day from midnight.</p>";
+ j.shifts.forEach(function(s){var r=make("div","pa-r",'<b></b><div class="pa-bar"></div><input class="inp" type="time" aria-label="Start"><input class="inp" type="time" aria-label="End"><input class="inp" type="number" min="0" aria-label="Grace minutes" title="Grace minutes"><span><button class="btn blue">Save</button><button class="btn">Duplicate</button></span>'),f=r.querySelectorAll("input"),btn=r.querySelectorAll("button"),name=r.querySelector("b"),box=r.querySelector(".pa-bar");
+  name.textContent=s.name;var hrs=make("small");name.appendChild(hrs);f[0].value=s.start;f[1].value=s.end;f[2].value=s.grace_min;
+  function draw(){if(!f[0].value||!f[1].value)return;var n=len(f[0].value,f[1].value);hrs.textContent=Math.floor(n/60)+"h "+n%60+"m";bar(box,f[0].value,f[1].value,s.color)}
+  f[0].oninput=f[1].oninput=draw;draw();
+  function data(){return Object.assign({},s,{start:f[0].value,end:f[1].value,grace_min:+f[2].value,cross_midnight:mins(f[1].value)<mins(f[0].value)?1:0})}
+  function valid(){var ok=f[0].value&&f[1].value&&f[0].value!==f[1].value;if(!ok)toast("Enter two different times","err");return ok}
+  btn[0].onclick=function(){if(valid())save(data(),"Shift saved")};
+  btn[1].onclick=function(){if(valid())save(Object.assign(data(),{id:null,name:s.name+" copy"}),"Shift duplicated")};
+  if(window.ROLE&&ROLE!=="admin")btn.forEach(function(x){x.hidden=true});
+  quick.appendChild(r)})})})}
+new MutationObserver(render).observe($1("#shiftRows"),{childList:true});
+["sfStart","sfEnd"].forEach(function(i){var e=$1("#"+i);if(e)e.type="time"});var sc=$1("#sfColor");if(sc)sc.type="color";
+/* attendance log: summary, search, date presets */
+var log=$1("#panel-attendance"),ls=make("div","pa-stats"),tools=make("div","pa-tools"),find=make("input","inp");
+find.placeholder="Search name, ID, device";find.setAttribute("aria-label","Search punches");
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+[["Today",0],["Last 7 days",6],["Last 30 days",29]].forEach(function(o){var b=make("button","btn",o[0]);b.onclick=function(){var d=new Date();$1("#logTo").value=iso(d);d.setDate(d.getDate()-o[1]);$1("#logFrom").value=iso(d);$1("#logApply").click()};tools.appendChild(b)});
+tools.appendChild(find);log.querySelector(".p-head").after(ls,tools);
+function sum(){var f=find.value.toLowerCase(),n=0,i=0,o=0,who={};$1("#logRows").querySelectorAll("tr").forEach(function(r){var c=r.cells;r.hidden=r.textContent.toLowerCase().indexOf(f)<0;if(r.hidden||c.length<7)return;n++;who[c[1].textContent]=1;if(c[4].textContent.trim()==="IN")i++;else o++});
+ ls.innerHTML="<div>Punches<b>"+n+"</b></div><div>People<b>"+Object.keys(who).length+"</b></div><div>Check-ins<b>"+i+"</b></div><div>Check-outs<b>"+o+"</b></div>"}
+find.oninput=sum;new MutationObserver(sum).observe($1("#logRows"),{childList:true});sum();
+/* daily summary: status filter */
+var rows=$1("#repDailyRows");if(rows){var sel=make("select","inp");sel.setAttribute("aria-label","Filter by status");
+["All statuses","present","late","half-day","absent","holiday","weekend"].forEach(function(s,i){sel.add(new Option(s,i?s:""))});
+function filt(){rows.querySelectorAll("tr").forEach(function(r){r.hidden=!!sel.value&&r.cells[r.cells.length-1].textContent.trim()!==sel.value})}
+sel.onchange=filt;$1("#repDayGo").before(sel);new MutationObserver(filt).observe(rows,{childList:true})}
+})();
+</script>
+<script>
+/* ===== v2.3.0 pro tables: pagination, row select, column view, sort ===== */
+(function(){var c=document.querySelector(".content"),S=[10,25,50,100,250],live=[];
+function text(e,v){if(e.textContent!==v)e.textContent=v}
+function mk(tag,cls,t){var e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;return e}
+function box(label){var i=mk("input","rs");i.type="checkbox";i.setAttribute("aria-label",label);return i}
+function data(t){return Array.prototype.filter.call(t.rows,function(r){return !r.querySelector("th")})}
+function host(t){return t.closest(".tblwrap")||t}
+function setup(t){var st={page:0,size:S[1],q:"",hide:{},count:-1},head=t.rows[0],panel=t.closest(".panel");
+ var bar=st.bar=mk("div","pg");st.sel=mk("span");var size=mk("select");size.setAttribute("aria-label","Rows per page");S.forEach(function(n){size.add(new Option(n,n))});st.info=mk("span");
+ st.nav=["\u00ab","\u2039","\u203a","\u00bb"].map(function(s,i){var b=mk("button","btn",s);b.setAttribute("aria-label",["First page","Previous page","Next page","Last page"][i]);b.onclick=function(){st.page=[0,st.page-1,st.page+1,1e9][i];run()};return b});
+ bar.append(st.sel,mk("span","","Rows per page"),size,st.info);st.nav.forEach(function(b){bar.appendChild(b)});size.value=st.size;size.onchange=function(){st.size=+size.value;st.page=0;run()};host(t).after(bar);
+ var tb=st.tb=mk("div","tb");
+ if(!panel||!panel.querySelector('input[placeholder^="Search"]')){var f=mk("input");f.placeholder="Filter rows...";f.setAttribute("aria-label","Filter rows");f.oninput=function(){st.q=f.value.toLowerCase();st.page=0;run()};tb.appendChild(f)}
+ st.exp=mk("button","btn","Export selected");st.exp.onclick=function(){var rows=[head].concat(data(t).filter(function(r){return r.classList.contains("sel")}));
+  var csv=rows.map(function(r){return Array.prototype.filter.call(r.cells,function(x){return !x.querySelector(".btn")}).map(function(x){var v=x.textContent.trim();if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(",")}).join("\r\n");
+  var a=mk("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="selected.csv";a.click()};tb.appendChild(st.exp);
+ var d=mk("details"),menu=mk("div","menu");d.appendChild(mk("summary","btn","View columns"));d.appendChild(menu);tb.appendChild(d);
+ Array.prototype.forEach.call(head.cells,function(h,i){var n=h.textContent.trim();if(!i||!n||n==="Action")return;var l=mk("label"),x=box(n);x.checked=true;x.onchange=function(){st.hide[i]=!x.checked;run()};l.append(x,n);menu.appendChild(l)});host(t).before(tb);
+ t._pg=st;live.push(t);return st}
+function run(){live=live.filter(function(t){if(t.isConnected)return true;if(t._pg.bar.isConnected)t._pg.bar.remove();if(t._pg.tb&&t._pg.tb.isConnected)t._pg.tb.remove();return false});
+ c.querySelectorAll(".content table, .content .tblwrap table").forEach(function(t){var rows=data(t);if(!t.rows[0]||!t.rows[0].querySelector("th"))return;
+  var st=t._pg||setup(t);if(st.count!==rows.length){st.count=rows.length;st.page=0}
+  var h=t.rows[0].cells[0];if(h&&!h.querySelector(".rs")){var all=box("Select all rows on this page");all.onchange=function(){data(t).forEach(function(r){if(!r.classList.contains("pg-hide"))pick(r,all.checked)});run()};h.prepend(all)}
+   rows.forEach(function(r){var f=r.cells[0];if(f&&f.colSpan===1&&!f.querySelector(".rs")){var x=box("Select row");x.checked=r.classList.contains("sel");x.onchange=function(){pick(r,x.checked);run()};f.prepend(x)}});
+   Array.prototype.forEach.call(t.rows,function(r){Array.prototype.forEach.call(r.cells,function(x,i){x.classList.toggle("col-hide",!!st.hide[i])})});
+  var match=rows.filter(function(r){return r.textContent.toLowerCase().indexOf(st.q)>=0}),pages=Math.max(1,Math.ceil(match.length/st.size));st.page=Math.min(Math.max(st.page,0),pages-1);var a=st.page*st.size,show=match.slice(a,a+st.size);
+  rows.forEach(function(r){r.classList.toggle("pg-hide",show.indexOf(r)<0)});var n=rows.filter(function(r){return r.classList.contains("sel")}).length;
+  text(st.sel,n?n+" of "+match.length+" selected":match.length?"Showing "+(a+1)+"\u2013"+(a+show.length)+" of "+match.length:"No rows");st.info.hidden=pages<2;st.nav.forEach(function(x){x.hidden=pages<2});text(st.info,"Page "+(st.page+1)+" of "+pages);
+  st.nav.forEach(function(b,i){b.disabled=i<2?st.page===0:st.page===pages-1});if(st.exp&&st.exp.hidden!==!n)st.exp.hidden=!n})}
+function pick(r,on){r.classList.toggle("sel",on);var x=r.querySelector(".rs");if(x)x.checked=on}
+new MutationObserver(run).observe(c,{childList:true,subtree:true});run();})();
+</script>
+<script>
+/* ===== v2.3.0 Organization: groups & sub-groups card (server-backed) ===== */
+(function(){
+var pn=document.getElementById("panel-org"),nav=document.querySelector('.sb-item[data-tab="org"]');if(!pn||!window.GS)return;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function btn(box,t,fn){var b=el("button","btn",t);b.type="button";b.onclick=fn;box.appendChild(b)}
+var card=el("div","card");card.id="grpCard";pn.querySelector(".p-head").after(card);
+function draw(){card.innerHTML="";var P=window._orgPersons||[],C=window._orgCats||[];
+ card.appendChild(el("div","ch","Groups and sub-groups"));
+ var f=el("div","row"),gn=el("input","inp"),sel=el("select"),sn=el("input","inp");gn.placeholder="New group";sn.placeholder="New sub-group";sel.setAttribute("aria-label","Parent group");C.forEach(function(c){sel.add(new Option(c.name,c.name))});
+ function bad(n,list){if(n&&n.indexOf("/")<0&&list.indexOf(n.toLowerCase())<0)return false;toast("Enter a new name without /","err");return true}
+ f.appendChild(gn);btn(f,"Add group",function(){var n=gn.value.trim();if(bad(n,C.map(function(c){return c.name.toLowerCase()})))return;
+  api("/api/categories/save",{method:"POST",body:{name:n,color:"#1d4ed8"}},function(j){if(j.ok){GS.add(n);toast("group added","ok")}else toast(j.error||"failed","err");grpInit();draw()})});
+ f.append(sel,sn);btn(f,"Add sub-group",function(){var n=sn.value.trim(),k=sel.value+" / "+n;if(bad(n,[]))return;if(window.planAddDept)planAddDept(n);else return;toast("sub-group added","ok")});
+ btn(f,"Edit names & colours",function(){api("/api/categories",function(k){renderCats(k.categories);$("#ovCats").classList.add("show")})});card.appendChild(f);
+ var t=el("table"),h=t.insertRow();["Group","People","Hours",""].forEach(function(x){h.appendChild(el("th",null,x))});
+ function row(key,label,n,parent){var r=t.insertRow();if(parent)r.className="sub";var c=r.insertCell();c.appendChild(el(parent?"span":"b",null,label));r.insertCell().textContent=n;r.insertCell().textContent=GS.has(key)?"Own hours":"Same as "+parent;var a=r.insertCell();
+ btn(a,"Hours",function(){GS.show(key)});btn(a,"Assign",function(){assignGroup(key)});
+ if(!n)btn(a,"Delete",function(){GS.drop(key);grpInit();draw()})}
+ C.forEach(function(c){var mine=P.filter(function(x){return x.cat_name===c.name}),subs=[];mine.forEach(function(x){if(x.department&&subs.indexOf(x.department)<0)subs.push(x.department)});
+ row(c.name,c.name,mine.length);subs.sort().forEach(function(d){row(c.name+" / "+d,d,mine.filter(function(x){return x.department===d}).length,c.name)})});card.appendChild(t)}
+function load(){api("/api/persons?limit=2000",function(j){window._orgPersons=j.persons||[];
+ api("/api/categories",function(k){window._orgCats=k.categories||[];draw()})})}
+window.orgGroupsLoad=load;
+nav.addEventListener("click",load);load();
+/* the Categories button on the users panel now opens Groups (org) */
+var ucb=document.getElementById("userCats");if(ucb)ucb.onclick=function(){setTab("org")};
+})();
+</script>
+<script id="aa2-js">
+/* ===== v2.3.1 select2-style searchable combos =====
+   Converts data-heavy selects (50+ people / devices / groups) into a
+   searchable dropdown so the console stays fast and usable. The native
+   select stays in the DOM (hidden) - .value reads and change events
+   keep working exactly as before. Only the first 60 matches render;
+   typing narrows the list. Auto-applies to any select that grows past
+   15 options; person selects (leaves, planner copy) always convert. */
+(function(){
+var RENDER_MAX = 60, MIN_OPTS = 15;
+var ALWAYS = {leavesPerson: 1, cp: 1};
+
+function esc2(s){
+  var d = document.createElement("div");
+  d.textContent = s == null ? "" : String(s);
+  return d.innerHTML;
+}
+
+function comboify(sel){
+  if (sel._aa2 || sel.closest(".aa2w")) return;
+  var w = document.createElement("div");
+  w.className = "aa2w";
+  if (sel.style.width) w.style.width = sel.style.width;
+  else if (sel.closest("label.f")) w.style.width = "100%";
+  else w.style.width = "200px";
+  sel.parentNode.insertBefore(w, sel);
+  sel.classList.add("aa2src");
+  w.appendChild(sel);
+  sel._aa2 = true;
+
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "aa2btn";
+  btn.setAttribute("aria-haspopup", "listbox");
+  btn.setAttribute("aria-expanded", "false");
+  btn.innerHTML = '<span class="aa2val"></span><span class="aa2car">\u25be</span>';
+  var menu = document.createElement("div");
+  menu.className = "aa2menu";
+  menu.hidden = true;
+  menu.innerHTML = '<input class="aa2q" type="text" placeholder="Type to search..." aria-label="Search options">' +
+    '<div class="aa2list" role="listbox"></div><div class="aa2note" hidden></div>';
+  w.appendChild(btn);
+  w.appendChild(menu);
+  var val = btn.querySelector(".aa2val");
+  var q = menu.querySelector(".aa2q");
+  var list = menu.querySelector(".aa2list");
+  var note = menu.querySelector(".aa2note");
+  var act = -1;
+
+  function label(){
+    var o = sel.options[sel.selectedIndex];
+    if (!o) return "";
+    return (o.textContent || o.value || "").trim();
+  }
+  function setVal(){
+    val.textContent = label() || "Select...";
+    btn.title = val.textContent;
+  }
+  function close(){
+    if (menu.hidden) return;
+    menu.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+  }
+  function open(){
+    menu.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    q.value = "";
+    render("");
+    q.focus();
+  }
+  btn.onclick = function(){ menu.hidden ? open() : close(); };
+
+  function render(query){
+    var t = (query || "").toLowerCase();
+    var items = [];
+    for (var i = 0; i < sel.options.length; i++){
+      var o = sel.options[i];
+      var txt = (o.textContent || o.value || "").trim();
+      if (!t || (txt + " " + o.value).toLowerCase().indexOf(t) >= 0)
+        items.push(o);
+    }
+    var shown = items.slice(0, RENDER_MAX);
+    act = -1;
+    list.innerHTML = shown.map(function(o){
+      var txt = (o.textContent || o.value || "").trim();
+      var cur = sel.value === o.value ? " cur" : "";
+      var sub = (o.value && txt && txt.indexOf(o.value) < 0)
+        ? '<span class="sub">' + esc2(o.value) + "</span>" : "";
+      return '<button type="button" class="aa2row' + cur + '" data-v="' +
+             esc2(o.value) + '" role="option" aria-selected="' +
+             (cur ? "true" : "false") + '">' + (esc2(txt) || "&nbsp;") +
+             sub + "</button>";
+    }).join("");
+    if (items.length > shown.length){
+      note.hidden = false;
+      note.textContent = "Showing " + shown.length + " of " + items.length +
+        " - keep typing to narrow down";
+    } else {
+      note.hidden = true;
+    }
+    var curEl = list.querySelector(".aa2row.cur");
+    if (curEl) curEl.scrollIntoView({block: "nearest"});
+  }
+
+  function choose(v){
+    sel.value = v;
+    setVal();
+    close();
+    sel.dispatchEvent(new Event("change", {bubbles: true}));
+  }
+  list.addEventListener("click", function(e){
+    var b = e.target.closest(".aa2row");
+    if (b) choose(b.getAttribute("data-v"));
+  });
+  q.addEventListener("input", function(){ render(q.value); });
+  q.addEventListener("keydown", function(e){
+    var rows = list.querySelectorAll(".aa2row");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp"){
+      e.preventDefault();
+      if (!rows.length) return;
+      act = e.key === "ArrowDown"
+        ? Math.min(act + 1, rows.length - 1)
+        : Math.max(act - 1, 0);
+      for (var i = 0; i < rows.length; i++)
+        rows[i].classList.toggle("act", i === act);
+      rows[act].scrollIntoView({block: "nearest"});
+    } else if (e.key === "Enter"){
+      e.preventDefault();
+      var r = list.querySelector(".aa2row.act") ||
+            rows[0] || list.querySelector(".aa2row.cur");
+      if (r) choose(r.getAttribute("data-v"));
+    } else if (e.key === "Escape"){
+      e.preventDefault();
+      close();
+    }
+  });
+  /* keep the label ("Employee") clickable -> opens the combo */
+  var lab = sel.closest("label");
+  if (lab && !lab._aa2lab){
+    lab._aa2lab = true;
+    lab.addEventListener("click", function(e){
+      if (!menu.hidden) return;
+      if (e.target.closest(".aa2w")) return;
+      setTimeout(open, 0);
+    });
+  }
+  setVal();
+}
+
+/* close all combos on outside click */
+document.addEventListener("click", function(e){
+  document.querySelectorAll(".aa2w").forEach(function(w){
+    if (!w.contains(e.target)){
+      var m = w.querySelector(".aa2menu");
+      if (m && !m.hidden){
+        m.hidden = true;
+        w.querySelector(".aa2btn").setAttribute("aria-expanded", "false");
+      }
+    }
+  });
+});
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape")
+    document.querySelectorAll(".aa2menu:not([hidden])").forEach(function(m){
+      m.hidden = true;
+      var b = m.parentNode.querySelector(".aa2btn");
+      if (b) b.setAttribute("aria-expanded", "false");
+    });
+});
+
+/* auto-attach: any select that grows past MIN_OPTS options, plus the
+   person selects (always). Debounced - the console re-renders lists
+   constantly, one scan per quiet 400 ms is enough. */
+function scan(){
+  document.querySelectorAll("select").forEach(function(s){
+    if (s._aa2 || s.closest(".aa2w")) return;
+    var n = s.options.length;
+    if (n >= MIN_OPTS || (ALWAYS[s.id] && n >= 1)) comboify(s);
+  });
+}
+var pend = null;
+new MutationObserver(function(){
+  if (pend) return;
+  pend = setTimeout(function(){ pend = null; scan(); }, 400);
+}).observe(document.body, {childList: true, subtree: true});
+scan();
+})();
 </script>
 </body>
 </html>

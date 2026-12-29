@@ -1,0 +1,191 @@
+# AdvAttend + Advanced School - full step-by-step guide
+
+**Students AND staff (teachers, other users) attendance at the same
+time** - one AdvAttend hub, the same devices, routed per group to your
+Advanced School Management software (and anything else).
+
+```
+   gate / classroom devices (any ZKTeco)
+                 |
+            AdvAttend hub            one hub, one database
+        groups: Student / Teacher / Staff ...
+                 |
+     +-----------+---------------------------+
+     |                                       |
+  STUDENT punches                         STAFF punches
+  day-wise first punch                   every punch (IN + OUT)
+  admission numbers                      employee numbers
+     |                                       |
+  Advanced School                        Advanced School (staff
+  (student attendance)                    module) / HR / payroll
+```
+
+Every step below names the exact console screen. Total time: about
+30 minutes for a small school.
+
+---
+
+## Step 0 - Run AdvAttend
+
+- **Windows:** double-click `AdvAttend-Setup-2.3.4.exe` (or `run_hub.bat`
+  for portable). The console opens at `http://127.0.0.1:9236/ui`.
+- **Linux / macOS:** `sh install/install-unix.sh`.
+- First login: **admin / admin123** (change it in Settings right away).
+
+The hub is your middleware: devices talk to it, it stores every punch
+in SQLite and relays to your software - offline-safe with retry.
+
+## Step 1 - Create your groups (Student, Teacher, Staff)
+
+Console → **Personnel → Organization** (Groups &amp; organization).
+
+- The default groups **Student, Teacher, Staff, Visitor** are already
+  there - rename or add your own (e.g. "Class 6", "Support Staff").
+- Every person belongs to exactly one group. This one field is what
+  the whole student/staff split keys off: reports, relay routing and
+  exports all read it.
+
+## Step 2 - Add your people (students + staff together)
+
+Console → **Personnel → Employee / Users**.
+
+1. **One by one:** Add user → fill User ID (device PIN), Full name,
+   Group (Student / Teacher / Staff), Sub-group (e.g. class or dept).
+2. **In bulk:** Users → Import CSV (columns `user_id,name,category,
+   department` - the group name goes in `category`).
+3. The **device User ID can be ANY number** - you do NOT need it to
+   equal the admission number. That link is made in Step 4.
+
+Enroll the same User ID on each device (fingerprint / card / face),
+or use Device Control → Sync users to push the hub's list to the
+devices.
+
+## Step 3 - Add your devices
+
+Console → **Device → Device Control** → Add device.
+
+- **Pull mode (recommended in-school):** AdvAttend reads punches from
+  the device every few seconds. Set IP + port 4370.
+- **Push mode (ADMS):** on the device, set the server address shown in
+  Connect → Connection details; the device sends punches itself.
+- **Mixed:** any device can have both modes at once.
+- Simulator devices (demo) can stay enabled or off - they only add
+  demo punches.
+
+## Step 4 - Map IDs (admission no for students, employee no for staff)
+
+Console → **Connect → ID mapping**.
+
+- **Kind** is a free label - use `admission` for students and
+  `employee` for staff (or whatever Advanced School calls them).
+- Add one mapping: pick the person, kind `admission`, paste the
+  admission number. Repeat - or use **Bulk import CSV**
+  (`user_id,kind,ext_id`, e.g. `1001,admission,ADM-2026-0417`).
+- Export CSV → edit in Excel → import back is the fast path for
+  hundreds of students.
+- Conflicts are impossible: one code can never belong to two people;
+  unmapped people simply send their device PIN (nothing is lost).
+
+## Step 5 - Connect Advanced School (student attendance)
+
+Console → **Connect → Software connectors → Advanced School → Use
+preset**, then in **Settings → Website relay** (or do it as a relay
+target below):
+
+| Setting | Value |
+|---|---|
+| Website punch receiver URL | your Advanced School attendance endpoint (the URL their old tool called `SiteURL`) |
+| Payload format | **Advanced School** (`{uid, user_id, t, ip, serial_number}`) |
+| Send which punches | **First punch per person per day** (day-wise) |
+| Person ID to send | `Mapped code: admission` |
+| Only send these groups | **Student** |
+| Enable relay | on → Save → **Test now** |
+
+On the Advanced School side (same settings their old tool needed):
+
+1. Advanced School **v5.2.0+** on your server.
+2. *System Settings → General Setting*:
+   - Attendance Type: **Day Wise**
+   - **Biometric Enable**: checked
+   - **Device Serial Numbers**: your devices' serials, comma-separated.
+3. Students appear with their admission numbers (that's what Step 4
+   sends as `user_id`).
+
+## Step 6 - Staff attendance at the SAME time
+
+Teachers and other staff keep full IN/OUT history for payroll. Console
+→ **Connect → Software connectors → Add / edit a destination**:
+
+| Setting | Value |
+|---|---|
+| Name | `Staff attendance` |
+| Punch receiver URL | your staff endpoint (Advanced School staff module, HR, payroll...) |
+| Payload format | **Custom template** |
+| Custom template | `{"employee_id":"{user_id}","name":"{name}","timestamp":"{ts}","direction":"{punch}","device":"{device}"}` |
+| Send which punches | **Every punch** |
+| Person ID to send | `Mapped code: employee` |
+| Only send these groups | **Teacher + Staff** (check both) |
+| Enabled | on → Save destination → Test |
+
+Now the SAME gate device serves both flows: a student's punch goes
+to the student endpoint (day-wise, admission no) and a teacher's punch
+goes to the staff endpoint (every punch, employee no) - at the same
+time, automatically, because routing is by group.
+
+**Need the old tool's exact format for staff too?** Just make a
+second destination with Payload format = Advanced School and
+groups = Teacher + Staff.
+
+## Step 7 - Reports for both worlds
+
+Everything works per group, for every person:
+
+- **Students:** Report → Summary Reports / month calendar matrix
+  (present / late / absent / holiday per day, Excel export); Absent
+  list for guardian SMS.
+- **Staff:** Late-in / Early-out, Overtime, daily summary for payroll;
+  Attendance Log with filters (group, device, date).
+- The Transaction Report and every CSV export carry the group column,
+  so school-side and payroll-side views stay separate.
+
+## Step 8 - Daily operation &amp; maintenance
+
+- **Outbox (Settings tab):** punches wait here if your server is down
+  and retry automatically (30s → 1h backoff). Buttons: Flush now /
+  Retry failed.
+- **Connect → Sync log:** every in/out transfer with status codes -
+  the first place to look if Advanced School missed a punch.
+- **Settings → Data &amp; backup:** Download backup (CSV set) - do it
+  weekly.
+- **About → Run doctor:** self-check of data folder, database,
+  console, port and devices.
+- **Audit log:** who changed what (mappings, relay config, manual
+  punches) - useful for disputes.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Advanced School shows nothing | Connect → Sync log: red rows? Check URL/token; Test now; check device serials in Advanced School settings |
+| Wrong code sent | Connect → ID mapping: check the person's kind + the destination's Person ID |
+| Students arriving on the staff endpoint | Destination's group checkboxes - uncheck what shouldn't be there |
+| Punch lost while site down | Nothing to do - the Outbox delivers it when the site returns (see Settings → Outbox) |
+| Two people ended up with same code | Impossible by design - the console rejects it with a 409 conflict message |
+
+## Cheat sheet - what lives where
+
+| Thing | Console place |
+|---|---|
+| Groups (Student / Teacher / Staff) | Personnel → Organization |
+| People (students + staff) | Personnel → Employee / Users |
+| ID mapping (admission / employee no) | Connect → ID mapping |
+| Advanced School connection | Settings → Website relay or Connect → Software connectors |
+| Student vs staff routing | group checkboxes on each destination |
+| Offline queue | Settings → Outbox |
+| Transfer history | Connect → Sync log |
+| REST API for your own software | Connect → Ready-made templates (API keys) |
+
+---
+
+*AdvAttend v2.3.4 - MIT licensed, Bit Dream IT. Payload reference:
+`docs/CONNECT-SOFTWARE.md`, API reference: `docs/API.md`.*

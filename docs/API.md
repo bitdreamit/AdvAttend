@@ -94,6 +94,79 @@ enabled webhooks).
 
 ---
 
+## Website relay - outbound formats + destinations (v2.3.2)
+
+The relay pushes every punch to your software. Configure it in Console >
+Settings > Website relay (primary) and Console > Connect Any Software >
+Software connectors (extra destinations). Payload formats:
+
+- `advattend` - batch envelope, one POST per flush:
+  ```json
+  {"app": "AdvAttend", "at": "2026-01-15 08:32:01",
+   "records": [{"user_id": "1001", "ts": "2026-01-15 08:32:00",
+                "punch": 0, "device": "Main Gate IN", "device_ip": "192.168.1.201",
+                "device_sn": "CJ7X204860001", "source": "device"}]}
+  ```
+- `advanced-school` - one POST **per punch**, exactly what the
+  Advanced School tool sends (label shown as "Advanced School"):
+  ```json
+  {"uid": "1001", "user_id": "1001", "t": "2026-01-15 08:32:00",
+   "ip": "192.168.1.201", "serial_number": "CJ7X204860001"}
+  ```
+- `custom` - one POST per punch built from a JSON template you write;
+  placeholders: `{user_id} {name} {ts} {date} {time} {punch} {status}
+  {device} {device_ip} {device_sn} {source} {pin}`.
+
+Dedup mode per destination: `all` (every punch) or `first-daily`
+(first punch per person per day - Advanced School day-wise
+attendance).
+
+Groups per destination (`groups`): JSON array of group ids - only
+people in those groups are sent (empty = everyone - students and
+staff together). Students -> one endpoint, teachers + staff -> another,
+from the same devices.
+
+Person ID per destination (`id_source`): `pin` (device User ID as
+enrolled - default) or `link:<kind>` (the person's mapped external
+code of that kind, e.g. `link:admission`). Unmapped people fall back
+to their PIN; the original PIN is always available as `{pin}`.
+
+Headers sent: `Content-Type: application/json` plus your token in both
+`X-AdvAttend-Token` and `Authorization: Bearer`, plus any extra headers
+you configure. Non-2xx or timeout re-queues the punch with backoff
+(30s, 1m, 2m ... 1h cap, 10 tries).
+
+### Relay config endpoints (session auth, ADMIN)
+- `POST /api/website/save` - keys `website_enabled, website_url,
+  website_token, website_headers, website_users_url,
+  website_new_user_url, website_interval, website_batch,
+  website_format (advattend|advanced-school|custom),
+  website_custom_fields, website_dedup (all|first-daily),
+  website_id_source (pin|link:<kind>)`
+- `POST /api/website/test` - sends a test payload **in the configured
+  format**
+- `POST /api/relays/save` - create/update an extra destination
+  (`name, url, token, headers, format, custom_fields, dedup, enabled,
+  id_source, groups, id` for update)
+- `POST /api/relays/delete` - `{"id": N}` (also drops its pending rows)
+- `POST /api/relays/test` - `{"id": N}` test ping in the target's format
+- `POST /api/outbox/flush` - flush the primary relay AND all targets
+- `GET /api/outbox?n=50` - queue rows with a `dest` label per destination
+
+### ID mapping endpoints (device user <-> your software's code)
+- `GET /api/links?kind=` - list mappings
+  `{"links":[{id, person_row, user_id, name, kind, ext_id, updated}],
+    "kinds":["admission", ...]}` (operator+)
+- `POST /api/links/save` - `{"user_id", "kind", "ext_id", "id"?}` upsert;
+  409 + a clear message when the code is already mapped to another
+  person (admin)
+- `POST /api/links/delete` - `{"id": N}` (admin)
+- `POST /api/links/import` - `{"csv": "user_id,kind,ext_id\n..."}` bulk
+  upsert, conflicts skipped and counted (admin)
+- `GET /api/links/export?kind=` - CSV download (operator+)
+
+---
+
 ## Console-only endpoints (session auth, for the built-in UI)
 
 `/api/login`, `/api/logout`, `/api/whoami`, `/api/bootstrap`,

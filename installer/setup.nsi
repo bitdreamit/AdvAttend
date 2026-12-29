@@ -1,5 +1,5 @@
 ; ============================================================
-;  AdvAttend v2.2.5 - Setup EXE  (NSIS - the AdvPrint pattern)
+;  AdvAttend v2.3.1 - Setup EXE  (NSIS - the AdvPrint pattern)
 ;  Build on Windows:  makensis installer\setup.nsi
 ;  (or just: python scripts\build-all.py  - it runs this step)
 ;
@@ -35,7 +35,7 @@
 ;       Python) exists - no more silent Exec failure.
 ;  ============================================================
 !define APP "AdvAttend"
-!define VER "2.2.5"
+!define VER "2.3.4"
 !define PUBLISHER "Bit Dream IT"
 
 Name "${APP} v${VER}"

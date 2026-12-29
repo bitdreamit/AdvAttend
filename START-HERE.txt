@@ -1,9 +1,9 @@
-AdvAttend v2.2.5 - START HERE
+AdvAttend v2.3.4 - START HERE
 =================================
 
 WINDOWS - THE EASY WAY
 ----------------------
-   AdvAttend-Setup-v2.2.5.exe
+   AdvAttend-Setup-v2.3.4.exe
 Double-click it. One file does everything: installs to
 %LocalAppData%\Programs\AdvAttend, registers Start-at-logon,
 starts the hub and opens the console. No Python needed, no admin
@@ -22,8 +22,8 @@ LINUX / macOS - THE EASY WAY
 (finds python3, registers auto-start at login, starts the hub,
  health-checks it, prints the console URL; undo:
  sh install/install-unix.sh --uninstall)
-On Debian/Ubuntu you can also install AdvAttend-v2.0.2.deb:
-   sudo dpkg -i AdvAttend-v2.2.5.deb   then:  advattend setup
+On Debian/Ubuntu you can also install AdvAttend-v2.3.4.deb:
+   sudo dpkg -i AdvAttend-v2.3.4.deb   then:  advattend setup
 
 WHAT YOU GET
 ------------
@@ -34,6 +34,11 @@ WHAT YOU GET
    - starts again automatically at every logon
    - data in %LocalAppData%\.advattend (Windows) or
      ~/.advattend (Unix); API keys + doctor in the console
+   - universal software connector: relay punches to Advanced School,
+     HR / hospital / any ERP (payload presets + custom templates,
+     multiple destinations, per-group routing for students + staff)
+     - see docs\CONNECT-SOFTWARE.md and the step-by-step
+     docs\ADVANCED-SCHOOL-GUIDE.md
 
 BUILD IT YOURSELF (ONE COMMAND)
 -------------------------------

@@ -1,5 +1,268 @@
 # AdvAttend - changelog
 
+## v2.3.4 - 2026-12-30 (STUDENTS + STAFF TOGETHER, ADVANCED SCHOOL REBRAND)
+
+AdvAttend now runs **student and staff (teacher / other user)
+attendance at the same time** - one hub, the same devices, routed per
+group - and the school preset is renamed **Advanced School**.
+
+- **Per-group relay routing:** every relay destination (and the primary
+  relay) gets an "Only send these groups" filter (checkboxes in the
+  console):
+  - students -> one endpoint, day-wise first punch, admission-number
+    mapping;
+  - teachers + staff -> another endpoint (or the same one), every punch,
+    employee-number mapping - simultaneously, from the same devices.
+  - Leave all unchecked = every person (previous behavior, no change
+    for existing setups; `groups` column added to `relay_targets`,
+    `website_groups` config for the primary relay).
+- **Rebrand: Advanced School -> Advanced School** everywhere (preset name,
+  format label, docs, guides). The payload format id stays
+  `advanced-school` so existing configs keep working unchanged.
+- **Step-by-step guide:** new `docs/ADVANCED-SCHOOL-GUIDE.md` - the full
+  setup from zero to live student + staff attendance: install, groups,
+  people import, devices, ID mapping, relay routing, reports,
+  maintenance - every step with the exact console screens.
+- Reports already cover everyone per group: daily report, month
+  matrix, late-in / early-out, absent and overtime work for students
+  and staff alike (each person is in a group; each report shows it).
+- **API:** `groups` (JSON array of group ids) on `/api/relays/save`;
+  `website_groups` on `/api/website/save`; `GET /api/website` and
+  `/api/website` targets carry `groups`.
+- Smoke test: **246 checks** (+17: groups stored, student delivered /
+  teacher filtered, groups cleared -> everyone, cleanup).
+
+## v2.3.3 - 2026-12-30 (ID MAPPING + ANY-BRAND CONNECTORS)
+
+- **ID mapping - device user &#8596; your software's code:** the old
+  Advanced School tool forced device User ID = Admission Number (re-enroll
+  everyone). AdvAttend now keeps **any** PIN on the devices and maps
+  each person to the code the target software expects:
+  - New `person_links` table (person, kind, ext_id) with
+    `UNIQUE(person_row, kind)` + `UNIQUE(kind, ext_id)` - a code can
+    never belong to two people, so no conflicts are possible.
+  - **Kind** is a free label you choose: admission, student, employee,
+    staff, or anything your software calls it.
+  - **Per-destination "Person ID to send"** (`id_source`): `pin`
+    (device User ID as enrolled - default, zero-change) or
+    `link:<kind>` (send that person's mapped code). The primary relay
+    and every relay target each choose their own, so one punch can
+    carry the admission number to the school app and the employee
+    number to payroll at the same time.
+  - Unmapped people fall back to their PIN (a punch is never lost),
+    and the original PIN always rides along as `{pin}` (new template
+    placeholder) plus the `pin` field in the batch envelope.
+- **Connect tab → ID mapping card:** add / edit / delete mappings,
+  filter by kind, free-text search, CSV **bulk import**
+  (`user_id,kind,ext_id`) and CSV **export** - schools with hundreds of
+  students map in one paste. Kinds are suggested in a datalist and
+  offered as "Person ID" options everywhere.
+- **Brand-neutral connectors:** the connectors UI no longer leans
+  school-only - Advanced School or **any other** school management brand,
+  HR & payroll, hospital / clinic, ERP. New "School ERP (any other
+  brand)" preset alongside Advanced School / HR / hospital.
+- **API:** `GET /api/links` (+kinds), `POST /api/links/save|delete|
+  import`, `GET /api/links/export?kind=`, `id_source` on
+  `/api/relays/save` and `/api/website/save` (documented in
+  docs/API.md; mapping walk-through in docs/CONNECT-SOFTWARE.md).
+- Smoke test: **212 checks** (+7: mapping CRUD, conflict rejection,
+  relay sends the mapped code, `{pin}` preserved, CSV import).
+
+## v2.3.2 - 2026-12-30 (UNIVERSAL SOFTWARE CONNECTOR - replace any tool)
+
+The connector update: AdvAttend can now replace the *Advanced School
+Biometric Attendance App* and feed **any** software - school, HR,
+hospital, ERP - at the same time.
+
+- **Payload formats on the website relay:**
+  - `AdvAttend standard` - the batch envelope `{"app","at","records"}`
+    (unchanged default; existing setups keep working).
+  - `Advanced School` - exactly what the Advanced School tool posts:
+    `{"uid","user_id","t","ip","serial_number"}`, **one POST per
+    punch**, with the device IP + serial filled from the device table.
+  - `Custom template` - your own JSON shape, placeholders
+    `{user_id} {name} {ts} {date} {time} {punch} {status} {device}
+    {device_ip} {device_sn} {source}`; invalid JSON is rejected at save.
+- **Day-wise dedup mode:** "first punch per person per day" - later
+  punches are not even queued for that destination (matches Advanced
+  School's day-wise attendance). Per-destination.
+- **Multiple relay destinations:** new `relay_targets` table + Connect
+  tab → *Software connectors* card - add any number of extra targets,
+  each with its own URL, token, extra headers, format and dedup. Every
+  punch is delivered to ALL of them; each has an independent retry
+  queue (the Outbox now shows a **To** column). Targets get
+  create / edit / delete / test endpoints
+  (`/api/relays/save|delete|test`).
+- **Connector presets** in the Connect tab (Advanced School / HR /
+  hospital) fill the relay form in one click; `/api/website/test` now
+  sends the payload in the *configured* format, so Test now really
+  tests what the receiver will get.
+- **Outbox upgrade:** `uid` + `day` columns (backfilled for existing
+  rows) with an index, so day-wise dedup stays fast on big queues.
+- **Docs:** new `docs/CONNECT-SOFTWARE.md` - the Advanced School
+  replacement walk-through, custom template placeholder table,
+  multi-destination guide and the REST / webhook / API-key options.
+- **Fixed:** the relay + outbox cards on the **Settings** tab now
+  always load fresh values (they were only refreshed from the Connect
+  tab before).
+- Device logic (pull / push / simulator, mixed modes): **unchanged**.
+- Smoke test: **205 checks** (was 185) - new Advanced School payload
+  shape, day-wise dedup (same day skipped / next day queued), relay
+  target CRUD + custom format delivery + test ping.
+
+## v2.3.1 - 2026-12-30 (MONTH MATRIX v2 + SEARCHABLE SELECTS - theme-demo v3.7)
+
+- **Month calendar matrix, rebuilt (theme-demo v3.7):**
+  - Month picker OR custom **From / To range** (any span up to one year,
+    multi-month headers show day/month).
+  - Day headers carry weekday initials; weekend hiding via one checkbox.
+  - **Sticky totals per person** - P / L / H / A / V / W counts plus
+    "Att." (attended days) in colored, frozen columns; a "Hide totals"
+    toggle (also unfreezes screen space).
+  - **"All users" footer row** with per-code totals across everyone and
+    per-day attendance counts.
+  - Sticky name column + sticky header while scrolling, 70-76vh frame.
+  - **Excel (.xlsx) export** of the exact matrix - generated entirely
+    offline (a pure-stdlib ZIP writer with CRC-32 + frozen panes in
+    the sheet) - no library, no CDN.
+- **select2-style searchable selects (performance, 50+ options):**
+  - Data-heavy selects (Employee leaves, planner copy-person, device
+    lists, group filters...) become a **searchable combo** - type to
+    filter, arrow keys + Enter, Esc closes.
+  - **Lazy rendering:** only the first 60 matches render with a
+    "Showing 60 of N - keep typing to narrow down" note, so lists with
+    hundreds of rows never slow the console down.
+  - Auto-applies to any select that grows past 15 options; person
+    selects always use it. The native select stays in the DOM (hidden),
+    so .value reads and change events keep working everywhere.
+  - Touch-sized rows on phones; the field label still opens the combo.
+- Device logic, planner, group schedules, deletes, indexes: unchanged
+  from v2.3.0.
+
+## v2.3.0 - 2026-12-30 (THEME-DEMO v3.4: GROUP SCHEDULES + ALL-NEW SCHEDULES & SHIFTS + PRO TABLES)
+
+**A huge theme + feature update - the console now implements the v3.4
+design 100%, with everything SERVER-saved (no more browser-only state):**
+
+- **Group schedules (new panel):** a weekly timetable for each group
+  (group or group / sub-group). Day on/off, multiple time slots per day
+  with clash checking, "Copy to working days", add group, CSV export.
+  Stored in a new group_schedules table - every admin sees the same.
+- **All-new "Schedules & shifts"** (replaces the old Shift planner):
+  - Two tabs: "Group defaults" (group schedules) and
+    "Assign & override" (the planner).
+  - 3-step assignment: 1. People (filter by group / sub-group / saved
+    list, search, select) -> 2. Time slots (library with types, create
+    your own) -> 3. When (Every day / Weekly day grid / Pick dates /
+    Rotate daily or weekly), "Keep existing and add", "Mark as day off".
+  - Calendar with hour totals per person, clash detection (red cells),
+    prev/next week, week / 2 weeks / 31 days.
+  - Click any day -> the PICKER DIALOG: search slots, one-tap set and
+    close, apply to this day / every such weekday / all days shown,
+    also apply to the selected people, Day off / Clear / Cancel.
+  - Saved assignments list with "Edit again" (loads the rule back into
+    the form) and Remove.
+  - Clone the previous week / 4 weeks; copy one person's schedule to
+    others; per-department "Move here"; manage slots / groups /
+    sub-groups (rename, clone, delete); CSV export / import; Undo (20).
+- **Engine wiring:** group hours are the DEFAULT for everyone in the
+  group; saved assignments and per-day overrides BEAT them; the planner
+  now also takes precedence over the assigned shift (which stays the
+  fallback). Late / absent / half-day follow the effective windows.
+- **Groups & sub-groups everywhere:** categories are Groups, departments
+  are Sub-groups. The Organization panel gains a Groups & sub-groups
+  card (add group, add sub-group, per-row Hours and Assign shortcuts,
+  delete empty groups/sub-groups).
+- **Pro tables (every list):** pagination (10-250 rows per page),
+  row selection with "Export selected" CSV, a text filter and a
+  column show/hide menu; click a header to sort. Users list now loads
+  everyone at once (its old pager was removed).
+- **Shift & Holiday pro view:** stats row (shifts / night shifts /
+  holidays / next holiday) + quick edit rows with 24-hour bars, save
+  and duplicate. Attendance Log: live summary cards (punches / people /
+  check-ins / check-outs), search and Today / 7 days / 30 days presets.
+  Daily summary gains a status filter.
+- **New sidebar & branding** (theme-demo menu): Overview / People /
+  Devices / Attendance / Reports / System; "Schedules & shifts" one
+  entry; header shows "Bit Dream IT - Innovative IT Solution".
+- **APIs:** GET/POST /api/group-schedules (+save/delete),
+  GET/POST /api/shift-assign (now validated + audited),
+  /api/planner/save accepts the v2.3.0 model with full validation;
+  old v2.2.x planner state auto-migrates on load.
+- **Fixed along the way:** the console's Shift override select and
+  roster now really save (the /api/shift-assign endpoint the UI always
+  called now validates, 404s on bad ids and audits), the missing
+  sidebar </div> that broke the content layout, the group-schedule
+  name/n field mapping, drawer/FAB spacing on phones.
+- Device logic (pull / push / simulator, any mix), deletes, DB indexes
+  and every v2.2.6 fix are unchanged and still included.
+
+**Build-fix (same day - "build failed at 5/8 staging on my Windows PC"):**
+
+- **Root cause:** Windows antivirus (Defender) briefly LOCKS freshly
+  extracted .bat / .ps1 files while scanning them (an open editor does
+  the same). The staging step's plain copytree then died with
+  "[Errno 13] Permission denied" on exactly those script files -
+  hub-stop.ps1, install-windows.bat, setup-run.bat,
+  UNINSTALL-WINDOWS.bat - and killed the whole build at step 5/8.
+- **Every file copy in build-all.py now RETRIES** (~11 s of patience,
+  growing waits, names the file it waits for) and only fails with a
+  clear message after all retries: close the editor / add the project
+  folder to the antivirus exclusion list / re-run.
+- **Pre-flight lock check at build start:** warns which files are locked
+  BEFORE minutes of work are spent (copies still retry, this is
+  information not a blocker).
+- setup.nsi version sync also retries (a held-open installer script
+  could fail the same way).
+
+## v2.2.6 - 2026-12-29 (TRUE MOBILE UI + FULL DELETE OPTIONS + MULTI-MODE DEVICES + DB INDEXES)
+
+**New in v2.2.6 - the console finally works like an app on phones and
+tablets, every list can delete, and one device may run pull AND push at
+the same time:**
+
+- **Mobile navigation (fixed):** v2.2.5 styled a menu button but never
+  shipped the element - on a phone the sidebar was hidden and could NOT
+  be opened. v2.2.6 ships the button (fixed, thumb-reachable, bottom-left)
+  plus a proper drawer: dark backdrop, tap-outside / ESC / pick-a-tab
+  closes it, resizing to desktop resets it. Every panel is reachable on a
+  phone again.
+- **Mobile tables with labels:** rows now carry their column names - the
+  auto-stamper learns them from each table's header (including rows that
+  arrive later), so the phone card layout reads "Name: Karim Hossain"
+  instead of a bare pile of values. All inputs/selects/textareas render
+  at 16px (no iOS focus-zoom), buttons and rows get finger-friendly
+  heights, dialogs turn into bottom sheets that scroll, and the shift
+  planner grid compacts so a week fits the screen.
+- **Delete options that were missing (v2.2.5 complaint) - now complete:**
+  - **Attendance Log:** delete a single wrong punch (row Del) or the whole
+    filtered range (Delete filtered - dates + user + device). Admin only,
+    full audit entry per delete, reports recalculate immediately.
+  - **Categories:** Del button + safe guards (default category and
+    categories in use are refused with a clear message).
+  - **Console accounts:** Del button (last admin and your own login are
+    refused, sessions revoked with the account).
+  - Person delete is now thorough: also removes planner schedules, leaves
+    and pending corrections of that person (no orphan rows).
+- **One device, MANY modes (v2.2.5 request "same device same time pull
+  push"):** the Mode field becomes tick-boxes - pull, push, simulator in
+  ANY combination on the SAME device at the SAME time. The poller polls it
+  (pull) while it also accepts its pushes (/iclock) - punches dedupe
+  automatically. A device configured pull-only that starts pushing gets
+  "push" added to its modes automatically and visibly. The Test button now
+  reports every active mode.
+- **DB indexes - faster loads:** 15 indexes (attendance ts / user+ts /
+  person / device, persons name / category / department, audit, outbox,
+  sessions, corrections, leaves, device_log, sync_log, device_cmds).
+  Dashboard "punches today", devices "logs today", day computation and
+  log queries switched from full scans (and `LIKE` on ts) to indexed
+  range scans. busy_timeout added for concurrent poller + relay + API.
+- **UI bug fixes:** the giant script-structure bug (setTab's closing
+  brace was missing - half the console JS was accidentally nested inside
+  it; now restored and re-validated), duplicate "Visitor passes" sidebar
+  entry removed, device cards show one tag per active mode, v2.2.6
+  release-notes card in About.
+
 ## v2.2.5 - 2026-12-29 (MOBILE QR + TOKEN PASS + MOBILE-FRIENDLY UI + upgrade field-fix)
 
 **New in v2.2.5 - connect & manage from any phone or PC on the network:**

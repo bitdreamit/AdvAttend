@@ -1,4 +1,4 @@
-# Building AdvAttend v2.2.0 on Windows
+# Building AdvAttend v2.2.2 on Windows
 
 One command:
 
@@ -38,7 +38,7 @@ pure Python there - no dpkg-deb needed).
    9236 is taken (a live hub), the step warns and continues.
 5. **stage** - the payload file set (Setup EXE payload = .deb payload,
    identical sets; includes tool/devicesync.py + docs/user-guide.html).
-6. **Setup EXE** - `dist\AdvAttend-Setup-v2.2.0.exe`:
+6. **Setup EXE** - `dist\AdvAttend-Setup-v2.2.2.exe`:
    - **NSIS first (the AdvPrint pattern):** if `makensis` is found
      (PATH or `C:\Program Files (x86)\NSIS\`), `installer\setup.nsi`
      produces the installer: installs to
@@ -50,11 +50,11 @@ pure Python there - no dpkg-deb needed).
      module, shipped in `installer\sfx\`).
 7. **.deb** - pure-Python ar + tar.gz build (works on Windows,
    macOS, Linux - no dpkg-deb needed). Install with
-   `sudo dpkg -i AdvAttend-v2.2.0.deb`, then `advattend setup`.
+   `sudo dpkg -i AdvAttend-v2.2.2.deb`, then `advattend setup`.
    dist/ ends up with EXACTLY the two installers + SHA256SUMS - no
-   zips (v2.2.0).
+   zips (v2.2.2).
 
-## Fixed in v2.2.0 (why the last EXE failed on your PC)
+## Fixed in v2.2.2 (why the last EXE failed on your PC)
 
 The bundled runtime was still named `AdvAttendance.exe` and the
 hidden launchers (`START-*.vbs`) still pointed at `advattendance.py`
@@ -65,7 +65,7 @@ names: `AdvAttend.exe` (runtime), `advattend.py` (hub),
 `advattend.ico` (icon), `~\.advattend` (data dir, old dir is
 migrated on first run), `installer\setup.nsi` (NSIS, version
 auto-synced from VERSION.txt at build time).
-8. **SHA256SUMS-2.2.0.txt**.
+8. **SHA256SUMS-2.2.2.txt**.
 
 ## Why v2.0.1's Setup EXE failed - and the fix
 
@@ -99,7 +99,7 @@ with `%~dp0` and hands over to `install\install-windows.bat setup`.
 ## Verify the EXE payload
 
 ```text
-"C:\Program Files\7-Zip\7z.exe" l dist\AdvAttend-Setup-v2.2.0.exe
+"C:\Program Files\7-Zip\7z.exe" l dist\AdvAttend-Setup-v2.2.2.exe
 ```
 lists the 60+ payload files (tool, install, installer/runtime, docs ... and
 `setup-run.bat` at the root - the file the SFX launches).

@@ -1,5 +1,5 @@
-AdvAttend build started Mon 12/28/2026 14:30:11.71 
-AdvAttend v2.2.0 - build-all (AdvPrint pattern)
+AdvAttend build started Tue 12/29/2026 12:18:50.59 
+AdvAttend v2.2.2 - build-all (AdvPrint pattern)
   root: D:\Software\Python\AdvAttendance
 
 ------------------------------------------------------------
@@ -10,8 +10,8 @@ AdvAttend v2.2.0 - build-all (AdvPrint pattern)
 ------------------------------------------------------------
   2/8  embed the console (AdvPrint mega-string)
 ------------------------------------------------------------
-[OK] embedded 1235 KB of console into tool\windows\hub\advattend.py
-[OK] embedded 1235 KB of console into tool\unix\hub\advattend.py
+[OK] embedded 1272 KB of console into tool\windows\hub\advattend.py
+[OK] embedded 1272 KB of console into tool\unix\hub\advattend.py
 [OK] unix hub copy synced byte-identical to windows hub
 
 ------------------------------------------------------------
@@ -22,38 +22,8 @@ AdvAttend v2.2.0 - build-all (AdvPrint pattern)
 ------------------------------------------------------------
   4/8  live smoke test
 ------------------------------------------------------------
-le/save
-[OK] GET /api/schedule?pid=13
-[OK] schedule save/get roundtrip (weekly + overrides)
-[OK] GET /api/report/daily?day=2026-12-28
-[OK] overridden OFF day -> off in daily report
-[OK] POST /api/schedule/save
-[OK] POST /api/persons/delete
-[OK] POST /api/website/save
-[OK] POST /api/website/save (relay enabled)
-[OK] POST /api/website/test
-[OK] POST /api/website/test -> mock HTTP 200
-[OK] POST /api/punch
-[OK] POST /api/punch (queued for website relay)
-[OK] POST /api/outbox/flush
-[OK] outbox flushed -> mock website got 2 batch(es)
-[OK] POST /api/website/users-pull
-[OK] POST /api/website/users-pull (website -> hub users)
-[OK] GET /api/outbox?n=20
-[OK] GET /api/outbox (counts: pending 0 / failed 0 / sent 1)
-[OK] GET /api/website
-[OK] GET /api/website (relay status)
-[OK] POST /api/website/save
-[OK] POST /api/org/save
-[OK] GET /api/org
-[OK] POST/GET /api/org (department CRUD)
-[OK] POST /api/corrections/save
-[OK] GET /api/corrections?state=pending
-[OK] POST /api/corrections/decide
-[OK] corrections propose -> approve -> punch lands
-[OK] GET /api/report/late?day=2026-12-28
-[OK] GET /api/report/absent?day=2026-12-28
-[OK] GET /api/report/overtime?day=2026-12-28
+t/absent?day=2026-12-29
+[OK] GET /api/report/overtime?day=2026-12-29
 [OK] /api/report/late + absent + overtime
 [OK] GET /api/devices
 [OK] POST /api/devicecmds/save
@@ -61,10 +31,38 @@ le/save
 [OK] /api/devicecmds (command queued)
 [OK] GET /api/devicelog?n=50
 [OK] GET /api/devicelog
+[OK] POST /api/persons/save
+[OK] fresh test person created (id=18)
+[OK] POST /api/persons/save
+[OK] GET /api/persons?q=9003
+[OK] person extended fields (nickname/gender/birthday/hired/type/address) roundtrip
+[OK] GET /api/planner
+[OK] GET /api/planner (library seeded: 2 shifts)
+[OK] POST /api/planner/save
+[OK] GET /api/planner
+[OK] planner save -> reload roundtrip (shift + rule kept)
+[OK] POST /api/planner/save
+[OK] POST /api/planner/save
+[OK] planner/save rejects invalid state (400)
+[OK] POST /api/planner/save
+[OK] planner state restored to clean seed
+[OK] GET /api/logs?from=2026-12-29&to=2026-12-29&user_id=9003&limit=10
+[OK] ADMS push stores VerifyType=4 (Card) + WorkCode=9
+[OK] GET /api/shifts
+[OK] POST /api/settings/save
+[OK] GET /api/report/daily?day=2026-12-29
+[OK] POST /api/settings/save
+[OK] GET /api/report/daily?day=2026-12-29
+[OK] rule_late_absent_min converts late to absent and back (0=off)
+[OK] GET /api/dashboard
+[OK] /api/dashboard carries rule-alerts payload
+[OK] /api/export/transactions CSV (verify + workcode)
+[OK] POST /api/persons/delete
+[OK] test person cleaned up
 [OK] POST /api/logout
 
 ==================================================
-SMOKE RESULT: 113 passed, 0 failed (0 retries)
+SMOKE RESULT: 141 passed, 0 failed (0 retries)
 [OK] live smoke test passed
 
 ------------------------------------------------------------
@@ -76,21 +74,21 @@ SMOKE RESULT: 113 passed, 0 failed (0 retries)
   6/8  Setup EXE (NSIS first, 7-Zip SFX fallback)
 ------------------------------------------------------------
 [..] building with NSIS (the AdvPrint way) ...
-[OK] AdvAttend-Setup-v2.2.0.exe  (11720.7 KB, NSIS)
+[OK] AdvAttend-Setup-v2.2.2.exe  (11803.9 KB, NSIS)
 
 ------------------------------------------------------------
   7/8  .deb (Linux/Unix package)
 ------------------------------------------------------------
-[OK] AdvAttend-v2.2.0.deb  (2172.5 KB) - dpkg -i, then: advattend setup  (pure-Python deb, no dpkg-deb needed)
+[OK] AdvAttend-v2.2.2.deb  (2205.6 KB) - dpkg -i, then: advattend setup  (pure-Python deb, no dpkg-deb needed)
 
 ------------------------------------------------------------
   8/8  SHA256 checksums
 ------------------------------------------------------------
-[OK] SHA256SUMS-2.2.0.txt
+[OK] SHA256SUMS-2.2.2.txt
 
 ============================================================
   BUILD OK - artifacts in dist/:
-    AdvAttend-Setup-v2.2.0.exe                      11720.7 KB
-    AdvAttend-v2.2.0.deb                             2172.5 KB
-    SHA256SUMS-2.2.0.txt                                0.2 KB
+    AdvAttend-Setup-v2.2.2.exe                      11803.9 KB
+    AdvAttend-v2.2.2.deb                             2205.6 KB
+    SHA256SUMS-2.2.2.txt                                0.2 KB
 ============================================================

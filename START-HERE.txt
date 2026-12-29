@@ -1,9 +1,9 @@
-AdvAttend v2.2.0 - START HERE
+AdvAttend v2.2.2 - START HERE
 =================================
 
 WINDOWS - THE EASY WAY
 ----------------------
-   AdvAttend-Setup-v2.2.0.exe
+   AdvAttend-Setup-v2.2.2.exe
 Double-click it. One file does everything: installs to
 %LocalAppData%\Programs\AdvAttend, registers Start-at-logon,
 starts the hub and opens the console. No Python needed, no admin
@@ -23,7 +23,7 @@ LINUX / macOS - THE EASY WAY
  health-checks it, prints the console URL; undo:
  sh install/install-unix.sh --uninstall)
 On Debian/Ubuntu you can also install AdvAttend-v2.0.2.deb:
-   sudo dpkg -i AdvAttend-v2.2.0.deb   then:  advattend setup
+   sudo dpkg -i AdvAttend-v2.2.2.deb   then:  advattend setup
 
 WHAT YOU GET
 ------------

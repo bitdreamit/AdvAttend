@@ -1,4 +1,4 @@
-# AdvAttend v2.2.0
+# AdvAttend v2.2.2
 
 World-class attendance MIDDLEWARE:
 

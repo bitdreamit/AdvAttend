@@ -1,5 +1,126 @@
 # AdvAttend - changelog
 
+## v2.2.2 - 2026-12-29 (ALL FEATURES WORKABLE - FULL VERIFICATION PASS)
+
+**Field report:** "update 2.2.2 and all workable check all feature".
+
+### Every feature verified workable (the v2.2.2 promise)
+- API: the smoke test now runs against any port (ADVATT_BASE) and any
+  data dir (ADVATT_DATA) - 141 checks, 141 passed, 0 failed on a fresh
+  install, covering every GET and POST endpoint the console uses:
+  login/roles/sessions, persons + categories, devices + commands +
+  device log, shifts, schedule, shift-assign, holidays, the whole
+  shift planner (library/groups/rules/days, validation, clashes),
+  leaves, visitors, corrections/approvals, overtime, reports
+  (daily/range/month/late/absent/OT), exports (attendance,
+  transactions, persons), CSV import, sync-log, audit, logs-hub,
+  templates, settings, autostart, service, apikeys, webhooks,
+  website relay + outbox, org tree, session-exchange, punch and
+  punch/batch (verify + workcode through the iclock push route).
+- UI: every one of the 31 sidebar tabs (including the nine workforce
+  modules f1-f9: shift roster, overtime, leave management, punch
+  correction, late/early rules, comp-off, remote check-in, visitor
+  passes, device approval - now tested with their <details> groups
+  expanded) was visited in a real browser (Playwright): every tab
+  renders its panels, has a working loader and leaves ZERO JavaScript
+  errors. Login, logout, menubar navigation and all three themes
+  (navy / emerald / midnight) re-tested green.
+
+### Fixes found by the verification pass
+- **No more 401 noise on the login screen.** The Live tab poller and
+  the boot sequence fired /api/sync-log, /api/devices, /api/outbox and
+  /api/templates before any session existed, logging four console
+  errors on every cold visit. Both now wait for a confirmed session;
+  a fresh login screen is completely clean (0 network errors,
+  0 console errors).
+- **/health now reports the port the hub really serves on.** Starting
+  with an explicit port ("serve 9400") used to keep answering with the
+  config.json port (9236) everywhere. cli_serve persists the actual
+  port via CONFIG.set, so /health, templates and the console agree.
+- **Keep-alive hardening.** The router now drains the request body for
+  ANY request that carries one (not just POST/PUT), so a pipelined or
+  body-bearing request can never leave unread bytes that the parser
+  would misread as the next request line ("Bad request syntax").
+- Version fallback in _read_version bumped to 2.2.2; all static
+  version labels in the console (window chrome, status bar, login
+  card) now say v2.2.2 before /api/bootstrap answers.
+- Smoke test reads its base URL and data dir from the environment, so
+  it can validate an installed instance on any port without touching
+  the production data folder.
+
+## v2.2.1 - 2026-12-29 (FULL v2.5 THEME + SHIFT PLANNER + ZKBITIME RULES)
+
+**Field report:** "applying full theme in advAttend and important missing
+zkBioTime also implement and complete finally AdvAttend v2.2.1".
+
+### Full v2.5 theme applied (from the uploaded theme-demo)
+- The complete theme overlay from theme-demo-v2_5 now ships in the real
+  console: the fixed label/flex polish block, the navy light-variant
+  tokens, the "ui2" pass (flat buttons, sortable-table headers, mobile
+  burger layout rules), the "premium" professional skin (white sidebar
+  with a single accent for the active page, flat #2457c5 blue, card
+  accent bars, tabular-nums tables, dark login) and the "one control
+  style everywhere" pass. Two corrupted selectors in the demo file
+  ([hidden] and select:not([multiple])) were repaired on the way in.
+- All three themes (navy / emerald / midnight) survive: the premium
+  skin re-tints per theme via --a2. Everything still works on older
+  Chrome/Edge (no :has/:is-only rules added).
+
+### Shift planner - new module (server-saved)
+- New ATTENDANCE sidebar entry "Shift planner": shift library, groups,
+  assignment rules (Everyone / Category / Department / Group / Person -
+  person wins; replace-or-add slots; rotate daily or weekly; weekday
+  ticks; date range), per-person/day click-override, copy previous
+  week / 4 weeks / arbitrary range, undo, CSV import & export, clash
+  detection (overlapping shifts turn red).
+- The demo version only lived in localStorage; v2.2.1 stores the whole
+  plan on the hub (GET /api/planner, POST /api/planner/save with full
+  validation + audit) so every admin sees the same plan. First start
+  seeds the library from the existing shifts table; "Load starter
+  shifts" adds the School / Lab / Hospital / Guard starter sets.
+- THE ENGINE USES IT: compute_day resolves planner rules per person
+  per day (override > rules > assigned shift) and feeds the slots into
+  the windows engine - multi-window days from the planner count worked
+  minutes inside windows, so lunch is never paid twice.
+
+### Global attendance rules now actually drive the engine
+ZKBioTime rules added to the "Late & early rules" panel and enforced
+by compute_day (they were saved but never read before):
+- grace / early-out / half-day globals fill in for every shift still
+  using the shipped defaults; the late flag and early flag thresholds
+  (late_min / early_min) now gate the LATE / EARLY flags.
+- NEW late -> absent: late beyond rule_late_absent_min marks the day
+  ABSENT (0 = off).
+- NEW single-punch handling rule_miss_mode: ignore / HALF DAY / ABSENT
+  for days with a check-in but no check-out (ZKBioTime miss-out rule).
+- NEW rule_max_hours: worked minutes clamp (ZKBioTime max_hrs, 0=off).
+- NEW OT multipliers ot_mult_weekday / weekend / holiday stored for
+  payroll; NEW alert_late_days / alert_absent_days drive the new
+  dashboard "Rule alerts - this month" card (top 20 over threshold).
+
+### Employee master data (ZKBioTime Personnel parity)
+- persons gained nickname, gender, birthday, hired_date,
+  employment_type (Official / Temporary / Probation / Contract) and
+  address - schema migration is automatic (ALTER TABLE, idempotent).
+- Add/Edit user form, persons CSV import and persons CSV export all
+  carry the new fields.
+
+### Transaction log verification type + work code (ADMS parity)
+- The iclock push parser now reads VerifyType and WorkCode from every
+  ATTLOG line and stores them (attendance.verify / attendance.workcode,
+  automatic column migration).
+- Verify mapping follows the ZKTeco PUSH SDK: 0=Password, 1=
+  Fingerprint, 4=Card, 15=Face, 20=Face+FP - shown as a chip in the
+  Attendance Log (new Verify + Work code columns) and in the new
+  /api/export/transactions CSV (the log's Export CSV button).
+
+### Also
+- Doctor grew two checks: shift planner state and verify/workcode
+  schema. Login screen and About show v2.2.1. VERSION.txt is the one
+  version source (hub, console, installers all read it).
+
+# AdvAttend - changelog
+
 ## v2.2.0 - 2026-12-28 (SCHEDULES + PAGINATION + RELAY GUIDE + UI POLISH)
 
 **Field report:** relay card has no usage guide; every list loads ALL rows

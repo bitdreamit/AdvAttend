@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # ============================================================
-#  AdvAttend - Control Tool  (scriptable helper, v2.0.1)
+#  AdvAttend - Control Tool  (scriptable helper, v2.2.2)
 #  by Bit Dream IT - MIT license.
 # ------------------------------------------------------------
 #  Running it WITHOUT arguments opens THE ONE UI console in the

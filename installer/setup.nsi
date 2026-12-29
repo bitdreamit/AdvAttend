@@ -1,5 +1,5 @@
 ; ============================================================
-;  AdvAttend v2.2.0 - Setup EXE  (NSIS - the AdvPrint pattern)
+;  AdvAttend v2.2.2 - Setup EXE  (NSIS - the AdvPrint pattern)
 ;  Build on Windows:  makensis installer\setup.nsi
 ;  (or just: python scripts\build-all.py  - it runs this step)
 ;
@@ -8,7 +8,7 @@
 ;  console. No admin rights. Uninstaller included.
 ; ============================================================
 !define APP "AdvAttend"
-!define VER "2.2.0"
+!define VER "2.2.2"
 !define PUBLISHER "Bit Dream IT"
 
 Name "${APP} v${VER}"

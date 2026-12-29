@@ -1,6 +1,6 @@
 @echo off
 rem ============================================================
-rem  AdvAttend v2.0.1 hub - Windows starter (the REAL engine)
+rem  AdvAttend v2.2.2 hub - Windows starter (the REAL engine)
 rem  Double-click = the hub runs in THIS window (errors stay
 rem  visible). Stop it with Ctrl+C or by closing the window.
 rem
@@ -14,8 +14,8 @@ rem  AutoRun : install\install-windows.bat registers start-at-logon
 rem  Full check: python tool\advattend.py doctor
 rem ============================================================
 cd /d "%~dp0"
-title AdvAttend hub 2.0.1
-echo  AdvAttend hub 2.0.1 - starting...
+title AdvAttend hub 2.2.2
+echo  AdvAttend hub 2.2.2 - starting...
 echo  Console : http://127.0.0.1:9236/ui
 echo  Login   : admin / admin123
 echo  Tray    : an AdvAttend icon appears near the clock

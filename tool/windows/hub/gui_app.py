@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AdvAttend v2.0.1 - PREMIUM GRAPHICAL WINDOW (gui_app v2)
+AdvAttend v2.2.2 - PREMIUM GRAPHICAL WINDOW (gui_app v2)
 by Bit Dream IT. MIT license.
 
 The native window hosts THE ONE UI: the hub serves the console at
@@ -41,7 +41,25 @@ import urllib.parse
 import urllib.request
 import webbrowser
 
-VERSION = "2.0.1"
+def _read_version():
+    """v2.2.2: ONE version source - VERSION.txt at the tree root."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for _ in range(4):
+        try:
+            v = open(os.path.join(here, "VERSION.txt"),
+                     encoding="utf-8").read().strip()
+            if v:
+                return v.split()[-1]
+        except Exception:
+            pass
+        parent = os.path.dirname(here)
+        if parent == here:
+            break
+        here = parent
+    return "2.2.2"
+
+
+VERSION = _read_version()
 PORT = 9236
 URL = "http://127.0.0.1:%d/ui" % PORT
 TITLE = "AdvAttend Console v%s - THE ONE UI" % VERSION

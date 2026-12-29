@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate docs/user-guide.html from the fresh v2.2.0 screenshots.
+"""Regenerate docs/user-guide.html from the fresh v2.2.2 screenshots.
 Responsive single-file guide (AdvAttend - Bit Dream IT)."""
 import base64
 import os
@@ -91,8 +91,8 @@ SECTIONS = [
      "The whole product builds from the source folder: run "
      "<code>build.cmd</code> on Windows (install NSIS once: "
      "<code>winget install NSIS.NSIS</code>) and you get "
-     "<code>AdvAttend-Setup-v2.2.0.exe</code>, "
-     "<code>AdvAttend-v2.2.0.deb</code> and SHA256 checksums in "
+     "<code>AdvAttend-Setup-v2.2.2.exe</code>, "
+     "<code>AdvAttend-v2.2.2.deb</code> and SHA256 checksums in "
      "<code>dist\\</code>. Linux/macOS: <code>sh build.sh</code>. See "
      "<code>docs/BUILD-WINDOWS.md</code>."),
 ]
@@ -110,7 +110,7 @@ html = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AdvAttend v2.2.0 - User Guide - Bit Dream IT</title>
+<title>AdvAttend v2.2.2 - User Guide - Bit Dream IT</title>
 <style>
 :root{--ink:#0e1729;--muted:#64748b;--blue:#1d4ed8;--line:#e2e8f0;
 --bg:#f4f6fa;--panel:#fff}
@@ -138,13 +138,13 @@ padding:20px 12px 34px}
 </head>
 <body>
 <header>
-<h1>AdvAttend v2.2.0 - User Guide</h1>
+<h1>AdvAttend v2.2.2 - User Guide</h1>
 <p>Biometric attendance hub &middot; Bit Dream IT - Innovative IT Solution</p>
 </header>
 <main>
 @@CARDS@@
 </main>
-<footer>AdvAttend v2.2.0 &middot; console: http://127.0.0.1:9236/ui &middot;
+<footer>AdvAttend v2.2.2 &middot; console: http://127.0.0.1:9236/ui &middot;
 Bit Dream IT - Innovative IT Solution</footer>
 </body>
 </html>

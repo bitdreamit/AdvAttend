@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableDelayedExpansion
-title AdvAttend v2.2.2 - build (exe + deb + SHA256)
+title AdvAttend v2.2.4 - build (exe + deb + SHA256)
 
 rem ============================================================
 rem  AdvAttend - ONE-CLICK BUILD (run on your Windows machine)
@@ -8,14 +8,14 @@ rem
 rem      build.cmd
 rem
 rem  Produces in dist\:
-rem    AdvAttend-Setup-v2.2.2.exe   (NSIS installer - the correct
+rem    AdvAttend-Setup-v2.2.4.exe   (NSIS installer - the correct
 rem                                  Windows install tool: proper
 rem                                  wizard, per-user install to
 rem                                  %LOCALAPPDATA%\Programs\AdvAttend,
 rem                                  Start Menu + Startup shortcuts,
 rem                                  uninstaller, no admin needed)
-rem    AdvAttend-v2.2.2.deb         (Linux package, pure-Python build)
-rem    SHA256SUMS-2.2.2.txt
+rem    AdvAttend-v2.2.4.deb         (Linux package, pure-Python build)
+rem    SHA256SUMS-2.2.4.txt
 rem
 rem  Requirements:
 rem    1. Python 3.9+          (python or py on PATH)
@@ -85,8 +85,8 @@ echo ============================================================
 echo   DONE - your files are in dist\ :
 for %%F in (dist\*) do echo     %%F
 echo ============================================================
-echo   Install on Windows: double-click dist\AdvAttend-Setup-v2.2.2.exe
-echo   Install on Linux:   sudo dpkg -i dist/AdvAttend-v2.2.2.deb
+echo   Install on Windows: double-click dist\AdvAttend-Setup-v2.2.4.exe
+echo   Install on Linux:   sudo dpkg -i dist/AdvAttend-v2.2.4.deb
 echo   Then: advattend setup   (console: http://127.0.0.1:9236/ui)
 echo.
 pause

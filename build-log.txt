@@ -1,5 +1,5 @@
-AdvAttend build started Tue 12/29/2026 12:18:50.59 
-AdvAttend v2.2.2 - build-all (AdvPrint pattern)
+AdvAttend build started Tue 12/29/2026 13:39:57.58 
+AdvAttend v2.2.4 - build-all (AdvPrint pattern)
   root: D:\Software\Python\AdvAttendance
 
 ------------------------------------------------------------
@@ -74,21 +74,21 @@ SMOKE RESULT: 141 passed, 0 failed (0 retries)
   6/8  Setup EXE (NSIS first, 7-Zip SFX fallback)
 ------------------------------------------------------------
 [..] building with NSIS (the AdvPrint way) ...
-[OK] AdvAttend-Setup-v2.2.2.exe  (11803.9 KB, NSIS)
+[OK] AdvAttend-Setup-v2.2.4.exe  (15934.0 KB, NSIS)
 
 ------------------------------------------------------------
   7/8  .deb (Linux/Unix package)
 ------------------------------------------------------------
-[OK] AdvAttend-v2.2.2.deb  (2205.6 KB) - dpkg -i, then: advattend setup  (pure-Python deb, no dpkg-deb needed)
+[OK] AdvAttend-v2.2.4.deb  (2408.2 KB) - dpkg -i, then: advattend setup  (pure-Python deb, no dpkg-deb needed)
 
 ------------------------------------------------------------
   8/8  SHA256 checksums
 ------------------------------------------------------------
-[OK] SHA256SUMS-2.2.2.txt
+[OK] SHA256SUMS-2.2.4.txt
 
 ============================================================
   BUILD OK - artifacts in dist/:
-    AdvAttend-Setup-v2.2.2.exe                      11803.9 KB
-    AdvAttend-v2.2.2.deb                             2205.6 KB
-    SHA256SUMS-2.2.2.txt                                0.2 KB
+    AdvAttend-Setup-v2.2.4.exe                      15934.0 KB
+    AdvAttend-v2.2.4.deb                             2408.2 KB
+    SHA256SUMS-2.2.4.txt                                0.2 KB
 ============================================================

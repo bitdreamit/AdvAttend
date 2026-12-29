@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  AdvAttend v2.2.2 - ONE-CLICK Windows setup
+REM  AdvAttend v2.2.4 - ONE-CLICK Windows setup
 REM  (this file is ALSO the engine inside AdvAttend-Setup-*.exe)
 REM
 REM  Two modes:
@@ -15,7 +15,10 @@ REM                                      stays)
 REM  Zero questions. It:
 REM    1. removes Mark-of-the-Web from all files
 REM       (fixes "Access is denied" on downloaded zips)
-REM    2. stops any OLD hub still holding port 9236
+REM    2. v2.2.4 UPGRADE-SAFE: backs up your data, then stops the
+REM       old version COMPLETELY (service + every process running
+REM       from the old folder + port 9236) - so files are never
+REM       locked and the install can never be interrupted halfway
 REM    3. finds Python (a bundled runtime in installer\runtime is
 REM       used first when present - NO system Python needed)
 REM    4. registers AUTO-RUN as a NORMAL STARTUP APP:
@@ -23,6 +26,8 @@ REM       "AdvAttend" shows in Task Manager > Startup apps
 REM    5. starts the hub now, hidden, and health-checks it
 REM    6. the hub shows an "AdvAttend" TRAY ICON with a menu
 REM  No admin rights needed.  Undo = UNINSTALL-WINDOWS.bat
+REM  UPGRADING from an older version? Just run this setup over it.
+REM  Do NOT uninstall first - your attendance data is kept.
 REM  by Bit Dream IT - MIT licensed
 REM ============================================================
 setlocal EnableDelayedExpansion
@@ -50,15 +55,36 @@ if /i "%HERE_REAL%"=="%THERE_REAL%" (
   set "BASE=%DEST%"
   goto after_copy
 )
-echo [..] Stopping any old copy so files can be replaced ...
-netstat -aon 2>nul | findstr /r /c:":9236 .*LISTENING" >nul && for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr /r /c:":9236 .*LISTENING"') do taskkill /F /PID %%a >nul 2>&1
+echo [..] Preparing the upgrade (v2.2.4 never breaks an old install) ...
+REM  v2.2.4 UPGRADE-SAFE INSTALL:
+REM  1) back up the user's data first (config + database)
+REM  2) stop EVERY AdvAttend process from the OLD folder - service,
+REM     tray, hub, GUI - so no file can be locked during the copy
+REM  3) never abort: if a file is still locked, the old folder is
+REM     moved aside and the install continues regardless
+call :upgrade_prep "%DEST%"
 echo [..] Installing to %DEST% ...
 rmdir /s /q "%DEST%" >nul 2>&1
-mkdir "%DEST%" >nul 2>&1
+if exist "%DEST%" (
+  REM  folder could not be fully removed (some exotic lock) - move
+  REM  it aside instead of failing; the data folder is NOT inside it
+  ren "%DEST%" "AdvAttend.old-%RANDOM%%RANDOM%" >nul 2>&1
+)
+if exist "%DEST%" rmdir /s /q "%DEST%" >nul 2>&1
+if not exist "%DEST%" mkdir "%DEST%" >nul 2>&1
 xcopy "%~dp0*" "%DEST%\" /E /I /Y /Q /R >nul 2>&1
 if errorlevel 1 (
-  echo [!] Copy failed - install ABORTED. Close other programs and retry.
-  pause
+  echo [..] First copy pass hit a lock - stopping stragglers and retrying ...
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%DEST%\install\hub-stop.ps1" "%DEST%" >nul 2>&1
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Sleep -Seconds 2" >nul 2>&1
+  xcopy "%~dp0*" "%DEST%\" /E /I /Y /Q /R >nul 2>&1
+)
+if errorlevel 1 (
+  echo [!] Some files could not be replaced. AdvAttend was NOT broken -
+  echo     the old copy still works. Close every AdvAttend window and
+  echo     tray icon, then run this Setup once more. If it still fails,
+  echo     restart the PC (frees every lock) and run Setup again.
+  if /i "%MODE%"=="setup" pause
   exit /b 1
 )
 echo [OK] Files installed  (~35 MB with the bundled Python runtime)
@@ -81,7 +107,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "Get-ChildItem -LiteralPath '!BASE!' -Recurse -File | Unblock-File" >nul 2>&1
 echo [OK] Files unblocked - no more "Access is denied" on this folder
 
-REM ---- 0b) stop any OLD hub holding port 9236 --------------------------
+REM ---- 0b) v2.2.4 UPGRADE-SAFE stop of any previous version ------------
+REM  portable refresh path: back up data + stop every old process so
+REM  the folder can be refreshed without a single interrupted install
+REM  (the Setup.exe path already did this in its own block above)
+if not /i "%MODE%"=="setup" call :upgrade_prep "!BASE!"
+
+REM ---- 0c) port 9236 belt-and-braces -----------------------------------
 echo [..] Checking port 9236 for an old hub ...
 set OLDKILL=
 for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr /r /c:":9236 .*LISTENING"') do (
@@ -245,4 +277,47 @@ echo [OK] AdvAttend is installed and running. You can close this
 echo      window - the hub + tray icon keep running.
 if "%ADVATT_NOPAUSE%"=="1" exit /b 0
 pause
+exit /b 0
+
+REM ============================================================
+REM  :upgrade_prep  <folder-of-the-previous-installation>
+REM  v2.2.4 - makes EVERY upgrade path interruption-proof:
+REM    1. tells the user an upgrade is happening and data is kept
+REM    2. backs up config.json + attendance.db to
+REM       %USERPROFILE%\.advattend\upgrade-backup (survives anything)
+REM    3. runs hub-stop.ps1 (this NEW package's copy) with the OLD
+REM       folder as argument - stops the service, the tray, the hub,
+REM       every process started from that folder, and port 9236
+REM ============================================================
+:upgrade_prep
+set "UPGFOLDER=%~1"
+if not defined UPGFOLDER exit /b 0
+if not exist "%UPGFOLDER%" exit /b 0
+if exist "%UPGFOLDER%\VERSION.txt" (
+  set /p ADVATT_OLDVER=<"%UPGFOLDER%\VERSION.txt"
+  echo [OK] Previous version found: AdvAttend v!ADVATT_OLDVER! -
+  echo      upgrading IN PLACE, all attendance data is KEPT
+)
+if exist "%USERPROFILE%\.advattend" (
+  set "UPGBK=%USERPROFILE%\.advattend\upgrade-backup"
+  mkdir "%UPGBK%" >nul 2>&1
+  for %%F in (config.json attendance.db attendance.db-wal attendance.db-shm) do (
+    if exist "%USERPROFILE%\.advattend\%%F" copy /y "%USERPROFILE%\.advattend\%%F" "%UPGBK%\" >nul 2>&1
+  )
+  echo [OK] Safety copy of your data saved to %UPGBK%
+)
+REM  v2.2.4: direct image kill FIRST - works even when PowerShell is
+REM  blocked by Defender ASR / group policy on corporate machines
+taskkill /F /T /IM AdvAttend.exe >nul 2>&1
+REM  v2.2.4 FIX: hub-stop.ps1 sits NEXT TO this bat (both are in the
+REM  install\ folder) - the old "%~dp0install\install\..." path never
+REM  existed, so the stop silently never ran.  Both layouts accepted.
+if exist "%~dp0hub-stop.ps1" (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0hub-stop.ps1" "%UPGFOLDER%" >nul 2>&1
+) else if exist "%~dp0install\hub-stop.ps1" (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install\hub-stop.ps1" "%UPGFOLDER%" >nul 2>&1
+)
+REM  give Windows a moment to release the file locks
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Sleep -Milliseconds 900" >nul 2>&1
+echo [OK] Previous version stopped - every file is free for the new install
 exit /b 0

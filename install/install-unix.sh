@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================
-#  AdvAttend v2.2.2 - one-click setup for Linux / macOS
+#  AdvAttend v2.2.4 - one-click setup for Linux / macOS
 #  (the Unix counterpart of install-windows.bat / the Setup.exe)
 #
 #    sh install/install-unix.sh            install + auto-run + start
@@ -36,6 +36,21 @@ echo "   AdvAttend  -  one-click setup (Unix)"
 echo "  =============================================="
 echo "[..] Stopping any old hub on port $PORT ..."
 pkill -f "advattend.py serve" 2>/dev/null; sleep 1
+
+# ---- v2.2.4 upgrade-aware: announce + safety-copy the data -----------
+# An upgrade on Unix = replace this package folder and run this
+# script again. Data lives OUTSIDE the folder (in ~/.advattend) and
+# is ALWAYS kept. The safety copy survives even a broken upgrade.
+if [ -f "$CONF/config.json" ] || [ -f "$CONF/attendance.db" ]; then
+  BK="$CONF/upgrade-backup"
+  mkdir -p "$BK"
+  for f in config.json attendance.db attendance.db-wal attendance.db-shm; do
+    [ -f "$CONF/$f" ] && cp "$CONF/$f" "$BK/" 2>/dev/null
+  done
+  echo "[OK] Existing AdvAttend data found - UPGRADING in place"
+  echo "     Employees, shifts, punches and reports are KEPT"
+  echo "     Safety copy saved to: $BK"
+fi
 
 # ---- python3 (the ONLY dependency) --------------------------------
 PY=""

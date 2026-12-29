@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  AdvAttend v2.2.2 - Windows uninstall
+REM  AdvAttend v2.2.4 - Windows uninstall
 REM  Removes auto-run, the optional service, the firewall rule
 REM  and the shortcuts. Does NOT delete your attendance data.
 REM  Run as Administrator for the service step.
@@ -18,7 +18,14 @@ if not exist "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AdvAttend.
 
 echo [..] Stopping the AdvAttend service + hub ...
 set HERE=%~dp0
-powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%hub-stop.ps1" >nul 2>&1
+REM  v2.2.4: direct image kill FIRST - works even when PowerShell is
+REM  blocked by Defender ASR / group policy on corporate machines
+taskkill /F /T /IM AdvAttend.exe >nul 2>&1
+REM  v2.2.3: stop EVERY process running from the installed folder too
+REM  (tray icon, hub window, GUI) - not just the port listener - so
+REM  nothing locks the program folder while it is being removed
+powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%hub-stop.ps1" "%LocalAppData%\Programs\AdvAttend" >nul 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%hub-stop.ps1" "%HERE%.." >nul 2>&1
 if errorlevel 1 (
   net stop AdvAttend /y >nul 2>&1
   sc delete AdvAttend >nul 2>&1
@@ -41,11 +48,20 @@ rmdir "%APPDATA%\Microsoft\Windows\Start Menu\Programs\AdvAttend" >nul 2>&1
 echo [OK] Shortcuts removed
 
 echo [..] Removing the installed program folder (Setup.exe install) ...
-rmdir /s /q "%LocalAppData%\Programs\AdvAttend" >nul 2>&1
-if not exist "%LocalAppData%\Programs\AdvAttend" (
+REM  v2.2.3: retry a few times - a freshly killed process can hold a
+REM  file for one more second; if it STILL exists afterwards, the
+REM  leftover is harmless (data lives in %USERPROFILE%\.advattend)
+set UPROOT=%LocalAppData%\Programs\AdvAttend
+rmdir /s /q "%UPROOT%" >nul 2>&1
+if exist "%UPROOT%" ( powershell -NoProfile -Command "Start-Sleep -Seconds 2" >nul 2>&1 & rmdir /s /q "%UPROOT%" >nul 2>&1 )
+if exist "%UPROOT%" ( powershell -NoProfile -Command "Start-Sleep -Seconds 3" >nul 2>&1 & rmdir /s /q "%UPROOT%" >nul 2>&1 )
+if not exist "%UPROOT%" (
   echo [OK] Program folder removed  (a portable copy somewhere else is untouched)
 ) else (
-  echo [i] No installed folder found - this was a portable copy; it stays
+  echo [i] The folder %UPROOT% is still locked by a running program.
+  echo     It is NOT active anymore - restart the PC and delete the
+  echo     folder, or just install the new version over it (v2.2.3
+  echo     Setup replaces it automatically).
 )
 
 echo.

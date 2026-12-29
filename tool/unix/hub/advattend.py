@@ -92,7 +92,7 @@ def _read_version():
         if parent == here:
             break
         here = parent
-    return "2.2.2"
+    return "2.2.4"
 
 
 VERSION = _read_version()
@@ -2254,6 +2254,35 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass  # keep the console window clean
 
+    def handle_one_request(self):
+        # v2.2.3 KEEP-ALIVE GUARANTEE: whatever happens while serving one
+        # request, the socket must never carry unread request-body bytes
+        # into the next parse (that showed up as intermittent 400 "Bad
+        # request syntax" under browser keep-alive reuse). Anything not
+        # drained by the handler is drained here; any handler exception
+        # or any read anomaly closes the connection instead of reusing it.
+        # THE ROOT FIX: _drained/_raw_body belong to ONE request - the
+        # Handler instance lives for the WHOLE connection, so without
+        # this reset the second POST on a keep-alive socket got the
+        # FIRST request's body and the real body desynced the parser.
+        self._drained = False
+        self._raw_body = b""
+        try:
+            super().handle_one_request()
+        finally:
+            if not getattr(self, "_drained", False):
+                try:
+                    self._drain()
+                except Exception:
+                    self.close_connection = True
+
+    def send_error(self, code, message=None, explain=None):
+        # v2.2.3: a 400/413 from the parser or from us means the framing
+        # may already be desynchronised - never reuse this socket.
+        if int(code) in (400, 411, 413, 414, 431, 501, 505):
+            self.close_connection = True
+        return super().send_error(code, message, explain)
+
     def _send(self, status, ctype, body, extra=None):
         try:
             self.send_response(status)
@@ -2382,7 +2411,7 @@ class Handler(BaseHTTPRequestHandler):
             qs = parse_qs(u.query)
             if path.startswith("/iclock/"):
                 return self._route_iclock(path, method, qs)
-            # v2.2.2: drain the body for ANY request that carries one
+            # v2.2.3: drain the body for ANY request that carries one
             # (not just POST/PUT) - a leftover body on a keep-alive
             # socket would be parsed as the next request line and log
             # "Bad request syntax"
@@ -2407,8 +2436,12 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
         except json.JSONDecodeError:
+            self.close_connection = True  # v2.2.3: body state unknown - do not reuse
             return self._json({"error": "bad JSON body"}, 400)
         except Exception as e:
+            # v2.2.3: on ANY handler error the request/body state is unknown
+            # - answer 500 but NEVER let this keep-alive socket be reused
+            self.close_connection = True
             log("route error: %s %s -> %r" % (method, self.path, e))
             return self._json({"error": "internal", "detail": str(e)[:200]}, 500)
 
@@ -3788,8 +3821,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, "text/plain", b"OK\n")
         if method == "POST":
             n = int(self.headers.get("Content-Length") or 0)
-            raw = self.rfile.read(min(n, 2 * 1024 * 1024)).decode(
-                "utf-8", "replace")
+            # v2.2.3: read the FULL body always - a partial read here used
+            # to leave bytes on the socket and desync the next request
+            raw_parts = []
+            left = n
+            while left > 0:
+                chunk = self.rfile.read(min(left, 1 << 20))
+                if not chunk:
+                    break
+                raw_parts.append(chunk)
+                left -= len(chunk)
+            raw = b"".join(raw_parts).decode("utf-8", "replace")
+            self._drained = True
+            self._raw_body = b"".join(raw_parts)
             recs = []
             for line in raw.splitlines():
                 fields = dict(f.split("=", 1) for f in line.split("\t")
@@ -4576,7 +4620,7 @@ CONSOLE_HTML_B64 = (  # console.html, base64 utf-8
     "YmcpO2NvbG9yOnZhcigtLWVycil9LnAye2JhY2tncm91bmQ6dmFyKC0td2Fybi1iZyk7Y29sb3I6dmFyKC0td2Fybil9Cjwvc3R5bGU+CjwvaGVhZD4KPGJv"
     "ZHk+CjxkaXYgaWQ9ImFwcCI+CiAgPCEtLSB3aW5kb3cgY2hyb21lIC0tPgogIDxkaXYgY2xhc3M9ImNocm9tZSI+CiAgICA8ZGl2IGNsYXNzPSJsb2dvIj5B"
     "PC9kaXY+CiAgICA8ZGl2PjxkaXYgY2xhc3M9InRpdGxlIj5BZHZBdHRlbmQ8L2Rpdj48ZGl2IGNsYXNzPSJzdWIiIGlkPSJjaHJvbWVWZXIiPnYyLjIuMiAt"
-    "IGJpb21ldHJpYyBhdHRlbmRhbmNlIGh1YiA8c3BhbiBjbGFzcz0iYnN0YW1wIiBpZD0iYnVpbGRTdGFtcCI+MjAyNi0xMi0yOSAxMjoxODwvc3Bhbj48L2Rp"
+    "IGJpb21ldHJpYyBhdHRlbmRhbmNlIGh1YiA8c3BhbiBjbGFzcz0iYnN0YW1wIiBpZD0iYnVpbGRTdGFtcCI+MjAyNi0xMi0yOSAxMzozOTwvc3Bhbj48L2Rp"
     "dj48L2Rpdj4KICAgIDxkaXYgY2xhc3M9InNwYWNlciI+PC9kaXY+CiAgICA8ZGl2IGNsYXNzPSJwaWxsIiBpZD0iaHViUGlsbCI+PHNwYW4gY2xhc3M9ImRv"
     "dCI+PC9zcGFuPjxzcGFuIGlkPSJodWJQaWxsVHh0Ij5odWI8L3NwYW4+PC9kaXY+CiAgICA8ZGl2IGNsYXNzPSJjbG9jayBtb25vIiBpZD0iY2xvY2siPi0t"
     "Oi0tOi0tPC9kaXY+CiAgICA8ZGl2IGNsYXNzPSJwaWxsIiBpZD0idXNlclBpbGwiPjxzcGFuIGNsYXNzPSJkb3QiPjwvc3Bhbj48c3BhbiBpZD0idXNlclBp"
@@ -5514,8 +5558,8 @@ CONSOLE_HTML_B64 = (  # console.html, base64 utf-8
     "CiAgICAgICAgPC9kaXY+CiAgICAgIDwvZGl2PgoKICAgICAgPCEtLSBBQk9VVCAtLT4KICAgICAgPGRpdiBjbGFzcz0icGFuZWwiIGlkPSJwYW5lbC1hYm91"
     "dCI+CiAgICAgICAgPGRpdiBjbGFzcz0icC1oZWFkIj4KICAgICAgICAgIDxkaXY+PGgyPkFib3V0ICZhbXA7IERpYWdub3N0aWNzPC9oMj48ZGl2IGNsYXNz"
     "PSJkZXNjIj5WZXJzaW9uLCBkb2N0b3Igc2VsZi1jaGVjayBhbmQgYXVkaXQgdHJhaWwuPHAgc3R5bGU9ImZvbnQtc2l6ZToxMXB4O2NvbG9yOnZhcigtLW11"
-    "dGVkKTt0ZXh0LWFsaWduOmNlbnRlcjttYXJnaW46OHB4IDAgMCI+Q29uc29sZSBidWlsZDogPHNwYW4gY2xhc3M9ImJzdGFtcCI+MjAyNi0xMi0yOSAxMjox"
-    "ODwvc3Bhbj48L3A+PC9kaXY+PC9kaXY+CiAgICAgICAgICA8ZGl2IGNsYXNzPSJyaWdodCI+PGJ1dHRvbiBjbGFzcz0iYnRuIGJsdWUiIGlkPSJkb2N0b3JS"
+    "dGVkKTt0ZXh0LWFsaWduOmNlbnRlcjttYXJnaW46OHB4IDAgMCI+Q29uc29sZSBidWlsZDogPHNwYW4gY2xhc3M9ImJzdGFtcCI+MjAyNi0xMi0yOSAxMzoz"
+    "OTwvc3Bhbj48L3A+PC9kaXY+PC9kaXY+CiAgICAgICAgICA8ZGl2IGNsYXNzPSJyaWdodCI+PGJ1dHRvbiBjbGFzcz0iYnRuIGJsdWUiIGlkPSJkb2N0b3JS"
     "dW4iPlJ1biBkb2N0b3I8L2J1dHRvbj48L2Rpdj4KICAgICAgICA8L2Rpdj4KICAgICAgICA8ZGl2IGNsYXNzPSJjYXJkIiBzdHlsZT0ibWFyZ2luLWJvdHRv"
     "bToxMnB4Ij4KICAgICAgICAgIDxkaXYgY2xhc3M9ImNoIj48c3Bhbj5Eb2N0b3I8L3NwYW4+PHNwYW4gY2xhc3M9ImNoaXAiIGlkPSJkb2N0b3JCYWRnZSI+"
     "bm90IHJ1bjwvc3Bhbj48L2Rpdj4KICAgICAgICAgIDxkaXYgY2xhc3M9ImNiIiBpZD0iZG9jdG9yT3V0Ij48cCBzdHlsZT0iZm9udC1zaXplOjEycHg7Y29s"
@@ -5529,7 +5573,7 @@ CONSOLE_HTML_B64 = (  # console.html, base64 utf-8
     "YXNzPSJjYiI+PGRpdiBpZD0iaHViTG9nIiBzdHlsZT0iZm9udC1mYW1pbHk6dmFyKC0tbW9ubyk7Zm9udC1zaXplOjEwLjVweDtiYWNrZ3JvdW5kOnZhcigt"
     "LWxvZy1iZyk7Y29sb3I6I2RiZTdmZjtib3JkZXItcmFkaXVzOjEwcHg7cGFkZGluZzoxMnB4IDE0cHg7bWF4LWhlaWdodDoyMjBweDtvdmVyZmxvdzphdXRv"
     "O3doaXRlLXNwYWNlOnByZS13cmFwIj48L2Rpdj48L2Rpdj48L2Rpdj4KICAgICAgPC9kaXY+CgogICAgPC9kaXY+CiAgPC9kaXY+CiAgPCEtLSBzdGF0dXMg"
-    "YmFyIC0tPgogIDxkaXYgY2xhc3M9InN0YXR1c2JhciI+CiAgICA8c3BhbiBpZD0ic2JBcHAiPkFkdkF0dGVuZCB2Mi4yLjI8L3NwYW4+CiAgICA8c3BhbiBj"
+    "YmFyIC0tPgogIDxkaXYgY2xhc3M9InN0YXR1c2JhciI+CiAgICA8c3BhbiBpZD0ic2JBcHAiPkFkdkF0dGVuZCB2Mi4yLjQ8L3NwYW4+CiAgICA8c3BhbiBj"
     "bGFzcz0iZ3JvdyI+PC9zcGFuPgogICAgPHNwYW4gaWQ9InNiSGVhbHRoIj5oZWFsdGg6IC08L3NwYW4+CiAgICA8c3BhbiBpZD0ic2JEYXRhIj5kYXRhOiAt"
     "PC9zcGFuPgogIDwvZGl2Pgo8L2Rpdj4KCjwhLS0gPT09PT09PT09PT09IG1vZGFscyA9PT09PT09PT09PT0gLS0+CjxkaXYgY2xhc3M9Im92ZXJsYXkiIGlk"
     "PSJvdlBlcnNvbiI+CiAgPGRpdiBjbGFzcz0ibW9kYWwiPjxkaXYgY2xhc3M9Im1oIj48aDMgaWQ9InBlcnNvblRpdGxlIj5BZGQgdXNlcjwvaDM+PGJ1dHRv"
@@ -5616,7 +5660,7 @@ CONSOLE_HTML_B64 = (  # console.html, base64 utf-8
     "IGRvIGl0PC9idXR0b24+PC9kaXY+PC9kaXY+CjwvZGl2PgoKPCEtLSBsb2dpbiAtLT4KPGRpdiBpZD0ibG9naW4iPgogIDxkaXYgY2xhc3M9ImJveCI+CiAg"
     "ICA8ZGl2IGNsYXNzPSJsZyI+QTwvZGl2PgogICAgPGgxPkFkdkF0dGVuZCBDb25zb2xlPC9oMT4KICAgIDxwIHN0eWxlPSJmb250LXNpemU6MTJweDtjb2xv"
     "cjp2YXIoLS1tdXRlZCk7dGV4dC1hbGlnbjpjZW50ZXI7bWFyZ2luLXRvcDo0cHgiPkJpb21ldHJpYyBhdHRlbmRhbmNlIGh1YiA8c3BhbiBpZD0ibGdWZXIi"
-    "PnYyLjIuMjwvc3Bhbj4gPHNwYW4gY2xhc3M9ImJzdGFtcCI+MjAyNi0xMi0yOSAxMjoxODwvc3Bhbj48L3A+CiAgICA8cCBzdHlsZT0iZm9udC1zaXplOjEx"
+    "PnYyLjIuNDwvc3Bhbj4gPHNwYW4gY2xhc3M9ImJzdGFtcCI+MjAyNi0xMi0yOSAxMzozOTwvc3Bhbj48L3A+CiAgICA8cCBzdHlsZT0iZm9udC1zaXplOjEx"
     "cHg7Y29sb3I6dmFyKC0tbXV0ZWQpO3RleHQtYWxpZ246Y2VudGVyO21hcmdpbjoycHggMCAwIj5CaXQgRHJlYW0gSVQgLSBJbm5vdmF0aXZlIElUIFNvbHV0"
     "aW9uPC9wPgogICAgPGRpdiBzdHlsZT0iZGlzcGxheTpmbGV4O2ZsZXgtZGlyZWN0aW9uOmNvbHVtbjtnYXA6MTBweDttYXJnaW4tdG9wOjE4cHgiPgogICAg"
     "ICA8bGFiZWwgY2xhc3M9ImYiPlVzZXJuYW1lPGlucHV0IGNsYXNzPSJpbnAiIGlkPSJsZ1VzZXIiIGF1dG9jb21wbGV0ZT0idXNlcm5hbWUiPjwvbGFiZWw+"
@@ -18291,7 +18335,7 @@ CONSOLE_HTML_B64 = (  # console.html, base64 utf-8
     "cigpOwogICAgICB0b2FzdCgic2NoZWR1bGUgcmVzZXQgLSBhc3NpZ25lZCBzaGlmdCBhcHBsaWVzIiwgIm9rIik7IH0pOyB9KTsKfTsKc2NSZW5kZXIoKTsK"
     "Ci8qIC0tLS0tLS0tLS0gYm9vdCAtLS0tLS0tLS0tICovCmZ1bmN0aW9uIGJvb3QoKXsKICBhcGkoIi9hcGkvYm9vdHN0cmFwIiwgZnVuY3Rpb24oail7CiAg"
     "ICBhcHBseVRoZW1lKGoudGhlbWUgfHwgIm5hdnkiKTsKICAgICQoIiNjaHJvbWVWZXIiKS5pbm5lckhUTUwgPSAidiIgKyBqLnZlcnNpb24gKyAiIC0gYmlv"
-    "bWV0cmljIGF0dGVuZGFuY2UgaHViIDxzcGFuIGNsYXNzPSdic3RhbXAnIGlkPSdidWlsZFN0YW1wJz4yMDI2LTEyLTI5IDEyOjE4PC9zcGFuPiI7CiAgdmFy"
+    "bWV0cmljIGF0dGVuZGFuY2UgaHViIDxzcGFuIGNsYXNzPSdic3RhbXAnIGlkPSdidWlsZFN0YW1wJz4yMDI2LTEyLTI5IDEzOjM5PC9zcGFuPiI7CiAgdmFy"
     "IF9sdiA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJsZ1ZlciIpOyBpZiAoX2x2KSBfbHYudGV4dENvbnRlbnQgPSAidiIgKyBqLnZlcnNpb247CiAgICAk"
     "KCIjc2JBcHAiKS50ZXh0Q29udGVudCA9ICJBZHZBdHRlbmQgdiIgKyBqLnZlcnNpb247CiAgfSk7CiAgYXBpKCIvYXBpL3dob2FtaSIsIGZ1bmN0aW9uKGop"
     "ewogICAgaWYgKGouYXV0aCkgewogICAgICAvKiB2Mi4yLjI6IGF1dGgtZ2F0ZWQgY2FsbHMgb25seSAtIHRlbXBsYXRlcyBuZWVkcyBhIHNlc3Npb24sIHNv"

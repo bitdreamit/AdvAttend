@@ -1,5 +1,136 @@
 # AdvAttend - changelog
 
+## v2.2.4 - 2026-12-29 (FIELD-FIX: "Error opening file for writing runtime_bz2.pyd" during upgrade)
+
+**Field report:** the v2.2.3 Setup still showed, on a real upgrade,
+"Error opening file for writing: C:\Users\<you>\AppData\Local\Programs\
+AdvAttend\installer\runtime_bz2.pyd" (Abort / Retry / Ignore).  The old
+AdvAttend was still running, so Windows kept its files locked.  v2.2.4
+closes every last way the old copy can survive and turn the upgrade
+into an interruption:
+
+- **Setup runs elevated on admin accounts** (RequestExecutionLevel
+  highest): an old copy that was started "as Administrator" can now be
+  stopped too - user-level kills used to fail silently on it, which is
+  exactly the lock that produced the runtime_bz2.pyd dialog.
+- **Command-line based kill (hub-stop.ps1 step 3):** catches every
+  process the image-name / port / path kills can miss - pythonw.exe
+  running advattend.py from any folder, wscript.exe running the START-*
+  launchers, any exe running from a ...\AdvAttend\ folder.  The script
+  never kills its own caller (own PID + parent PID excluded).
+- **Setup stops, then WIPES the old program files before copying**
+  (data lives in ~\.advattend and is never touched), and stops again
+  right before the copy in case the app was restarted while the wizard
+  was open.
+- **Friendly retry window instead of the raw file-error dialog:** if a
+  file is still locked the Setup explains exactly what to do (close the
+  tray icon via Exit, or restart the PC) and offers Retry - it can no
+  longer fail mid-copy with Abort/Retry/Ignore.
+- **Uninstaller kills first, then deletes** and reports any locked
+  leftovers with the fix instead of failing silently.
+- **hub-stop.ps1 path bug fixed in the .bat flow:** upgrade_prep called
+  "%~dp0install\install\hub-stop.ps1" - a path that never existed, so
+  the stop silently never ran.  It now uses the copy sitting next to
+  the bat, plus a direct taskkill first (works even when PowerShell is
+  blocked by Defender ASR / group policy).
+- **Hub restart after install no longer fails silently:** the Setup
+  tries the bundled runtime (AdvAttend.exe, then pythonw.exe) and falls
+  back to system pythonw; nothing is Exec'd if it does not exist.
+- Registry now records DisplayVersion; the uninstall note prints the
+  real data folder path.
+
+Verified: full 141-check smoke test green on a fresh data dir, console
+embedded into both hub copies byte-identical (md5 match), NSIS script
+compiles clean with makensis, A-Z setup guide regenerated for v2.2.4
+with fresh screenshots.
+
+## v2.2.3 - 2026-12-29 (UPGRADE NEVER INTERRUPTS + A-Z PRO INSTALL GUIDE)
+
+**Field report:** "when update new version uninstall previous version it
+interrupt to install, I needed Full Document step by step how new one
+install, device install, api connect, which send other server to receive
+data, a2z nothing missing - any non technical person can install and
+connect and use this tool easily, full professional guideline with
+screenshots, and final full source and document".
+
+### Upgrade-path fixed: the new version installs OVER the old one
+The reported breakage: running the new Setup (or the uninstaller of the
+old version) while the old hub/tray/GUI processes were still running
+left files locked - `rmdir` + `xcopy` hit a locked file and the install
+showed "Copy failed - install ABORTED". v2.2.3 makes every upgrade
+path interruption-proof:
+- **install-windows.bat**: new `:upgrade_prep` step - announces the
+  upgrade ("upgrading IN PLACE, all attendance data is KEPT"), makes a
+  safety copy of config.json + attendance.db to
+  `%USERPROFILE%\.advattend\upgrade-backup`, then stops EVERY AdvAttend
+  process from the old folder via hub-stop.ps1 (service, tray, hub,
+  GUI, port 9236) before any file is touched. If a file is still
+  locked, the old folder is moved aside instead of failing; the copy
+  is retried once after a second straggler kill. The install can no
+  longer abort with locked files.
+- **Setup EXE (setup.nsi)**: `.onInit` now extracts and runs
+  hub-stop.ps1 against $INSTDIR BEFORE writing any file; the
+  uninstaller stops everything from $INSTDIR before RMDir /r.
+- **UNINSTALL-WINDOWS.bat**: passes the program folder AND the portable
+  folder to hub-stop.ps1 (before, the folder argument was missing so
+  processes survived and the folder could not be removed), retries the
+  folder removal 3x with waits, and explains the (harmless) leftover
+  case instead of failing silently.
+- **install-unix.sh**: upgrade-aware - detects existing data, announces
+  "UPGRADING in place - everything is KEPT", saves a safety copy to
+  `~/.advattend/upgrade-backup`, then stops the old hub and starts the
+  new one. Golden rule shipped everywhere: NEVER uninstall first, just
+  run the new Setup over the old version.
+- The upgrade keeps logins, employees, shifts, punches, the planner,
+  settings and the console auto-login token - data lives outside the
+  program folder and is never touched by Setup.
+
+### ROOT-CAUSE FIX: intermittent "Bad request syntax" under keep-alive
+Found while verifying this release with a browser + raw-socket stress
+suite. The HTTP handler kept its `_drained`/`_raw_body` state on the
+Handler instance, which lives for the WHOLE TCP connection - so on a
+keep-alive socket the SECOND POST reused the FIRST request's body,
+never read the real one, and the leftover bytes were then parsed as the
+next request line: an intermittent 400 "Bad request syntax ('{\"state\":…"
+that could break a planner auto-save or any POST-heavy session
+(all previous versions, v2.2.0-v2.2.2, carried this bug).
+- `handle_one_request` now resets `_drained`/`_raw_body` for EVERY
+  request and drains anything a handler left unread in a `finally`.
+- `send_error` closes the socket on every parser-level 4xx/5xx (no
+  reuse of a possibly-desynced connection); handler exceptions and bad
+  JSON bodies set `close_connection` too.
+- The `/iclock` push route now reads the FULL request body in a loop
+  instead of `min(n, 2 MB)`.
+- New protocol stress suite: 30 mixed keep-alive requests on one
+  socket, true HTTP pipelining, garbage request lines, GET-with-body,
+  3 MB oversized bodies, planner-save + punch on one connection -
+  9/9 passed after the fix (reproducible failures before it).
+
+### A-Z professional setup guide (for non-technical users)
+- New `docs/setup-guide.html` - a complete, self-contained,
+  screenshot-rich guide (real console screenshots, numbered steps,
+  plain language, zero assumed knowledge):
+  1. What AdvAttend is + what you need (5 minutes, no skills)
+  2. Install on Windows - every click photographed
+  3. **Upgrade from an old version without uninstalling** (the fix
+     above, step by step + troubleshooting)
+  4. Install on Linux / macOS
+  5. First login + changing the default passwords
+  6. Add employees and categories
+  7. Devices A-Z: test with built-in simulators (zero hardware),
+     connect real ZKTeco PULL devices (TCP 4370, device menu keys),
+     connect real ZKTeco PUSH/ADMS devices (device web UI -> ADMS
+     server address + port), device log and commands
+  8. API connect A-Z: create an API key, receive punches from ANY
+     other server/software (copy-paste curl / Python / PHP examples
+     for POST /api/punch), login-token flow, webhooks, and the
+     Website relay that forwards every punch to your website with
+     its /iclock receiver endpoint + outbox retries
+  9. Daily use: reports, shift planner, approvals, leaves
+  10. Backup / restore / reset admin password / troubleshooting table
+- The guide ships inside the package (docs/) and as a standalone
+  AdvAttend-2.2.3-Complete-Setup-Guide.html file.
+
 ## v2.2.2 - 2026-12-29 (ALL FEATURES WORKABLE - FULL VERIFICATION PASS)
 
 **Field report:** "update 2.2.2 and all workable check all feature".

@@ -56,7 +56,7 @@ def _read_version():
         if parent == here:
             break
         here = parent
-    return "2.2.4"
+    return "2.2.5"
 
 
 VERSION = _read_version()

@@ -1,5 +1,5 @@
-AdvAttend build started Tue 12/29/2026 13:39:57.58 
-AdvAttend v2.2.4 - build-all (AdvPrint pattern)
+AdvAttend build started Tue 12/29/2026 16:37:45.01 
+AdvAttend v2.2.5 - build-all (AdvPrint pattern)
   root: D:\Software\Python\AdvAttendance
 
 ------------------------------------------------------------
@@ -10,8 +10,8 @@ AdvAttend v2.2.4 - build-all (AdvPrint pattern)
 ------------------------------------------------------------
   2/8  embed the console (AdvPrint mega-string)
 ------------------------------------------------------------
-[OK] embedded 1272 KB of console into tool\windows\hub\advattend.py
-[OK] embedded 1272 KB of console into tool\unix\hub\advattend.py
+[OK] embedded 1282 KB of console into tool\windows\hub\advattend.py
+[OK] embedded 1282 KB of console into tool\unix\hub\advattend.py
 [OK] unix hub copy synced byte-identical to windows hub
 
 ------------------------------------------------------------
@@ -22,32 +22,7 @@ AdvAttend v2.2.4 - build-all (AdvPrint pattern)
 ------------------------------------------------------------
   4/8  live smoke test
 ------------------------------------------------------------
-t/absent?day=2026-12-29
-[OK] GET /api/report/overtime?day=2026-12-29
-[OK] /api/report/late + absent + overtime
-[OK] GET /api/devices
-[OK] POST /api/devicecmds/save
-[OK] GET /api/devicecmds
-[OK] /api/devicecmds (command queued)
-[OK] GET /api/devicelog?n=50
-[OK] GET /api/devicelog
-[OK] POST /api/persons/save
-[OK] fresh test person created (id=18)
-[OK] POST /api/persons/save
-[OK] GET /api/persons?q=9003
-[OK] person extended fields (nickname/gender/birthday/hired/type/address) roundtrip
-[OK] GET /api/planner
-[OK] GET /api/planner (library seeded: 2 shifts)
-[OK] POST /api/planner/save
-[OK] GET /api/planner
-[OK] planner save -> reload roundtrip (shift + rule kept)
-[OK] POST /api/planner/save
-[OK] POST /api/planner/save
-[OK] planner/save rejects invalid state (400)
-[OK] POST /api/planner/save
-[OK] planner state restored to clean seed
-[OK] GET /api/logs?from=2026-12-29&to=2026-12-29&user_id=9003&limit=10
-[OK] ADMS push stores VerifyType=4 (Card) + WorkCode=9
+es VerifyType=4 (Card) + WorkCode=9
 [OK] GET /api/shifts
 [OK] POST /api/settings/save
 [OK] GET /api/report/daily?day=2026-12-29
@@ -59,11 +34,40 @@ t/absent?day=2026-12-29
 [OK] /api/export/transactions CSV (verify + workcode)
 [OK] POST /api/persons/delete
 [OK] test person cleaned up
+[OK] GET /api/laninfo
+[OK] /api/laninfo (1 IP(s), port 3122)
+[OK] /api/qr.svg (4738 bytes)
+[OK] /api/qr.svg empty text -> 400
+[OK] POST /api/pair/create
+[OK] /api/pair/create (KMM2A3, url http://192.168.0.121:3122/pair?code=KMM2A3)
+[OK] GET /api/pair/list
+[OK] /api/pair/list shows the pass
+[OK] /pair landing page renders the code
+[OK] POST /api/pair/redeem
+[OK] POST /api/pair/redeem
+[OK] /api/pair/redeem -> admin session (paired)
+[OK] GET /api/whoami
+[OK] paired session authenticates as admin
+[OK] POST /api/pair/redeem
+[OK] pair code is single-use
+[OK] POST /api/logout
+[OK] POST /api/login
+[OK] POST /api/pair/create
+[OK] POST /api/logout
+[OK] pair/create is admin-only
+[OK] POST /api/settings/save
+[OK] GET /api/settings
+[OK] allowed_ips saved
+[OK] GET /api/laninfo
+[OK] console blocked for non-listed IP (via 192.168.0.121)
+[OK] POST /api/settings/save
+[OK] GET /api/whoami
+[OK] empty allowed_ips = no restriction again
 [OK] POST /api/logout
 
 ==================================================
-SMOKE RESULT: 141 passed, 0 failed (0 retries)
-[OK] live smoke test passed
+SMOKE RESULT: 171 passed, 0 failed (0 retries)
+[OK] live smoke test passed (port 3122, isolated data dir)
 
 ------------------------------------------------------------
   5/8  stage payload (Setup EXE + .deb file set)
@@ -74,21 +78,21 @@ SMOKE RESULT: 141 passed, 0 failed (0 retries)
   6/8  Setup EXE (NSIS first, 7-Zip SFX fallback)
 ------------------------------------------------------------
 [..] building with NSIS (the AdvPrint way) ...
-[OK] AdvAttend-Setup-v2.2.4.exe  (15934.0 KB, NSIS)
+[OK] AdvAttend-Setup-v2.2.5.exe  (15318.5 KB, NSIS)
 
 ------------------------------------------------------------
   7/8  .deb (Linux/Unix package)
 ------------------------------------------------------------
-[OK] AdvAttend-v2.2.4.deb  (2408.2 KB) - dpkg -i, then: advattend setup  (pure-Python deb, no dpkg-deb needed)
+[OK] AdvAttend-v2.2.5.deb  (2764.6 KB) - dpkg -i, then: advattend setup  (pure-Python deb, no dpkg-deb needed)
 
 ------------------------------------------------------------
   8/8  SHA256 checksums
 ------------------------------------------------------------
-[OK] SHA256SUMS-2.2.4.txt
+[OK] SHA256SUMS-2.2.5.txt
 
 ============================================================
   BUILD OK - artifacts in dist/:
-    AdvAttend-Setup-v2.2.4.exe                      15934.0 KB
-    AdvAttend-v2.2.4.deb                             2408.2 KB
-    SHA256SUMS-2.2.4.txt                                0.2 KB
+    AdvAttend-Setup-v2.2.5.exe                      15318.5 KB
+    AdvAttend-v2.2.5.deb                             2764.6 KB
+    SHA256SUMS-2.2.5.txt                                0.2 KB
 ============================================================

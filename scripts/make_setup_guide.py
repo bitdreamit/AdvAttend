@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AdvAttend v2.2.4 - build the complete A-Z setup guide (self-contained
+"""AdvAttend v2.2.5 - build the complete A-Z setup guide (self-contained
 HTML with embedded real screenshots). Ships in the package; run from the
 tree root:  python3 scripts/make_setup_guide.py
 Outputs: docs/setup-guide.html"""
@@ -151,8 +151,9 @@ A("<div class='toc'><b style='font-size:16px'>Contents</b><ol>"
   "<li><a href='#p6'>Add your people (employees &amp; departments)</a></li>"
   "<li><a href='#p7'>Devices A&ndash;Z: simulators, PULL devices, PUSH (ADMS) devices</a></li>"
   "<li><a href='#p8'>API connect A&ndash;Z: receive punches from any other server</a></li>"
-  "<li><a href='#p9'>Daily use: shifts, planner, approvals, reports</a></li>"
-  "<li><a href='#p10'>Backup, reset password &amp; troubleshooting</a></li>"
+  "<li><a href='#p9'>Connect from your phone &mdash; QR + token pass (new in v2.2.5)</a></li>"
+  "<li><a href='#p10'>Daily use: shifts, planner, approvals, reports</a></li>"
+  "<li><a href='#p11'>Backup, reset password &amp; troubleshooting</a></li>"
   "</ol></div>")
 
 # ================= PART 1 =================
@@ -307,7 +308,7 @@ A(step(3, "Change all three passwords NOW",
 A(img("16-settings", "Settings &mdash; theme, hub &amp; auto-run, attendance rules, console accounts, "
       "backup and the website relay.", "settings"))
 A(warn("The passwords live only inside your hub. If the admin password is ever lost, see "
-       "PART 10 for the one-line reset."))
+       "PART 11 for the one-line reset."))
 
 # ================= PART 6 =================
 A("<h2 id='p6'><span class='pt'>PART 6</span> &mdash; Add your people</h2>")
@@ -507,8 +508,68 @@ A(tbl(["Direction", "Use", "Auth"],
        ["AdvAttend &rarr; your website", "Website relay (every punch, with outbox retries)", "<code>X-AdvAttend-Token</code> + <code>Authorization: Bearer</code>"],
        ["AdvAttend &rarr; your website (events)", "Webhooks (HMAC-signed)", "<code>X-AdvAttend-Signature: sha256=...</code>"]]))
 
-# ================= PART 9 =================
-A("<h2 id='p9'><span class='pt'>PART 9</span> &mdash; Daily use</h2>")
+# ================= PART 9 (v2.2.5) - connect from phone =================
+A("<h2 id='p9'><span class='pt'>PART 9</span> &mdash; Connect from your phone &mdash; QR + token pass (new in v2.2.5)</h2>")
+A("<p class='lead'>The hub is a small server on your PC. Every phone, tablet or PC on the "
+  "<b>same Wi-Fi / office network</b> can open the console &mdash; and v2.2.5 makes that a "
+  "one-tap job: the Dashboard shows a <b>QR code</b> and can <b>pass a token</b> to your phone, "
+  "like AdvPrint Pro. No password typing, no app install, nothing to configure.</p>")
+A(step(1, "Put the phone on the same Wi-Fi",
+       "<p>Connect the phone to the <b>same Wi-Fi network</b> as the attendance PC "
+       "(office Wi-Fi, not mobile data). This is the only preparation needed.</p>"))
+A(step(2, "Open the console on the PC &rarr; Dashboard",
+       "<p>The Dashboard now has the card <b>&ldquo;Connect from mobile &mdash; QR + token pass&rdquo;</b>. "
+       "It shows the hub&rsquo;s real network address (for example "
+       "<code>http://192.168.1.50:9236/ui</code>) and a QR code. If the PC has several network "
+       "cards, pick the right address in the drop-down.</p>"))
+A(img("02-dashboard", "The v2.2.5 dashboard &mdash; the &ldquo;Connect from mobile&rdquo; card shows the "
+      "hub address and the QR code.", "dashboard with QR"))
+A(step(3, "The easy way &mdash; pass a token to the phone",
+       "<p>Tap <b>&ldquo;Pass token to my phone&rdquo;</b>. The card now shows a <b>pairing pass</b>: "
+       "a 6-character code (for example <code>YBK9KM</code>), a 10-minute countdown, and the QR "
+       "changes to a <b>pass QR</b>.</p>"
+       "<p>Scan it with the phone camera (or open the pair link on the phone). The phone opens a "
+       "small page that shows the hub name and the code &mdash; one tap on "
+       "<b>&ldquo;Connect to this hub&rdquo;</b> and the console opens <b>already logged in as admin</b>. "
+       "No password typing.</p>"))
+A(img("20-pair-mobile", "What the phone shows after scanning &mdash; one tap connects.", "pair page on the phone"))
+A(step(4, "You are in &mdash; the whole console on the phone",
+       "<p>The phone now sees the same console as the PC: dashboard, devices, people, approvals, "
+       "reports, settings. Every table scrolls sideways inside its card, so everything is usable "
+       "on a small screen. Bookmark the address for next time; for a new pass just tap the "
+       "button again.</p>"))
+A(img("19-mobile-dash", "The paired phone &mdash; the full console, QR card included.", "paired phone"))
+A(step(5, "Stay in control of who is connected",
+       "<ul><li>The pass is <b>single-use</b> and <b>expires in 10 minutes</b> (1&ndash;60 min configurable on the API).</li>"
+       "<li>Send the link by WhatsApp / e-mail if you prefer &mdash; opening it only <i>shows</i> the page; "
+       "the code is burned only when someone taps <b>Connect to this hub</b>.</li>"
+       "<li><b>Stop this pass</b> removes the code immediately; expired codes are wiped automatically.</li>"
+       "<li>Every pass create / redeem / stop is written to the audit log (Settings area).</li>"
+       "<li>Normal password login still works everywhere: type <code>http://&lt;pc-ip&gt;:9236/ui</code> "
+       "on any phone or PC and log in with your accounts.</li></ul>"))
+A(step(6, "From another PC &mdash; same network, no restriction",
+       "<p>On any office PC open the browser and type the hub address "
+       "<code>http://&lt;pc-ip&gt;:9236/ui</code> (the Dashboard card shows it; find the PC IP with "
+       "<code>ipconfig</code> on Windows). No installation, no restriction &mdash; all features work "
+       "exactly like on the host PC.</p>"))
+A(step(7, "Optional &mdash; allow only specific IPs",
+       "<p>By default <b>every device on the network may open the console</b>. Want to restrict it? "
+       "<b>Settings &rarr; Access from the network</b> &rarr; type the allowed IPs, comma separated "
+       "(for example <code>192.168.1.20, 192.168.1.21</code>) &rarr; Save settings. Empty = no restriction. "
+       "The attendance PC itself (127.0.0.1) is always allowed, and the device push "
+       "(<code>/iclock</code>) is never affected &mdash; biometric devices keep reporting.</p>"))
+A(warn("A phone that cannot open the page needs the firewall allow once: Settings &rarr; "
+       "Access from the network &rarr; <b>Copy firewall command</b> &rarr; run it once in PowerShell "
+       "&lsquo;as Administrator&rsquo; on the attendance PC. Routers with &lsquo;AP / client isolation&rsquo; "
+       "must have that option turned off."))
+A(tbl(["Symptom on the phone", "Fix"],
+      [["Page does not open / times out", "Phone not on the same Wi-Fi; firewall command not run yet; router AP isolation on"],
+       ["&ldquo;code expired&rdquo; on the pair page", "Passes live 10 minutes &mdash; tap &lsquo;Pass token to my phone&rsquo; again for a new QR"],
+       ["&ldquo;your IP is not allowed&rdquo;", "An IP allow-list is set &mdash; Settings &rarr; Access from the network &rarr; add the phone&rsquo;s IP or clear the field"],
+       ["QR does not scan", "Tap the pair link instead (Copy pair link &rarr; send it to the phone)"]]))
+
+# ================= PART 10 =================
+A("<h2 id='p10'><span class='pt'>PART 10</span> &mdash; Daily use</h2>")
 A("<h3>Shifts &amp; holidays</h3>"
   "<p><b>Shift &amp; Holiday</b> defines your shift library (start &ndash; end, grace minutes, "
   "half-day limit, OT rules) and the holidays of the year. Assign a shift per person or per group "
@@ -540,8 +601,8 @@ A(img("17-live", "Live &mdash; the raw hub &harr; website &harr; device stream, 
 A(img("18-catalog", "Feature catalogue &mdash; every capability of AdvAttend on one screen, each with a "
       "&lsquo;Open&rsquo; link. Use it as a checklist to explore everything.", "feature catalogue"))
 
-# ================= PART 10 =================
-A("<h2 id='p10'><span class='pt'>PART 10</span> &mdash; Backup, reset password &amp; troubleshooting</h2>")
+# ================= PART 11 =================
+A("<h2 id='p11'><span class='pt'>PART 11</span> &mdash; Backup, reset password &amp; troubleshooting</h2>")
 A("<h3>Backup &amp; restore</h3>")
 A(step(1, "Where your data lives",
        "<p>Everything is one folder: <code>%USERPROFILE%\\.advattend</code> "

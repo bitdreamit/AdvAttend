@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v2.2.4 protocol stress test: keep-alive reuse, pipelining, oversized
+"""v2.2.5 protocol stress test: keep-alive reuse, pipelining, oversized
 bodies, garbage lines, GET-with-body - everything that once produced
 intermittent 400 'Bad request syntax'."""
 import http.client

@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  AdvAttend v2.2.4 - Windows uninstall
+REM  AdvAttend v2.2.5 - Windows uninstall
 REM  Removes auto-run, the optional service, the firewall rule
 REM  and the shortcuts. Does NOT delete your attendance data.
 REM  Run as Administrator for the service step.
@@ -18,7 +18,7 @@ if not exist "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AdvAttend.
 
 echo [..] Stopping the AdvAttend service + hub ...
 set HERE=%~dp0
-REM  v2.2.4: direct image kill FIRST - works even when PowerShell is
+REM  v2.2.5: direct image kill FIRST - works even when PowerShell is
 REM  blocked by Defender ASR / group policy on corporate machines
 taskkill /F /T /IM AdvAttend.exe >nul 2>&1
 REM  v2.2.3: stop EVERY process running from the installed folder too

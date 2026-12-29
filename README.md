@@ -1,4 +1,4 @@
-# AdvAttend v2.2.4
+# AdvAttend v2.2.5
 
 World-class attendance MIDDLEWARE:
 
@@ -42,6 +42,23 @@ events) and - in the Connect tab - the **Website relay** card: set your
 website receiver URL + token, tick Enable, and every punch flows to
 your site; when the site is down the punches wait in the **Outbox**
 (SQLite) and retry automatically.
+
+## New in v2.2.5 - connect & manage from any phone or PC
+
+- **Home QR code + token pass** (the AdvPrint way): Dashboard card
+  "Connect from mobile" shows the hub's LAN address + QR. One tap on
+  "Pass token to my phone" creates a single-use 10-minute pairing pass;
+  scan it (or open the pair link) and the console opens on the phone
+  already logged in - no password typing. Stop any pass with one click;
+  everything is audited.
+- **Same network, no restriction:** phones / tablets / other PCs open
+  `http://<pc-ip>:9236/ui` with full rights. Optional: restrict the
+  console to specific IPs in Settings > Access from the network (empty
+  = everyone; device push `/iclock` and 127.0.0.1 always allowed).
+- **Mobile-friendly UI:** every table scrolls inside its card on small
+  screens; the layout reflows to one column on phones.
+- Pure-stdlib QR engine in the hub (`GET /api/qr.svg?d=...`) - offline,
+  no CDN, verified against a reference QR library and a real reader.
 
 ## Build (one command)
 

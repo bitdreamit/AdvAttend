@@ -481,7 +481,7 @@ table.sched th,table.sched td{padding:7px 10px}
   <!-- window chrome -->
   <div class="chrome">
     <div class="logo">A</div>
-    <div><div class="title">AdvAttend</div><div class="sub" id="chromeVer">v2.2.2 - biometric attendance hub <span class="bstamp" id="buildStamp">__BUILD_STAMP__</span></div></div>
+    <div><div class="title">AdvAttend</div><div class="sub" id="chromeVer">v2.2.5 - biometric attendance hub <span class="bstamp" id="buildStamp">__BUILD_STAMP__</span></div></div>
     <div class="spacer"></div>
     <div class="pill" id="hubPill"><span class="dot"></span><span id="hubPillTxt">hub</span></div>
     <div class="clock mono" id="clock">--:--:--</div>
@@ -525,6 +525,31 @@ table.sched th,table.sched td{padding:7px 10px}
           </div>
         </div>
         <div class="cards c4" id="dashStats"></div>
+
+        <!-- v2.2.5: connect from mobile (QR + token pass) -->
+        <div class="card" id="qrCard" style="margin-top:12px"><div class="ch"><span>Connect from mobile - QR + token pass</span><span class="chip" id="qrNet">loading...</span></div>
+          <div class="cb qr-flex" style="margin-top:10px">
+            <div class="qr-side"><div class="qr-box"><img id="qrImg" alt="Hub QR code" width="150" height="150"></div><div class="qr-cap" id="qrCap">scan with the phone camera</div></div>
+            <div class="qr-info">
+              <label class="f">Hub address on this network
+                <select class="inp" id="qrIp" style="width:100%"></select></label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                <button class="btn" id="qrCopyUrl">Copy link</button>
+                <button class="btn blue" id="qrPass">Pass token to my phone</button>
+                <span class="chip" id="qrCodeChip" style="display:none"></span>
+              </div>
+              <div id="qrPassBox" style="display:none;margin-top:12px">
+                <div class="qr-code-big" id="qrBigCode">------</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                  <button class="btn" id="qrCopyPass">Copy pair link</button>
+                  <button class="btn danger" id="qrRevoke">Stop this pass</button>
+                </div>
+                <div class="fnote" id="qrLeft">expires in 10:00</div>
+              </div>
+              <div class="fnote" style="margin-top:10px">The phone must be on the same Wi-Fi / LAN as this PC. Scanning the pass QR opens the console with admin rights - no password typing. If the phone cannot open the page, see <b>Settings > Access from the network</b> (one-time firewall allow).</div>
+            </div>
+          </div>
+        </div>
         <div class="card" id="dashAlertsCard" style="display:none;margin-top:12px"><div class="ch"><span>Rule alerts - this month</span><span class="chip" id="dashAlertsNote"></span></div>
           <div class="cb" style="padding:0"><div style="max-height:220px;overflow:auto"><table class="tbl"><thead><tr><th>Employee</th><th>Late days</th><th>Absent days</th></tr></thead><tbody id="dashAlerts"></tbody></table></div></div></div>
         <div class="cards c2" style="margin-top:12px">
@@ -1010,7 +1035,23 @@ start();})();</script><div class="panel" id="panel-devices">
               </div>
             </div></div>
 
-<div class="card" style="margin-bottom:12px"><div class="ch"><span>Website relay (http / https)</span><span class="chip" id="webState">off</span></div><div class="cb">
+<div class="card"><div class="ch"><span>Access from the network</span><span class="chip" id="lanState">-</span></div>
+            <div class="cb">
+              <p style="font-size:12px;color:var(--ink-2)">The hub listens on the whole network: every phone or PC on the same Wi-Fi / LAN can open the console at <b>http://&lt;this-pc-ip&gt;:9236/ui</b> - no restriction by default. The QR + token pass on the Dashboard is the easiest way to connect a phone.</p>
+              <p style="font-size:11px;color:var(--muted);margin-top:6px" id="lanIps">-</p>
+              <label class="f" style="margin-top:10px">Restrict the console to specific IPs (optional - comma separated, empty = no restriction)
+                <input class="inp mono" id="setAllowedIps" placeholder="e.g. 192.168.1.20, 192.168.1.21"></label>
+              <details class="fg" style="margin-top:10px"><summary>Phone cannot open the page? - firewall in 2 steps</summary>
+                <div style="font-size:12px;color:var(--ink-2);line-height:1.6">
+                <p>Windows Firewall asks once at first start; if it was cancelled, allow the hub manually:</p>
+                <ol><li>Copy the command below and run it <b>once</b> in PowerShell <b>as Administrator</b>.</li>
+                <li>Open the same address again on the phone - it works now. (Routers with "AP/client isolation" enabled must have that option turned off.)</li></ol></div>
+              </details>
+              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+                <button class="btn" id="fwCopyCmd">Copy firewall command</button>
+              </div>
+            </div></div>
+          <div class="card" style="margin-bottom:12px"><div class="ch"><span>Website relay (http / https)</span><span class="chip" id="webState">off</span></div><div class="cb">
 <p style="font-size:12px;color:var(--ink-2);margin-bottom:8px">The RIGHT side of the middleware: AdvAttend relays every punch to your website - even while the site or LAN is offline (punches wait in the outbox and retry automatically with backoff).</p>
 <details class="fg"><summary>How the relay works - 4 steps (read this first)</summary><div class="relay-guide">
 <p><b>Flow:</b> devices &harr; AdvAttend &harr; your website. Every punch - device push, REST API or manual - is relayed to the receiver URL below. If your site is down or the LAN drops, the punch waits in the Outbox and retries with backoff, so nothing is lost.</p>
@@ -1191,7 +1232,7 @@ start();})();</script><div class="panel" id="panel-devices">
   <div class="box">
     <div class="lg">A</div>
     <h1>AdvAttend Console</h1>
-    <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:4px">Biometric attendance hub <span id="lgVer">v2.2.4</span> <span class="bstamp">__BUILD_STAMP__</span></p>
+    <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:4px">Biometric attendance hub <span id="lgVer">v2.2.5</span> <span class="bstamp">__BUILD_STAMP__</span></p>
     <p style="font-size:11px;color:var(--muted);text-align:center;margin:2px 0 0">Bit Dream IT - Innovative IT Solution</p>
     <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
       <label class="f">Username<input class="inp" id="lgUser" autocomplete="username"></label>
@@ -2567,6 +2608,18 @@ function loadSettings(){
     $("#setSimInt").value = j.settings.simulator_interval || "20";
     $("#setAutoAbsent").checked = j.settings.auto_absent === "1";
     $("#setDataDir").textContent = "Data folder: " + (j.config.data_dir_hint || "-");
+    $("#setAllowedIps").value = j.config.allowed_ips || "";
+  });
+  /* v2.2.5 - access from the network */
+  api("/api/laninfo", function(j){
+    if (j.error) return;
+    $("#lanIps").textContent = "This PC network IPs: " +
+      ((j.ips || []).join(", ") || "n/a") + "   -   console: " +
+      ((j.urls || [""])[0] || "");
+    $("#lanState").textContent = (j.ips || []).length + " IP(s) live";
+    $("#lanState").className = "chip st-P";
+    _fwCmd = 'netsh advfirewall firewall add rule name="AdvAttend Hub" ' +
+      'dir=in action=allow protocol=TCP localport=' + j.port;
   });
   /* v2.0.0 - hub control (auto-run / restart / service) */
   api("/api/autostart", function(j){
@@ -2608,7 +2661,8 @@ $("#settingsSave").onclick = function(){
     theme: $("#setTheme").value,
     simulator_enabled: $("#setSim").checked ? "1" : "0",
     simulator_interval: $("#setSimInt").value,
-    auto_absent: $("#setAutoAbsent").checked ? "1" : "0"}}, function(j){
+    auto_absent: $("#setAutoAbsent").checked ? "1" : "0",
+    allowed_ips: $("#setAllowedIps").value}}, function(j){
       if (j.ok) {
         toast("settings saved", "ok");
         applyTheme($("#setTheme").value);
@@ -3002,6 +3056,131 @@ $("#scClear").onclick = function(){
 scRender();
 
 /* ---------- boot ---------- */
+/* ================= v2.2.5 connect from mobile ================= */
+var _qrTimer = null, _fwCmd = "";
+function _mmss(s){ s = Math.max(0, s | 0);
+  return ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + (s % 60)).slice(-2); }
+function copyTxt(txt, msg){
+  var done = function(){ toast(msg || "copied", "ok"); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(done, function(){ _copyFallback(txt, done); });
+  } else _copyFallback(txt, done);
+}
+function _copyFallback(txt, done){
+  var ta = document.createElement("textarea");
+  ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); done(); }
+  catch (e) { toast("copy failed - select the text manually", "err"); }
+  document.body.removeChild(ta);
+}
+function loadConnect(){
+  api("/api/laninfo", function(j){
+    if (j.error) return;
+    var urls = j.urls || [], ips = j.ips || [];
+    if (!urls.length) {
+      ips = ["127.0.0.1"];
+      urls = ["http://127.0.0.1:" + j.port + "/ui"];
+    }
+    $("#qrIp").innerHTML = urls.map(function(u, ix){
+      return '<option value="' + esc(u) + '">' + esc(ips[ix] || u) + '</option>';
+    }).join("");
+    $("#qrNet").textContent = urls.length + " network IP" +
+      (urls.length > 1 ? "s" : "") + " - port " + j.port;
+    _qrRender();
+  });
+  api("/api/pair/list", function(j){
+    var cs = (j && j.codes) || [];
+    /* only restore a stored pass when the admin has not just created
+       a fresh one (the async list reply would clobber it) */
+    if (cs.length && $("#qrPassBox").style.display === "none")
+      _qrShowPass(cs[0].code, cs[0].left || 0);
+  });
+}
+function _qrRender(){
+  var url = $("#qrIp").value;
+  if (!url) return;
+  $("#qrImg").src = "/api/qr.svg?d=" + encodeURIComponent(url);
+  $("#qrCap").textContent = "scan - opens " + url;
+}
+function _qrShowPass(code, left){
+  $("#qrPassBox").style.display = "";
+  $("#qrCodeChip").style.display = "";
+  $("#qrCodeChip").textContent = "pass open: " + code;
+  $("#qrBigCode").textContent = code;
+  $("#qrLeft").textContent = "expires in " + _mmss(left);
+  $("#qrImg").src = "/api/qr.svg?d=" + encodeURIComponent(
+    location.origin + "/pair?code=" + code);
+  $("#qrCap").textContent = "scan the pass QR - opens paired";
+  $("#qrCopyPass").setAttribute("data-url",
+    location.origin + "/pair?code=" + code);
+  _qrStartTimer(left);
+}
+function _qrStartTimer(left){
+  clearInterval(_qrTimer);
+  _qrTimer = setInterval(function(){
+    left -= 1;
+    if (left <= 0) {
+      clearInterval(_qrTimer);
+      $("#qrPassBox").style.display = "none";
+      $("#qrCodeChip").style.display = "none";
+      _qrRender();
+      toast("pair code expired", "");
+      return;
+    }
+    $("#qrLeft").textContent = "expires in " + _mmss(left);
+  }, 1000);
+}
+$("#qrIp").onchange = _qrRender;
+$("#qrCopyUrl").onclick = function(){ copyTxt($("#qrIp").value, "link copied"); };
+$("#qrPass").onclick = function(){
+  api("/api/pair/create", {method: "POST", body: {minutes: 10}}, function(j){
+    if (!j.ok) { toast(j.error || "failed", "err"); return; }
+    _qrShowPass(j.code, j.minutes * 60);
+    toast("pair pass created - scan it with the phone", "ok");
+  });
+};
+$("#qrCopyPass").onclick = function(){
+  copyTxt($("#qrCopyPass").getAttribute("data-url") || "", "pair link copied");
+};
+$("#qrRevoke").onclick = function(){
+  api("/api/pair/revoke", {method: "POST",
+      body: {code: $("#qrBigCode").textContent}}, function(j){
+    if (j.ok) {
+      clearInterval(_qrTimer);
+      $("#qrPassBox").style.display = "none";
+      $("#qrCodeChip").style.display = "none";
+      _qrRender();
+      toast("pair pass stopped", "ok");
+    }
+  });
+};
+$("#fwCopyCmd").onclick = function(){
+  copyTxt(_fwCmd || 'netsh advfirewall firewall add rule name="AdvAttend Hub" dir=in action=allow protocol=TCP localport=9236',
+          "firewall command copied - run once in PowerShell as Administrator");
+};
+/* ---------- v2.2.5 mobile friendly tables (auto scroll wrap) ---------- */
+function wrapTables(root){
+  $$("table", root || document).forEach(function(t){
+    if (t.parentElement && t.parentElement.classList.contains("tblwrap")) return;
+    var w = document.createElement("div");
+    w.className = "tblwrap";
+    t.parentNode.insertBefore(w, t);
+    w.appendChild(t);
+  });
+}
+new MutationObserver(function(muts){
+  for (var i = 0; i < muts.length; i++) {
+    var ad = muts[i].addedNodes;
+    for (var k = 0; k < ad.length; k++) {
+      var n = ad[k];
+      if (n.nodeType !== 1) continue;
+      if (n.tagName === "TABLE") wrapTables(n.parentNode);
+      else if (n.querySelector && n.querySelector("table")) wrapTables(n);
+    }
+  }
+}).observe(document.body, {childList: true, subtree: true});
+
 function boot(){
   api("/api/bootstrap", function(j){
     applyTheme(j.theme || "navy");
@@ -3022,6 +3201,8 @@ function boot(){
       $("#userPillTxt").textContent = USER + " (" + j.role + ")";
       $("#login").style.display = "none";
       loadDashboard();
+      loadConnect();
+      wrapTables(document);
       api("/health", function(h){
         $("#sbHealth").textContent = "health: " + (h.status || "?") +
           " - " + (h.devices_online || 0) + " devices online";
@@ -3125,7 +3306,29 @@ body.nav-open:after{content:"";position:fixed;inset:0;background:#0006;z-index:5
 .content tr{border-bottom:1px solid var(--line);padding:6px 0}
 .content td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 12px;text-align:right;overflow-wrap:anywhere}
 .content td[data-label]:before{content:attr(data-label);color:var(--ink-2);font-weight:600;text-align:left}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---- v2.2.5 mobile friendly tables + connect card ---- */
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;max-width:100%}
+.tblwrap table{min-width:600px}
+.qr-flex{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.qr-side{flex:0 0 auto;text-align:center}
+.qr-box{width:150px;height:150px;background:#fff;border-radius:12px;padding:6px;
+box-shadow:var(--sh-1);border:1px solid var(--line)}
+.qr-box img{width:100%;height:100%;display:block}
+.qr-cap{font-size:11px;color:var(--muted);margin-top:6px;max-width:170px;
+word-break:break-all}
+.qr-info{flex:1 1 260px;min-width:200px}
+.qr-code-big{font-family:var(--mono);font-size:26px;letter-spacing:8px;
+color:var(--blue);background:var(--surface-2);border:1px dashed var(--line-3);
+border-radius:10px;padding:10px 6px;text-align:center;font-weight:700}
+@media (max-width:640px){
+.tblwrap table{min-width:520px}
+.fbox td,.fbox th{padding:9px 10px;font-size:12px}
+.p-head .right{flex-wrap:wrap}
+.qr-code-big{font-size:20px;letter-spacing:5px}
+.card .ch{flex-wrap:wrap}
+.cards.c2{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:820px){body>div[style*='bottom: 28px']{display:none}}</style>
 <style>#panel-planner .box{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px;margin-bottom:12px}#panel-planner summary{cursor:pointer;font-weight:700}
 #panel-planner :is(input:not([type=checkbox]),select){font:inherit;padding:6px}.ln{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.tag{border:1px solid var(--line);border-left:5px solid;border-radius:8px;padding:4px 8px;font-size:12px;background:none;color:inherit;cursor:pointer}

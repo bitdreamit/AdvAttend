@@ -1,18 +1,29 @@
 #!/usr/bin/env python3
-"""Regenerate docs/user-guide.html from the fresh v2.2.4 screenshots.
+"""Regenerate docs/user-guide.html from the fresh v2.2.5 screenshots.
 Responsive single-file guide (AdvAttend - Bit Dream IT)."""
 import base64
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHOTS = "/tmp/shots"
+SHOTS = os.path.join(ROOT, "docs", "shots")
 ORDER = ["start", "login", "dashboard", "devices", "users", "attendance",
          "shifts", "leaves", "visitors", "rules", "sync", "settings"]
 
 
+_SHOT_MAP = {"start": "01-login.jpg", "login": "01-login.jpg",
+             "dashboard": "02-dashboard.jpg",
+             "devices": "07-device-control.jpg",
+             "users": "04-employees.jpg", "attendance": "09-device-log.jpg",
+             "shifts": "10-shifts.jpg", "leaves": "12-approvals.jpg",
+             "visitors": "03-workbench.jpg", "rules": "16-settings.jpg",
+             "sync": "14-sync-relay.jpg", "settings": "16-settings.jpg"}
+
 def b64(name):
-    return base64.b64encode(open(os.path.join(SHOTS, name + ".jpg"),
-                                 "rb").read()).decode("ascii")
+    # v2.2.5: shots live under numbered names in docs/shots
+    p = os.path.join(SHOTS, _SHOT_MAP.get(name, name))
+    if not os.path.exists(p):
+        p = os.path.join(SHOTS, name + ".jpg")
+    return base64.b64encode(open(p, "rb").read()).decode("ascii")
 
 
 SECTIONS = [
@@ -32,6 +43,17 @@ SECTIONS = [
      "present-by-category bars, the 7-day punch trend, device status, a "
      "to-do panel (approvals + commands + outbox) and a live punch feed. "
      "The date picker browses any past day."),
+    ("3b. Connect from your phone - QR + token pass (new in v2.2.5)",
+     "20-pair-mobile.jpg",
+     "Open the console on the PC, Dashboard card <b>Connect from mobile</b>: "
+     "it shows the hub address on your network and a QR code. Tap <b>Pass "
+     "token to my phone</b> - a 6-character, single-use pass (10 minutes) "
+     "appears and the QR becomes the pass QR. Scan it with the phone camera "
+     "and tap <b>Connect to this hub</b>: the console opens on the phone "
+     "already logged in as admin - no password typing. From any PC on the "
+     "same network just open <code>http://&lt;pc-ip&gt;:9236/ui</code>. "
+     "Optionally restrict the console to specific IPs in Settings &gt; "
+     "Access from the network (empty = everyone)."),
     ("4. Add your ZKTeco devices", "devices",
      "<b>Pull mode</b> (most common): click <b>Add device</b>, enter the "
      "device IP, port <b>4370</b> and its comm key - the hub polls it every "
@@ -91,8 +113,8 @@ SECTIONS = [
      "The whole product builds from the source folder: run "
      "<code>build.cmd</code> on Windows (install NSIS once: "
      "<code>winget install NSIS.NSIS</code>) and you get "
-     "<code>AdvAttend-Setup-v2.2.4.exe</code>, "
-     "<code>AdvAttend-v2.2.4.deb</code> and SHA256 checksums in "
+     "<code>AdvAttend-Setup-v2.2.5.exe</code>, "
+     "<code>AdvAttend-v2.2.5.deb</code> and SHA256 checksums in "
      "<code>dist\\</code>. Linux/macOS: <code>sh build.sh</code>. See "
      "<code>docs/BUILD-WINDOWS.md</code>."),
 ]
@@ -110,7 +132,7 @@ html = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AdvAttend v2.2.4 - User Guide - Bit Dream IT</title>
+<title>AdvAttend v2.2.5 - User Guide - Bit Dream IT</title>
 <style>
 :root{--ink:#0e1729;--muted:#64748b;--blue:#1d4ed8;--line:#e2e8f0;
 --bg:#f4f6fa;--panel:#fff}
@@ -138,13 +160,13 @@ padding:20px 12px 34px}
 </head>
 <body>
 <header>
-<h1>AdvAttend v2.2.4 - User Guide</h1>
+<h1>AdvAttend v2.2.5 - User Guide</h1>
 <p>Biometric attendance hub &middot; Bit Dream IT - Innovative IT Solution</p>
 </header>
 <main>
 @@CARDS@@
 </main>
-<footer>AdvAttend v2.2.4 &middot; console: http://127.0.0.1:9236/ui &middot;
+<footer>AdvAttend v2.2.5 &middot; console: http://127.0.0.1:9236/ui &middot;
 Bit Dream IT - Innovative IT Solution</footer>
 </body>
 </html>

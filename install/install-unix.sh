@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================
-#  AdvAttend v2.2.4 - one-click setup for Linux / macOS
+#  AdvAttend v2.2.5 - one-click setup for Linux / macOS
 #  (the Unix counterpart of install-windows.bat / the Setup.exe)
 #
 #    sh install/install-unix.sh            install + auto-run + start
@@ -37,7 +37,7 @@ echo "  =============================================="
 echo "[..] Stopping any old hub on port $PORT ..."
 pkill -f "advattend.py serve" 2>/dev/null; sleep 1
 
-# ---- v2.2.4 upgrade-aware: announce + safety-copy the data -----------
+# ---- v2.2.5 upgrade-aware: announce + safety-copy the data -----------
 # An upgrade on Unix = replace this package folder and run this
 # script again. Data lives OUTSIDE the folder (in ~/.advattend) and
 # is ALWAYS kept. The safety copy survives even a broken upgrade.

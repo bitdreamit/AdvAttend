@@ -5,11 +5,25 @@ import os
 import time
 import urllib.request
 import urllib.error
+import urllib.parse
 import sys
 
 BASE = os.environ.get("ADVATT_BASE", "http://127.0.0.1:9236")
 PASS, FAIL = 0, 0
 RETRIES = 0
+
+# v2.2.5 build-fix: run-unique ids + run-unique punch stamps. The smoke
+# must be safe to RE-RUN against a hub whose DB already holds rows from
+# a previous run (UNIQUE keys + the attendance dedupe would otherwise
+# turn the second run into 409/500/accepted=0 failures).
+_N = int(time.time())
+UID = "9%05d" % (_N % 100000)      # main test person (was fixed 9001)
+UID2 = "8%05d" % (_N % 100000)     # v2.2.1 test person (was fixed 9003)
+_M = (_N // 60) % 60               # minute-salt so punch ts never repeats
+P1 = "2026-01-15 08:%02d:00" % (32 + _M % 27)
+P2 = "2026-01-15 17:%02d:00" % (5 + _M % 54)
+P3 = "2026-01-16 08:%02d:00" % (30 + _M % 29)
+P4 = "2026-01-16 17:%02d:00" % (10 + _M % 49)
 
 def req(method, path, body=None, headers=None, expect=200):
     global PASS, FAIL
@@ -73,13 +87,13 @@ req("POST", "/api/devices/save", {"name": "Test Pull", "ip": "192.168.1.99",
     "port": 4370, "commkey": "123456", "mode": "pull", "enabled": 0}, headers=H)
 
 # 7. persons CRUD
-j = req("POST", "/api/persons/save", {"user_id": "9001", "name": "API Test User",
+j = req("POST", "/api/persons/save", {"user_id": UID, "name": "API Test User",
     "department": "QA", "fp_enrolled": 1, "card_no": "89009001"}, headers=H)
 pid = j.get("id")
-req("POST", "/api/persons/save", {"user_id": "9001", "name": "dup"}, headers=H,
+req("POST", "/api/persons/save", {"user_id": UID, "name": "dup"}, headers=H,
     expect=409)
-j = req("GET", "/api/persons?q=9001", headers=H)
-assert any(p["user_id"] == "9001" for p in j.get("persons", [])), "person not found"
+j = req("GET", "/api/persons?q=" + UID, headers=H)
+assert any(p["user_id"] == UID for p in j.get("persons", [])), "person not found"
 PASS += 1; print("[OK] person created and found")
 
 # 8. create API key and push punches via REST (any software -> hub)
@@ -87,21 +101,21 @@ j = req("POST", "/api/apikeys/create", {"name": "smoke-test-key"}, headers=H)
 KEY = j.get("key", "")
 assert KEY, "no api key returned"
 KH = {"X-API-Key": KEY}
-j = req("POST", "/api/punch", {"user_id": "9001", "ts": "2026-01-15 08:32:00",
+j = req("POST", "/api/punch", {"user_id": UID, "ts": P1,
     "punch": 0, "device": "Main Gate IN"}, headers=KH)
 assert j.get("accepted") == 1, "punch not accepted"
 PASS += 1; print("[OK] REST punch accepted via API key")
 
 # 9. school-ERP style payload (User_id / Time / Status)
-j = req("POST", "/api/punch", {"User_id": "9001",
-    "Time": "2026-01-15 17:05:00", "Status": 1}, headers=KH)
+j = req("POST", "/api/punch", {"User_id": UID,
+    "Time": P2, "Status": 1}, headers=KH)
 assert j.get("accepted") == 1
 PASS += 1; print("[OK] school-ERP style payload accepted")
 
 # 10. batch
 j = req("POST", "/api/punch/batch", {"records": [
-    {"user_id": "9001", "ts": "2026-01-16 08:30:00", "punch": 0},
-    {"user_id": "9001", "ts": "2026-01-16 17:10:00", "punch": 1}]}, headers=KH)
+    {"user_id": UID, "ts": P3, "punch": 0},
+    {"user_id": UID, "ts": P4, "punch": 1}]}, headers=KH)
 assert j.get("accepted") == 2
 PASS += 1; print("[OK] batch punch accepted (2/2)")
 
@@ -194,6 +208,7 @@ PASS += 1; print("[OK] month matrix rows=%d days=%d" % (len(j.get("rows", {})), 
 # 22b. v2.0.0 controller endpoints (auto-run / service / session-exchange)
 j = req("GET", "/api/autostart", headers=H)
 assert "enabled" in j and "path" in j, "autostart state missing"
+_auto0 = bool(j.get("enabled"))   # remember - restore it at the end
 PASS += 1; print("[OK] GET /api/autostart (enabled=%s)" % j["enabled"])
 j = req("POST", "/api/autostart", {"enabled": True}, headers=H)
 assert j.get("ok") and j.get("enabled") is True, "autostart ON failed"
@@ -203,6 +218,10 @@ assert j.get("ok") and j.get("enabled") is False, "autostart OFF failed"
 PASS += 1; print("[OK] POST /api/autostart OFF")
 req("POST", "/api/autostart", {"enabled": True}, headers=HV, expect=403)
 PASS += 1; print("[OK] viewer cannot toggle auto-run (403)")
+# v2.2.5 build-fix: restore the machine's original auto-run state - the
+# smoke must never leave the real Startup shortcut deleted (that bit an
+# installed v2.2.4 hub when the old smoke ran against it)
+req("POST", "/api/autostart", {"enabled": _auto0}, headers=H)
 j = req("GET", "/api/service", headers=H)
 assert "service" in j, "service state missing"
 PASS += 1; print("[OK] GET /api/service -> %s" % j["service"]["state"])
@@ -210,17 +229,28 @@ PASS += 1; print("[OK] GET /api/service -> %s" % j["service"]["state"])
 req("POST", "/api/session-exchange", {"token": "not-the-token"}, expect=403)
 PASS += 1; print("[OK] session-exchange rejects a bad token (403)")
 j = req("GET", "/api/bootstrap")
-BOOT_TOKEN = j.get("token", "")
-# the bootstrap token is not in /api/bootstrap by design - fetch it from health? no:
-# read it from the config the hub wrote (same file the tray/gui/tool read)
+# the bootstrap token is not served by /api/bootstrap by design - read
+# it from the config file the hub wrote at startup (same file the
+# tray/gui/tool read). v2.2.5 build-fix: wait/retry, and on failure say
+# WHAT mismatched (a stale config means the smoke talked to the wrong hub).
 import os
 _cfg = os.path.join(os.environ.get("ADVATT_DATA")
                     or os.path.join(os.path.expanduser("~"), ".advattend"),
                     "config.json")
-BOOT_TOKEN = json.load(open(_cfg)).get("token", "")
-assert BOOT_TOKEN, "no bootstrap token in config"
+BOOT_TOKEN = ""
+for _ in range(10):
+    try:
+        BOOT_TOKEN = json.load(open(_cfg)).get("token", "")
+    except Exception:
+        BOOT_TOKEN = ""
+    if BOOT_TOKEN:
+        break
+    time.sleep(0.5)
+assert BOOT_TOKEN, "no bootstrap token in %s" % _cfg
 j = req("POST", "/api/session-exchange", {"token": BOOT_TOKEN})
-assert j.get("ok") and j.get("role") == "admin", "session-exchange failed"
+assert j.get("ok") and j.get("role") == "admin", \
+    "session-exchange failed - stale config.json or ANOTHER hub is " \
+    "answering on %s" % BASE
 PASS += 1; print("[OK] session-exchange issues an admin session")
 j = req("GET", "/api/whoami", headers={"X-Auth": j["token"]})
 assert j.get("auth") and j.get("role") == "admin", "exchanged session unusable"
@@ -256,7 +286,7 @@ assert j["schedule"]["weekly"]["0"] == [{"s": "09:00", "e": "12:00"},
 assert j["schedule"]["overrides"].get(_today) == [], "override roundtrip broken"
 PASS += 1; print("[OK] schedule save/get roundtrip (weekly + overrides)")
 j = req("GET", "/api/report/daily?day=" + _today, headers=H)
-_row = [r for r in j.get("rows", []) if str(r.get("user_id")) == "9001"]
+_row = [r for r in j.get("rows", []) if str(r.get("user_id")) == UID]
 assert _row and _row[0]["status"] in ("off", "weekend", "holiday"), \
     "OFF day not respected in daily report: %s" % _row
 PASS += 1; print("[OK] overridden OFF day -> %s in daily report"
@@ -292,7 +322,7 @@ class _MockWeb(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.end_headers()
         self.wfile.write(json.dumps(
-            [{"user_id": "9001", "name": "Website Person",
+            [{"user_id": UID, "name": "Website Person",
               "card_no": "80009001"}]).encode())
 
     def log_message(self, *a):
@@ -390,10 +420,10 @@ req("GET", "/api/devicelog?n=50", headers=H)
 PASS += 1; print("[OK] GET /api/devicelog")
 
 # 24c. v2.2.1 - fresh person used by every v2.2.1 check
-j = req("POST", "/api/persons/save", {"user_id": "9003",
+j = req("POST", "/api/persons/save", {"user_id": UID2,
         "name": "V221 Test User", "department": "Smoke"}, headers=H)
 _vpid = j.get("id")
-_puid = "9003"
+_puid = UID2
 assert _vpid, "v2.2.1 person create failed: %s" % json.dumps(j)[:200]
 PASS += 1; print("[OK] fresh test person created (id=%s)" % _vpid)
 
@@ -452,7 +482,7 @@ PASS += 1; print("[OK] planner state restored to clean seed")
 # 24f. v2.2.1 - ADMS VerifyType + WorkCode through the iclock push route
 import urllib.parse as _up
 _sn = "SMOKE-VERIFY-1"
-_push_ts = _t.strftime("%Y-%m-%d") + " 11:00:00"
+_push_ts = _t.strftime("%Y-%m-%d") + " 11:%02d:00" % (int(_t.time()) % 60)
 _body = ("PIN=%s\tTime=%s\tStatus=1\tVerifyType=4\tWorkCode=9"
          % (_puid, _push_ts)).encode()
 _r = urllib.request.Request(
@@ -510,6 +540,98 @@ PASS += 1; print("[OK] /api/export/transactions CSV (verify + workcode)")
 # 24i. v2.2.1 - cleanup: remove the smoke person
 req("POST", "/api/persons/delete", {"id": _vpid}, headers=H)
 PASS += 1; print("[OK] test person cleaned up")
+
+# ====================================================== v2.2.5 extras
+# 26. laninfo: LAN IPs + URLs
+j = req("GET", "/api/laninfo", headers=H)
+assert isinstance(j.get("ips"), list) and j.get("urls"), "laninfo bad"
+assert any((":%d/ui" % j["port"]) in u for u in j["urls"])
+PASS += 1; print("[OK] /api/laninfo (%d IP(s), port %d)"
+                 % (len(j["ips"]), j["port"]))
+
+# 27. QR SVG (public): renders a matrix for a real URL
+_r = urllib.request.Request(
+    BASE + "/api/qr.svg?d=" + urllib.parse.quote(
+        "http://127.0.0.1:9236/ui", safe=""))
+with urllib.request.urlopen(_r) as _resp:
+    _svg = _resp.read().decode()
+assert _svg.startswith("<svg") and "path" in _svg and "<rect" in _svg
+PASS += 1; print("[OK] /api/qr.svg (%d bytes)" % len(_svg))
+_r = urllib.request.Request(BASE + "/api/qr.svg?d=")
+try:
+    urllib.request.urlopen(_r)
+    assert False, "empty qr should 400"
+except urllib.error.HTTPError as e:
+    assert e.code == 400
+    PASS += 1; print("[OK] /api/qr.svg empty text -> 400")
+
+# 28. token pass: create -> pair page -> redeem -> revoke wrong-code
+j = req("POST", "/api/pair/create", {"minutes": 10}, headers=H)
+CODE = j.get("code", "")
+assert j.get("ok") and len(CODE) == 6 and "/pair?code=" in j.get("url", "")
+PASS += 1; print("[OK] /api/pair/create (%s, url %s)" % (CODE, j["url"]))
+j = req("GET", "/api/pair/list", headers=H)
+assert any(c["code"] == CODE for c in j.get("codes", []))
+PASS += 1; print("[OK] /api/pair/list shows the pass")
+_r = urllib.request.Request(BASE + "/pair?code=" + CODE)
+with urllib.request.urlopen(_r) as _resp:
+    _page = _resp.read().decode()
+assert "Connect to this hub" in _page and CODE in _page
+PASS += 1; print("[OK] /pair landing page renders the code")
+# redeem with a wrong code must fail
+req("POST", "/api/pair/redeem", {"code": "ZZZZZZ"}, expect=404)
+# redeem the real code (public, no auth header)
+j = req("POST", "/api/pair/redeem", {"code": CODE.lower()})
+assert j.get("ok") and j.get("token") and j.get("role") == "admin"
+PTOK = j["token"]
+PASS += 1; print("[OK] /api/pair/redeem -> admin session (paired)")
+# paired session really works
+j = req("GET", "/api/whoami", headers={"X-Auth": PTOK})
+assert j.get("auth") and j.get("role") == "admin"
+PASS += 1; print("[OK] paired session authenticates as admin")
+# single-use: second redeem fails
+req("POST", "/api/pair/redeem", {"code": CODE}, expect=404)
+PASS += 1; print("[OK] pair code is single-use")
+req("POST", "/api/logout", headers={"X-Auth": PTOK})
+# non-admin cannot create passes
+j = req("POST", "/api/login", {"username": "viewer", "password": "viewer123"})
+req("POST", "/api/pair/create", {"minutes": 10},
+    headers={"X-Auth": j.get("token", "")}, expect=403)
+req("POST", "/api/logout", headers={"X-Auth": j.get("token", "")})
+PASS += 1; print("[OK] pair/create is admin-only")
+
+# 29. allowed_ips: restrict to a bogus IP -> LAN requests blocked,
+#     loopback always allowed; then reset to no restriction
+req("POST", "/api/settings/save", {"allowed_ips": "203.0.113.9"},
+    headers=H)
+j = req("GET", "/api/settings", headers=H)
+assert j["config"]["allowed_ips"] == "203.0.113.9"
+PASS += 1; print("[OK] allowed_ips saved")
+# ask the hub for its own LAN IP and come in through that address
+# (the same machine connects FROM its LAN IP, so it must be blocked)
+j = req("GET", "/api/laninfo", headers=H)
+if (j.get("ips") or []):
+    _alt = "http://%s:%d" % (j["ips"][0], j["port"])
+    _r = urllib.request.Request(_alt + "/api/whoami")
+    try:
+        urllib.request.urlopen(_r)
+        _blocked = False
+    except urllib.error.HTTPError as e:
+        _blocked = e.code == 403
+    except Exception:
+        _blocked = None
+    if _blocked is not None:
+        assert _blocked, "allow-list did not block a foreign IP"
+        PASS += 1; print("[OK] console blocked for non-listed IP (via %s)"
+                         % j["ips"][0])
+    else:
+        print("[SKIP] LAN IP not reachable locally - block check skipped")
+else:
+    print("[SKIP] no LAN IP on this machine - block check skipped")
+req("POST", "/api/settings/save", {"allowed_ips": ""}, headers=H)
+j = req("GET", "/api/whoami", headers=H)
+assert j.get("auth")
+PASS += 1; print("[OK] empty allowed_ips = no restriction again")
 
 # 25. logout
 req("POST", "/api/logout", headers=H)

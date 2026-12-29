@@ -1,11 +1,79 @@
 # AdvAttend - changelog
 
-## v2.2.4 - 2026-12-29 (FIELD-FIX: "Error opening file for writing runtime_bz2.pyd" during upgrade)
+## v2.2.5 - 2026-12-29 (MOBILE QR + TOKEN PASS + MOBILE-FRIENDLY UI + upgrade field-fix)
+
+**New in v2.2.5 - connect & manage from any phone or PC on the network:**
+
+- **Home QR code + token pass (the AdvPrint way):** the Dashboard has a
+  new "Connect from mobile" card. It shows the hub's real LAN address
+  and a QR code; one tap on "Pass token to my phone" creates a
+  single-use, 10-minute pairing pass (6-character code). Scan the QR or
+  open the pair link on the phone -> the console opens with admin
+  rights, no password typing. Active passes can be stopped at any time;
+  every create/redeem/revoke is audited.
+- **/pair landing page (public, mobile-first):** shows the hub
+  identity, the code, and one big "Connect to this hub" button. Link
+  previews never burn the code - pairing only happens on the explicit
+  tap. Codes are single-use, expire, and are wiped on redeem/expiry.
+- **Pure-stdlib QR generator built into the hub** (/api/qr.svg): byte
+  mode, EC level M, QR versions 1-10, auto mask selection. No external
+  library, no CDN, works fully offline. Verified module-by-module
+  against the reference qrcode library and decoded end-to-end with a
+  real barcode reader.
+- **Mobile-friendly tables:** every table in the console now scrolls
+  horizontally inside its own card on phones instead of breaking the
+  page (auto scroll-wrap + touch scrolling + tighter mobile spacing).
+  The Dashboard, Settings, Access and Network cards all reflow to one
+  column on small screens.
+- **Same-network access, no restriction:** the hub already listens on
+  all interfaces (0.0.0.0) and answers CORS \* - phones, tablets and
+  other PCs on the LAN use the console with full rights. NEW: Settings
+  > "Access from the network" shows the PC's live LAN IPs and lets the
+  admin optionally RESTRICT the console to specific IPs (empty =
+  everyone on the network; /iclock device push and /health stay
+  exempt; 127.0.0.1 is always allowed). Includes the one-copy firewall
+  command for phones that cannot reach the PC.
+- **New APIs:** GET /api/laninfo (LAN IPs + URLs), GET /api/pair/list,
+  POST /api/pair/create, POST /api/pair/revoke (admin) and public
+  POST /api/pair/redeem (single-use code -> admin session).
+
+**Build-fix (v2.2.5 re-pack, same day) - "build fails on my PC" reports:**
+
+- **Root cause found:** the build's live smoke test always used the
+  FIXED port 9236. If an installed AdvAttend hub was already running
+  (e.g. v2.2.4 with auto-run ON), the temp smoke hub saw the port busy,
+  exited via its own boot guard - and the smoke then silently tested
+  the REAL hub: wrong bootstrap token ("session-exchange failed /
+  bad bootstrap token"), "UNIQUE constraint failed: devices.sn",
+  "user_id already exists" (409) and "punch not accepted" (attendance
+  dedupe) on the second build, plus smoke rows landing in the real DB
+  and the real Startup shortcut being toggled. Confirmed by both
+  pasted build logs.
+- **build-all:** the smoke hub now binds a RANDOM free port per build,
+  /health gains `pid`, and build-all verifies it is talking to the hub
+  IT started (pid + data-dir identity check) - a wrong-hub situation
+  now fails loudly with a clear message instead of quietly corrupting.
+- **Hub `/api/devices/save` is now sn-safe (upsert):** an empty sn is
+  derived from ip:port (or the name); re-saving the same sn edits the
+  existing device in place (AdvPrint-style idempotent re-add); moving
+  an sn onto another device returns a clean 409 instead of a raw 500.
+  This also fixes the console "add device" flow hitting the same crash.
+- **Smoke test is rerun-safe:** run-unique person ids and punch stamps
+  (no dedupe/UNIQUE collisions on a second run), token read waits for
+  the hub's config.json and reports WHICH side mismatched, and the
+  machine's original auto-run state is restored after the autostart
+  checks.
+- `installer/runtime` no longer crashes the staging step in a pure
+  source tree (clear skip notice; NSIS still packages it when present).
+- Verified: 2 consecutive full builds green, smoke 171/171 + 171/171,
+  device-save upsert test 10/10, UI suite 23/23 (desktop + mobile).
+
+## v2.2.5-fieldfix - 2026-12-29 (FIELD-FIX: "Error opening file for writing runtime_bz2.pyd" during upgrade)
 
 **Field report:** the v2.2.3 Setup still showed, on a real upgrade,
 "Error opening file for writing: C:\Users\<you>\AppData\Local\Programs\
 AdvAttend\installer\runtime_bz2.pyd" (Abort / Retry / Ignore).  The old
-AdvAttend was still running, so Windows kept its files locked.  v2.2.4
+AdvAttend was still running, so Windows kept its files locked.  v2.2.5
 closes every last way the old copy can survive and turn the upgrade
 into an interruption:
 
@@ -41,7 +109,7 @@ into an interruption:
 
 Verified: full 141-check smoke test green on a fresh data dir, console
 embedded into both hub copies byte-identical (md5 match), NSIS script
-compiles clean with makensis, A-Z setup guide regenerated for v2.2.4
+compiles clean with makensis, A-Z setup guide regenerated for v2.2.5
 with fresh screenshots.
 
 ## v2.2.3 - 2026-12-29 (UPGRADE NEVER INTERRUPTS + A-Z PRO INSTALL GUIDE)

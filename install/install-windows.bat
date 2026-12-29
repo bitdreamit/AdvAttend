@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  AdvAttend v2.2.4 - ONE-CLICK Windows setup
+REM  AdvAttend v2.2.5 - ONE-CLICK Windows setup
 REM  (this file is ALSO the engine inside AdvAttend-Setup-*.exe)
 REM
 REM  Two modes:
@@ -15,7 +15,7 @@ REM                                      stays)
 REM  Zero questions. It:
 REM    1. removes Mark-of-the-Web from all files
 REM       (fixes "Access is denied" on downloaded zips)
-REM    2. v2.2.4 UPGRADE-SAFE: backs up your data, then stops the
+REM    2. v2.2.5 UPGRADE-SAFE: backs up your data, then stops the
 REM       old version COMPLETELY (service + every process running
 REM       from the old folder + port 9236) - so files are never
 REM       locked and the install can never be interrupted halfway
@@ -55,8 +55,8 @@ if /i "%HERE_REAL%"=="%THERE_REAL%" (
   set "BASE=%DEST%"
   goto after_copy
 )
-echo [..] Preparing the upgrade (v2.2.4 never breaks an old install) ...
-REM  v2.2.4 UPGRADE-SAFE INSTALL:
+echo [..] Preparing the upgrade (v2.2.5 never breaks an old install) ...
+REM  v2.2.5 UPGRADE-SAFE INSTALL:
 REM  1) back up the user's data first (config + database)
 REM  2) stop EVERY AdvAttend process from the OLD folder - service,
 REM     tray, hub, GUI - so no file can be locked during the copy
@@ -107,7 +107,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "Get-ChildItem -LiteralPath '!BASE!' -Recurse -File | Unblock-File" >nul 2>&1
 echo [OK] Files unblocked - no more "Access is denied" on this folder
 
-REM ---- 0b) v2.2.4 UPGRADE-SAFE stop of any previous version ------------
+REM ---- 0b) v2.2.5 UPGRADE-SAFE stop of any previous version ------------
 REM  portable refresh path: back up data + stop every old process so
 REM  the folder can be refreshed without a single interrupted install
 REM  (the Setup.exe path already did this in its own block above)
@@ -281,7 +281,7 @@ exit /b 0
 
 REM ============================================================
 REM  :upgrade_prep  <folder-of-the-previous-installation>
-REM  v2.2.4 - makes EVERY upgrade path interruption-proof:
+REM  v2.2.5 - makes EVERY upgrade path interruption-proof:
 REM    1. tells the user an upgrade is happening and data is kept
 REM    2. backs up config.json + attendance.db to
 REM       %USERPROFILE%\.advattend\upgrade-backup (survives anything)
@@ -306,10 +306,10 @@ if exist "%USERPROFILE%\.advattend" (
   )
   echo [OK] Safety copy of your data saved to %UPGBK%
 )
-REM  v2.2.4: direct image kill FIRST - works even when PowerShell is
+REM  v2.2.5: direct image kill FIRST - works even when PowerShell is
 REM  blocked by Defender ASR / group policy on corporate machines
 taskkill /F /T /IM AdvAttend.exe >nul 2>&1
-REM  v2.2.4 FIX: hub-stop.ps1 sits NEXT TO this bat (both are in the
+REM  v2.2.5 FIX: hub-stop.ps1 sits NEXT TO this bat (both are in the
 REM  install\ folder) - the old "%~dp0install\install\..." path never
 REM  existed, so the stop silently never ran.  Both layouts accepted.
 if exist "%~dp0hub-stop.ps1" (

@@ -1,5 +1,5 @@
 ; ============================================================
-;  AdvAttend v2.2.4 - Setup EXE  (NSIS - the AdvPrint pattern)
+;  AdvAttend v2.2.5 - Setup EXE  (NSIS - the AdvPrint pattern)
 ;  Build on Windows:  makensis installer\setup.nsi
 ;  (or just: python scripts\build-all.py  - it runs this step)
 ;
@@ -7,7 +7,7 @@
 ;  registers Start-at-logon + Start Menu, starts the hub, opens the
 ;  console. Uninstaller included.
 ;
-;  v2.2.4 UPGRADE-SAFE - why upgrading can no longer be interrupted
+;  v2.2.5 UPGRADE-SAFE - why upgrading can no longer be interrupted
 ;  ------------------------------------------------------------------
 ;  The field report: "when update new version, uninstall previous
 ;  version it interrupt to install" with the dialog
@@ -35,14 +35,14 @@
 ;       Python) exists - no more silent Exec failure.
 ;  ============================================================
 !define APP "AdvAttend"
-!define VER "2.2.4"
+!define VER "2.2.5"
 !define PUBLISHER "Bit Dream IT"
 
 Name "${APP} v${VER}"
 OutFile "..\dist\AdvAttend-Setup-v${VER}.exe"
 Unicode true
 ManifestDPIAware true
-; v2.2.4: "highest" = admin accounts get a UAC prompt and full rights
+; v2.2.5: "highest" = admin accounts get a UAC prompt and full rights
 ; (needed to stop an old elevated copy); normal users install per-user
 ; exactly as before.
 RequestExecutionLevel highest
@@ -70,7 +70,7 @@ Function RunConsole
 FunctionEnd
 
 ; ------------------------------------------------------------
-;  v2.2.4: stop every previous AdvAttend - service, tray, hub,
+;  v2.2.5: stop every previous AdvAttend - service, tray, hub,
 ;  GUI, pythonw copies, any port.  hub-stop.ps1 ships INSIDE the
 ;  Setup ($PLUGINSDIR), so the fix works even when the old install
 ;  folder was half-deleted by an earlier uninstall attempt.
@@ -82,7 +82,7 @@ Function StopOldApp
 FunctionEnd
 
 ; ------------------------------------------------------------
-;  v2.2.4: wipe the OLD program files before copying.  The data
+;  v2.2.5: wipe the OLD program files before copying.  The data
 ;  folder (~\.advattend) is OUTSIDE $INSTDIR and is never touched.
 ;  If a file is still locked, show a FRIENDLY retry window instead
 ;  of the raw "Error opening file for writing" dialog.
@@ -122,7 +122,7 @@ wipe_retry:
 wipe_ok:
 FunctionEnd
 
-; v2.2.4: same safe stop before the wizard is even shown
+; v2.2.5: same safe stop before the wizard is even shown
 Function .onInit
   InitPluginsDir
   SetOutPath $PLUGINSDIR
@@ -171,7 +171,7 @@ Section "Install"
       "DisplayIcon" "$INSTDIR\tool\windows\hub\advattend.ico"
 
   ; start the hub now (bundled runtime - no Python needed).
-  ; v2.2.4: only start what really exists - no more silent failure.
+  ; v2.2.5: only start what really exists - no more silent failure.
   DetailPrint "Starting the AdvAttend hub ..."
   SetOutPath "$INSTDIR\tool\windows\hub"
   IfFileExists "$INSTDIR\installer\runtime\AdvAttend.exe" hub_rt1 hub_chk2
@@ -189,7 +189,7 @@ hub_started:
 SectionEnd
 
 Section "Uninstall"
-  ; v2.2.4: stop EVERY AdvAttend first so no file is locked, then
+  ; v2.2.5: stop EVERY AdvAttend first so no file is locked, then
   ; remove the folder.  Data in ~\.advattend is always kept.
   DetailPrint "Stopping AdvAttend ..."
   nsExec::Exec 'powershell -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\install\hub-stop.ps1" "$INSTDIR"'

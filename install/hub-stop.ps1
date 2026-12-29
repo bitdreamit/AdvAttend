@@ -1,11 +1,11 @@
 # ============================================================
-#  AdvAttend v2.2.4 - bullet-proof hub stop
+#  AdvAttend v2.2.5 - bullet-proof hub stop
 #  Used by the Setup (upgrade), the Uninstaller and the .bat
 #  installers: the service and EVERY hub process are stopped
 #  BEFORE any file is overwritten or deleted.
 #  Run:  powershell -NoProfile -ExecutionPolicy Bypass -File hub-stop.ps1 [old-install-folder]
 #
-#  v2.2.4 adds step 3: a COMMAND-LINE based kill.  It catches
+#  v2.2.5 adds step 3: a COMMAND-LINE based kill.  It catches
 #  every process the other steps can miss:
 #    - pythonw.exe running advattend.py from ANY folder
 #    - wscript.exe running the START-*.vbs launchers
@@ -47,7 +47,7 @@ if ($dir) {
     Stop-Process -Force
 }
 
-#  v2.2.4: catch EVERY AdvAttend process by command line / path -
+#  v2.2.5: catch EVERY AdvAttend process by command line / path -
 #  including elevated copies when this script itself is elevated.
 Write-Host "  [3/5] stopping every AdvAttend process found by command line..."
 $me = $PID

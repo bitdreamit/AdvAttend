@@ -1,4 +1,4 @@
-# Building AdvAttend v2.2.4 on Windows
+# Building AdvAttend v2.2.5 on Windows
 
 One command:
 
@@ -33,12 +33,14 @@ pure Python there - no dpkg-deb needed).
    from memory; the disk file stays as the dev fallback - edit it and
    re-run `py -3 scripts\embed_console.py`.
 3. **syntax gate** - every `.py` byte-compiles (nothing ships broken).
-4. **live smoke test** - the hub is started against a throwaway data
-   dir and `scripts\smoke_test.py` exercises the real API. If port
-   9236 is taken (a live hub), the step warns and continues.
+4. **live smoke test** - the hub is started on a RANDOM free port with a
+   throwaway data dir and `scripts\smoke_test.py` exercises the real
+   API (171 checks). The build verifies /health reports the pid + data
+   dir of the hub IT started - an already-installed running hub can
+   never be mistaken for the smoke hub (v2.2.5 build-fix).
 5. **stage** - the payload file set (Setup EXE payload = .deb payload,
    identical sets; includes tool/devicesync.py + docs/user-guide.html).
-6. **Setup EXE** - `dist\AdvAttend-Setup-v2.2.4.exe`:
+6. **Setup EXE** - `dist\AdvAttend-Setup-v2.2.5.exe`:
    - **NSIS first (the AdvPrint pattern):** if `makensis` is found
      (PATH or `C:\Program Files (x86)\NSIS\`), `installer\setup.nsi`
      produces the installer: installs to
@@ -50,11 +52,11 @@ pure Python there - no dpkg-deb needed).
      module, shipped in `installer\sfx\`).
 7. **.deb** - pure-Python ar + tar.gz build (works on Windows,
    macOS, Linux - no dpkg-deb needed). Install with
-   `sudo dpkg -i AdvAttend-v2.2.4.deb`, then `advattend setup`.
+   `sudo dpkg -i AdvAttend-v2.2.5.deb`, then `advattend setup`.
    dist/ ends up with EXACTLY the two installers + SHA256SUMS - no
-   zips (v2.2.4).
+   zips (v2.2.5).
 
-## Fixed in v2.2.4 (why the last EXE failed on your PC)
+## Fixed in v2.2.5 (why the last EXE failed on your PC)
 
 The bundled runtime was still named `AdvAttendance.exe` and the
 hidden launchers (`START-*.vbs`) still pointed at `advattendance.py`
@@ -65,7 +67,7 @@ names: `AdvAttend.exe` (runtime), `advattend.py` (hub),
 `advattend.ico` (icon), `~\.advattend` (data dir, old dir is
 migrated on first run), `installer\setup.nsi` (NSIS, version
 auto-synced from VERSION.txt at build time).
-8. **SHA256SUMS-2.2.4.txt**.
+8. **SHA256SUMS-2.2.5.txt**.
 
 ## Why v2.0.1's Setup EXE failed - and the fix
 
@@ -92,14 +94,14 @@ with `%~dp0` and hands over to `install\install-windows.bat setup`.
 | --- | --- |
 | SmartScreen warning on the Setup EXE | More info -> Run anyway (standard for unsigned installers) |
 | `makensis is not recognized` | Install NSIS, or let the build use the shipped 7-Zip SFX fallback - both produce the same Setup EXE |
-| smoke step says port 9236 busy | Your live hub holds the port; stop it (tray icon -> Exit) for a 100%-clean run, or ignore the warning |
+| smoke step says "port ... answers with a DIFFERENT hub" | Another AdvAttend hub is running and somehow owns the port - stop it (tray icon -> Exit) or `python tool\tool.py stop`, then rebuild (this check protects your real data since v2.2.5) |
 | Antivirus quarantines a file | Add the project folder to Defender exclusions, re-run |
 | `py -3` missing | Install Python from python.org (tick "Add to PATH") |
 
 ## Verify the EXE payload
 
 ```text
-"C:\Program Files\7-Zip\7z.exe" l dist\AdvAttend-Setup-v2.2.4.exe
+"C:\Program Files\7-Zip\7z.exe" l dist\AdvAttend-Setup-v2.2.5.exe
 ```
 lists the 60+ payload files (tool, install, installer/runtime, docs ... and
 `setup-run.bat` at the root - the file the SFX launches).

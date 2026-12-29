@@ -18,8 +18,10 @@ On Linux run with --skip-smoke if you know the hub is already running.
 import base64
 import compileall
 import hashlib
+import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -125,25 +127,62 @@ def smoke(skip):
     # into the real home)
     env = dict(os.environ, ADVATT_DATA=data, HOME=data,
                USERPROFILE=data, APPDATA=data)
+    # v2.2.5 build-fix: RANDOM FREE PORT. The installed hub may already
+    # own 9236 - our boot-guarded temp hub would then exit quietly and
+    # the smoke would silently test the REAL hub (wrong data + wrong
+    # bootstrap token + a UNIQUE(sn)/persons crash on the second build).
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    env["ADVATT_BASE"] = "http://127.0.0.1:%d" % port
+    errf = tempfile.TemporaryFile()
     hub = subprocess.Popen(
-        [sys.executable, os.path.join(HUB_WIN, "advattend.py"), "serve"],
+        [sys.executable, os.path.join(HUB_WIN, "advattend.py"), "serve",
+         str(port)],
         cwd=HUB_WIN, env=env,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    up = False
-    for _ in range(30):
+        stdout=subprocess.DEVNULL, stderr=errf)
+    up, info = False, {}
+    for _ in range(40):
+        if hub.poll() is not None:      # died early - diagnose below
+            break
         time.sleep(0.5)
         try:
             with urllib.request.urlopen(
-                    "http://127.0.0.1:%d/health" % PORT, timeout=2) as r:
-                up = b"version" in r.read()
+                    "http://127.0.0.1:%d/health" % port, timeout=2) as r:
+                info = json.loads(r.read().decode() or "{}")
+                up = "version" in info
                 break
         except Exception:
             continue
     if not up:
-        hub.terminate()
-        print("[i] port %d busy or hub did not start - smoke SKIPPED "
-              "(build continues)" % PORT)
-        return
+        errf.seek(0)
+        tail = (errf.read().decode("utf-8", "replace") or "")[-500:]
+        errf.close()
+        try:
+            hub.terminate()
+        except Exception:
+            pass
+        wipe(data)
+        if "already in use" in tail:
+            fail("port %d is owned by another AdvAttend hub - stop it "
+                 "first (tray icon -> Exit, or: python tool/tool.py stop)"
+                 % port)
+        fail("smoke hub did not start on port %d: %s"
+             % (port, tail.strip()[-400:]))
+    # identity check: /health must report THIS process (pid) and THIS
+    # temp data dir - never a leftover or installed hub that happens
+    # to answer on the port
+    if info.get("pid") != hub.pid or os.path.normpath(
+            str(info.get("data_dir") or "")) != os.path.normpath(data):
+        try:
+            hub.terminate()
+        except Exception:
+            pass
+        errf.close()
+        wipe(data)
+        fail("port %d answers with a DIFFERENT hub (pid %s, data %s) - "
+             "another AdvAttend instance is running. Stop it and rebuild."
+             % (port, info.get("pid"), info.get("data_dir")))
     try:
         r = subprocess.run([sys.executable,
                             os.path.join(ROOT, "scripts", "smoke_test.py")],
@@ -161,8 +200,9 @@ def smoke(skip):
             hub.wait(timeout=10)
         except Exception:
             hub.kill()
+        errf.close()
         wipe(data)
-    print("[OK] live smoke test passed")
+    print("[OK] live smoke test passed (port %d, isolated data dir)" % port)
 
 
 # ---------------------------------------------------------- 5. stage
@@ -180,8 +220,15 @@ def stage_portable(stage):
     if os.path.isfile(ds):
         copy2(ds, os.path.join(stage, "tool", "devicesync.py"))
     shutil.copytree(os.path.join(ROOT, "install"), os.path.join(stage, "install"))
-    shutil.copytree(os.path.join(ROOT, "installer", "runtime"),
-                    os.path.join(stage, "installer", "runtime"))
+    rt = os.path.join(ROOT, "installer", "runtime")
+    if os.path.isdir(rt):
+        shutil.copytree(rt, os.path.join(stage, "installer", "runtime"))
+    else:
+        # v2.2.5 build-fix: a pure source tree may not carry the bundled
+        # Windows Python - say so and keep building (NSIS still packages
+        # it straight from installer/ when present)
+        print("[i] installer/runtime not in this tree - SFX payload "
+              "skips the bundled Python (NSIS builds from installer/)")
     os.makedirs(os.path.join(stage, "installer", "sfx"))
     sfx_src = os.path.join(ROOT, "installer", "sfx")
     for f in ("7zSD.sfx", "7za.exe", "LICENSE-7zip.txt"):

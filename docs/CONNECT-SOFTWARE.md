@@ -67,30 +67,39 @@ full local reporting, and every punch still in your own database.
 
 ---
 
-## 1b. ID mapping - User / Student / Staff codes (no re-enrolling)
+## 1b. Model alignment - one map per group, not per person
 
-The old tool forced **device User ID = Admission Number** - meaning
-re-enrolling everyone when IDs didn't match. AdvAttend decouples them:
+The old tool forced **device User ID = Admission Number**. AdvAttend
+decouples the two - without making you map people one by one:
 
 - Keep **any** User ID (PIN) on the devices.
-- In **Connect → ID mapping**, map each person to the code your
-  software expects. The **kind** is a free label you choose:
-  `admission`, `student`, `employee`, `staff`, `roll`, or whatever
-  your software calls it.
-- Each relay destination has a **"Person ID to send"** setting:
-  - `Device User ID (PIN)` - as enrolled (default, zero change)
-  - `Mapped code: admission` (etc.) - send that person's mapped code
-- **No conflicts are possible:** one code can never belong to two
-  people (database-UNIQUE per kind, with a clear error message).
-  People without a mapping simply send their PIN - a punch is never
-  lost - and the original PIN always travels along as `{pin}`.
-- **Bulk:** CSV import (`user_id,kind,ext_id`) and CSV export - a
-  school with 500 students maps in one paste. Export first, edit in
-  Excel, import back.
+- Each user carries an **External code** field (admission no, employee
+  no, patient no...) plus **Class** and **Section** - Personnel -> Employee,
+  or one column in the users CSV import/export. No separate mapping
+  table to maintain.
+- Each relay destination holds a **group alignment** (schema-level):
 
-So the same punch can carry the **admission number** to the school
-app, the **employee number** to payroll and the **staff code** to the
-hospital system - all at once, from the same devices, no conflicts.
+| Setting | Meaning | Example |
+|---|---|---|
+| Model / type value | what your software calls that group | `patient`, `doctor`, `student` |
+| Unique-code column name | the site's code column for that model | `patient_id`, `admission_no` |
+| Code from | Device PIN or the person's External code | `ext` |
+
+- **One template serves every model** - put `{code_column}` in a KEY:
+
+```json
+{"{code_column}": "{code}", "type": "{type}", "name": "{name}", "ts": "{ts}"}
+```
+
+A Patient punch arrives as `{"patient_id": "P001", "type": "patient",
+...}`; a Doctor as `{"doctor_code": "D017", "type": "doctor", ...}` -
+same destination, same template, different models. People without an
+external code simply send their PIN - a punch is never lost - and the
+device PIN always travels as `{pin}`.
+
+So one site with **Patient / Doctor / Referrer / Contract / Staff**
+models in a single attendance table works out of the box: every group
+is a row in the alignment map, and the payload columns follow it.
 
 ---
 

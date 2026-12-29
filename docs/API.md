@@ -126,10 +126,13 @@ people in those groups are sent (empty = everyone - students and
 staff together). Students -> one endpoint, teachers + staff -> another,
 from the same devices.
 
-Person ID per destination (`id_source`): `pin` (device User ID as
-enrolled - default) or `link:<kind>` (the person's mapped external
-code of that kind, e.g. `link:admission`). Unmapped people fall back
-to their PIN; the original PIN is always available as `{pin}`.
+Model alignment per destination (`align`): a JSON map of group ids to
+ `{"type": ..., "col": ..., "from": "pin|ext"}` - the model name, the
+site's unique-code column and the code source FOR THAT GROUP (one map,
+never per person). Placeholders `{code}` `{type}` `{code_column}`
+(`{code_column}` also works in template KEYS), `{ext_code}` `{group}`
+`{subgroup}` `{class}` `{section}` `{pin}`. People without an external
+code fall back to their PIN.
 
 Headers sent: `Content-Type: application/json` plus your token in both
 `X-AdvAttend-Token` and `Authorization: Bearer`, plus any extra headers
@@ -142,28 +145,20 @@ you configure. Non-2xx or timeout re-queues the punch with backoff
   website_new_user_url, website_interval, website_batch,
   website_format (advattend|advanced-school|custom),
   website_custom_fields, website_dedup (all|first-daily),
-  website_id_source (pin|link:<kind>)`
+  website_align (group alignment map)`
 - `POST /api/website/test` - sends a test payload **in the configured
   format**
 - `POST /api/relays/save` - create/update an extra destination
   (`name, url, token, headers, format, custom_fields, dedup, enabled,
-  id_source, groups, id` for update)
+  groups, align, id` for update)
 - `POST /api/relays/delete` - `{"id": N}` (also drops its pending rows)
 - `POST /api/relays/test` - `{"id": N}` test ping in the target's format
 - `POST /api/outbox/flush` - flush the primary relay AND all targets
 - `GET /api/outbox?n=50` - queue rows with a `dest` label per destination
 
-### ID mapping endpoints (device user <-> your software's code)
-- `GET /api/links?kind=` - list mappings
-  `{"links":[{id, person_row, user_id, name, kind, ext_id, updated}],
-    "kinds":["admission", ...]}` (operator+)
-- `POST /api/links/save` - `{"user_id", "kind", "ext_id", "id"?}` upsert;
-  409 + a clear message when the code is already mapped to another
-  person (admin)
-- `POST /api/links/delete` - `{"id": N}` (admin)
-- `POST /api/links/import` - `{"csv": "user_id,kind,ext_id\n..."}` bulk
-  upsert, conflicts skipped and counted (admin)
-- `GET /api/links/export?kind=` - CSV download (operator+)
+Persons fields (v2.3.5): `ext_code`, `class`, `section` are accepted
+by `/api/persons/save`, returned by `/api/persons`, carried by the users
+CSV import/export and the users-pull sync.
 
 ---
 

@@ -1,5 +1,40 @@
 # AdvAttend - changelog
 
+## v2.3.5 - 2026-12-30 (SCHEMA-LEVEL MODEL ALIGNMENT - no per-person map)
+
+The per-person ID mapping table is GONE, replaced by a professional
+schema-level design: align each group once, never each person.
+
+- **Group alignment (per relay destination):** one map per group -
+  `{ "<group_id>": {"type": ..., "col": ..., "from": ...} }`:
+  - `type` - the model / user-type value your software expects
+    (patient, doctor, referrer, contract, student, staff...). Sent
+    as `{type}`; defaults to the group name.
+  - `col` - the unique-code **column name** your software uses for
+    that model (patient_id, doctor_code, admission_no). Sent as
+    `{code_column}`, so template KEYS are filled too - one template
+    serves every model on one site.
+  - `from` - `pin` (device User ID) or `ext` (the person's external
+    code field).
+- **New placeholders:** `{code}` (identity for that destination:
+  external code or PIN - never lost), `{type}`, `{code_column}`,
+  `{ext_code}`, `{group}`, `{subgroup}`, `{class}`, `{section}`.
+  The Advanced School format now sends `{code}` for uid/user_id.
+- **Person fields instead of a mapping table:** `ext_code`, `class`
+  and `section` are plain columns on users - in the person modal, the
+  users table (Ext code column), CSV import (`ext_code`, also accepts
+  `admission_no` / `employee_no` aliases) and export, and the
+  users-pull sync. Existing person_links data is migrated into
+  `ext_code` automatically on first boot.
+- **Removed:** the per-person ID mapping card + `/api/links*`
+  endpoints (v2.3.3 design) - superseded by this.
+- **Docs:** CONNECT-SOFTWARE.md and ADVANCED-SCHOOL-GUIDE.md rewritten
+  around the alignment workflow (multi-model sites: hospital with
+  Patient / Doctor / Referrer / Contract / Staff in one table).
+- Smoke test: **242 checks** (re-aligned: ext_code round-trip,
+  alignment stored, one template -> two model payloads, PIN fallback,
+  website_align, group routing kept).
+
 ## v2.3.4 - 2026-12-30 (STUDENTS + STAFF TOGETHER, ADVANCED SCHOOL REBRAND)
 
 AdvAttend now runs **student and staff (teacher / other user)

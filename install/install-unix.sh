@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================
-#  AdvAttend v2.3.4 - one-click setup for Linux / macOS
+#  AdvAttend v2.3.5 - one-click setup for Linux / macOS
 #  (the Unix counterpart of install-windows.bat / the Setup.exe)
 #
 #    sh install/install-unix.sh            install + auto-run + start

@@ -887,7 +887,7 @@ start();})();</script><div class="panel" id="panel-devices">
         </div>
         <div class="card">
           <table class="tbl" id="userTbl"><thead><tr>
-            <th>ID</th><th>Name</th><th>Group</th><th>Sub-group</th><th>Fingerprint</th><th>Face</th><th>Card</th><th>QR-PIN</th><th>Status</th><th style="width:120px"></th>
+            <th>ID</th><th>Name</th><th>Group</th><th>Sub-group</th><th>Ext code</th><th>Fingerprint</th><th>Face</th><th>Card</th><th>QR-PIN</th><th>Status</th><th style="width:120px"></th>
           </tr></thead><tbody id="userRows"></tbody></table>
         </div>
       </div>
@@ -1032,18 +1032,18 @@ start();})();</script><div class="panel" id="panel-devices">
         <div class="card" style="margin-bottom:12px">
           <div class="ch"><span>Software connectors - works with ANY brand</span><span class="chip" id="relayCount">0 targets</span></div>
           <div class="cb">
-<p style="font-size:12px;color:var(--ink-2);margin-bottom:10px">Connect AdvAttend to <b>any software, any brand</b> - Advanced School or any other school management system, HR &amp; payroll, hospital / clinic, ERP - all at the same time, and route each group separately (students to one endpoint, teachers &amp; staff to another). Pick a preset to fill the payload format, add extra destinations below (the primary relay lives in <b>Settings &rarr; Website relay</b>), and map your people&rsquo;s codes in the <b>ID mapping</b> card so the devices never need re-enrolling.</p>
+<p style="font-size:12px;color:var(--ink-2);margin-bottom:10px">Connect AdvAttend to <b>any software, any brand</b> - Advanced School or any other school management system, HR &amp; payroll, hospital / clinic, ERP - all at the same time, and route each group separately (students to one endpoint, teachers &amp; staff to another). Pick a preset to fill the payload format, add extra destinations below (the primary relay lives in <b>Settings &rarr; Website relay</b>), and align your groups once in the <b>Model alignment</b> editor - model name, code column and code source per group - so the devices never need re-enrolling and there is no per-person mapping to maintain.</p>
 <div class="grid2" style="gap:8px">
   <div class="card" style="margin:0"><div class="cb"><b>Advanced School</b><p style="font-size:11.5px;color:var(--ink-2)">For the Advanced School Management software (formerly Advanced School): format <code>{uid, user_id, t, ip, serial_number}</code>, one POST per punch, first punch per day. Put your Advanced School URL in the relay and set the device serial in its settings.</p><button class="btn blue" data-preset="advanced-school">Use preset</button></div></div>
-  <div class="card" style="margin:0"><div class="cb"><b>School ERP - any other brand</b><p style="font-size:11.5px;color:var(--ink-2)">Every other school management software: map your fields freely - <code>{"student_id":"{user_id}","class":"{device}"}</code> - and send admission numbers via ID mapping instead of re-enrolling.</p><button class="btn blue" data-preset="school">Use preset</button></div></div>
+  <div class="card" style="margin:0"><div class="cb"><b>School ERP - any other brand</b><p style="font-size:11.5px;color:var(--ink-2)">Every other school management software: one template for every model - <code>{"{code_column}":"{code}","type":"{type}","class":"{class}"}</code> - with each group aligned once (model name + code column).</p><button class="btn blue" data-preset="school">Use preset</button></div></div>
 </div>
 <div class="grid2" style="gap:8px;margin-top:8px">
-  <div class="card" style="margin:0"><div class="cb"><b>HR / payroll</b><p style="font-size:11.5px;color:var(--ink-2)">Custom template for employee systems: <code>{"employee_id":"{user_id}","timestamp":"{ts}","direction":"{punch}"}</code>. Works for any JSON API.</p><button class="btn blue" data-preset="hr">Use preset</button></div></div>
+  <div class="card" style="margin:0"><div class="cb"><b>HR / payroll</b><p style="font-size:11.5px;color:var(--ink-2)">Custom template for employee systems: <code>{"{code_column}":"{code}","type":"{type}","timestamp":"{ts}"}</code> - align each group once (model + code column). Works for any JSON API.</p><button class="btn blue" data-preset="hr">Use preset</button></div></div>
   <div class="card" style="margin:0"><div class="cb"><b>Hospital / clinic</b><p style="font-size:11.5px;color:var(--ink-2)">Separate date + time fields some HIS systems need: <code>{"staff_code":"{user_id}","date":"{date}","time":"{time}","ward":"{device}"}</code>.</p><button class="btn blue" data-preset="hospital">Use preset</button></div></div>
 </div>
 <p style="font-size:11.5px;color:var(--muted);margin:10px 0 0">Any other software too: REST pull, webhooks and API keys for machine-to-machine - full guide in <code>docs/CONNECT-SOFTWARE.md</code> and the step-by-step <code>docs/ADVANCED-SCHOOL-GUIDE.md</code> <button class="btn" data-docs="g-sync" style="margin-left:6px">Open docs</button></p>
 <div style="margin-top:12px"><b style="font-size:12.5px">Extra relay destinations</b> <span style="font-size:11.5px;color:var(--muted)">(each with its own URL, format, person ID, groups and dedup - all get every punch)</span></div>
-<table class="tbl"><thead><tr><th>Name</th><th>URL</th><th>Format</th><th>Person ID</th><th>Groups</th><th>Send</th><th>State</th><th style="width:210px"></th></tr></thead>
+<table class="tbl"><thead><tr><th>Name</th><th>URL</th><th>Format</th><th>Models</th><th>Groups</th><th>Send</th><th>State</th><th style="width:210px"></th></tr></thead>
 <tbody id="relayRows"></tbody></table>
 <details class="fg" style="margin-top:10px"><summary>Add / edit a destination</summary><div style="padding-top:10px">
 <div class="grid2">
@@ -1059,12 +1059,13 @@ start();})();</script><div class="panel" id="panel-devices">
 <div><label class="f">Send which punches<select class="inp mono" id="rtDedup"><option value="all">Every punch</option><option value="first-daily">First punch per day</option></select></label></div>
 </div>
 <div class="grid2" style="margin-top:8px">
-<div><label class="f">Person ID to send<select class="inp mono" id="rtIdSource"></select></div>
-<div style="align-self:end;font-size:11px;color:var(--muted)">Device PIN by default, or a mapped code (Admission No, Student ID, Employee No&hellip;) - manage them in the ID mapping card below.</div>
 </div>
+<div style="margin-top:8px"><label class="f">Group alignment (model name + code column per group - one map, not per person)</label>
+<div class="fbox" style="max-height:220px;overflow:auto"><table class="tbl" id="rtAlign"></table></div>
+<p style="font-size:11px;color:var(--muted);margin:6px 0 0">Empty = every group sends the device PIN with no model. The person&rsquo;s external code lives on the user (Personnel &rarr; Employee &rarr; External code).</p></div>
 <div style="margin-top:8px"><label class="f">Only send these groups (leave all unchecked = every person - students, teachers, staff)</label>
 <div id="rtGroups" style="display:flex;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:12px"></div></div>
-<div style="margin-top:8px" id="rtCustomWrap" hidden><label class="f">Custom field template (JSON)<textarea class="inp mono" id="rtCustom" rows="3" placeholder='{"employee_id":"{user_id}","timestamp":"{ts}"}'></textarea></label></div>
+<div style="margin-top:8px" id="rtCustomWrap" hidden><label class="f">Custom field template (JSON - placeholders in the Model alignment card above)<textarea class="inp mono" id="rtCustom" rows="3" placeholder='{"{code_column}":"{code}","type":"{type}","name":"{name}","ts":"{ts}"}'></textarea></label></div>
 <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
 <label style="display:flex;gap:6px;align-items:center;font-size:12px;font-weight:600"><input type="checkbox" id="rtEnabled" checked> Enabled</label>
 <input type="hidden" id="rtId">
@@ -1075,33 +1076,14 @@ start();})();</script><div class="panel" id="panel-devices">
           </div>
         </div>
         <div class="card" style="margin-bottom:12px">
-          <div class="ch"><span>ID mapping - device user &harr; your software&rsquo;s code</span><span class="chip" id="lkCount">0</span></div>
+          <div class="ch"><span>Model alignment - one map per destination, not per person</span><span class="chip">schema level</span></div>
           <div class="cb">
-<p style="font-size:12px;color:var(--ink-2);margin-bottom:10px">Your devices keep <b>any</b> User ID (PIN) - here you map each person to the code your software expects: <b>Admission No, Student ID, Employee No, Staff code</b> or any label you like (the &ldquo;kind&rdquo;). Each relay destination then chooses which code to send. One code can never belong to two people, so there are no conflicts - and people without a mapping simply send their PIN.</p>
-<div class="grid2" style="gap:8px;margin-bottom:10px">
-<div><label class="f">Person<select class="inp" id="lkPerson"></select></div>
-<div><label class="f">Code kind (e.g. admission, student, employee, staff)<input class="inp" id="lkKind" list="lkKinds" placeholder="admission"><datalist id="lkKinds"></datalist></label></div>
+<p style="font-size:12px;color:var(--ink-2)">Your software has many user models - <b>Patient, Doctor, Referrer, Contract, Staff, Student, Teacher</b> - each with its own type value and unique-code <b>column name</b>. Instead of mapping every person one by one, align <b>each group once</b> in the destination editor below (or in Settings &rarr; Website relay): the model name, the code column and where the code comes from. Everyone in that group then flows through automatically - categories, departments, classes and sections all included.</p>
+<p style="font-size:12px;color:var(--ink-2);margin-top:8px">The person&rsquo;s own code (admission / employee / patient number) is simply a field on the user - <b>Personnel &rarr; Employee &rarr; External code</b>, or one column in the users CSV import / export. No separate mapping table to maintain.</p>
+<div class="grid2" style="gap:8px;margin-top:4px">
+<div class="card" style="margin:0"><div class="cb"><b>How one template serves every model</b><p style="font-size:11.5px;color:var(--ink-2)">Write the payload once with <code>{code_column}</code> as a <b>key</b>: <code>{"{code_column}":"{code}","type":"{type}","name":"{name}","ts":"{ts}"}</code> &rarr; a Patient punch arrives as <code>{"patient_id":"P001","type":"patient",...}</code>, a Doctor as <code>{"doctor_code":"D017","type":"doctor",...}</code> - same template, every model.</p></div></div>
+<div class="card" style="margin:0"><div class="cb"><b>All placeholders</b><p style="font-size:11.5px;color:var(--ink-2)"><code>{code} {type} {code_column} {pin} {ext_code} {group} {subgroup} {class} {section} {name} {ts} {date} {time} {punch} {device} {device_ip} {device_sn}</code></p></div></div>
 </div>
-<div class="grid2" style="gap:8px">
-<div><label class="f">External code / ID in your software<input class="inp mono" id="lkExt" placeholder="e.g. ADM-2026-0417"></label></div>
-<div style="align-self:end;display:flex;gap:8px;flex-wrap:wrap">
-<button class="btn blue" id="lkSave">Save mapping</button>
-<button class="btn" id="lkCancel" hidden>Cancel edit</button>
-<input type="hidden" id="lkId">
-</div>
-</div>
-<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
-<select class="inp mono" id="lkFilter" style="width:auto;min-width:140px"><option value="">All kinds</option></select>
-<input class="inp" id="lkSearch" placeholder="Search person / code" style="width:200px">
-<button class="btn" id="lkExport">Export CSV</button>
-<span class="chip" id="lkShown">0</span>
-</div>
-<div class="fbox" style="max-height:260px;overflow:auto;margin-top:8px"><table><thead><tr><th>#</th><th>Person</th><th>Device PIN</th><th>Kind</th><th>Code</th><th>Updated</th><th style="width:130px"></th></tr></thead><tbody id="lkRows"></tbody></table></div>
-<details class="fg" style="margin-top:10px"><summary>Bulk import (CSV: user_id, kind, ext_id)</summary><div style="padding-top:8px">
-<p style="font-size:11.5px;color:var(--muted);margin:0 0 8px">One mapping per line - e.g. <code>1001,admission,ADM-2026-0417</code>. A header row is skipped; conflicting codes are skipped and reported. Export first, edit in Excel, import back.</p>
-<textarea class="inp mono" id="lkCsv" rows="4" placeholder="user_id,kind,ext_id"></textarea>
-<div style="margin-top:8px"><button class="btn blue" id="lkImport">Import CSV</button><span id="lkImportMsg" style="font-size:11.5px;color:var(--muted);margin-left:8px"></span></div>
-</div></details>
           </div>
         </div>
         <div class="cards c2">
@@ -1293,11 +1275,10 @@ start();})();</script><div class="panel" id="panel-devices">
 <div><label class="f">Payload format - speak any software's language</label><select id="webFormat" class="mono"><option value="advattend">AdvAttend standard (batch JSON)</option><option value="advanced-school">Advanced School (uid, user_id, t, ip, serial_number)</option><option value="custom">Custom template (map your own fields)</option></select></div>
 <div><label class="f">Send which punches</label><select id="webDedup" class="mono"><option value="all">Every punch (IN and OUT)</option><option value="first-daily">First punch per person per day (day-wise)</option></select></div>
 </div>
-<div id="webCustomWrap" hidden style="margin-top:8px"><label class="f">Custom field template (JSON - placeholders: {user_id} {name} {ts} {date} {time} {punch} {status} {device} {device_ip} {device_sn} {source} {pin})</label><textarea id="webCustom" class="mono" rows="3" style="width:100%" placeholder='{"employee_id":"{user_id}","timestamp":"{ts}","terminal":"{device}","direction":"{punch}"}'></textarea></div>
-<div class="grid2" style="margin-top:8px">
-<div><label class="f">Person ID to send</label><select id="webIdSource" class="mono"></select></div>
-<div style="align-self:end;font-size:11px;color:var(--muted)">Device PIN by default, or a mapped code (Admission No, Employee No&hellip;) - mappings live in <b>Connect &rarr; ID mapping</b>.</div>
-</div>
+<div id="webCustomWrap" hidden style="margin-top:8px"><label class="f">Custom field template (JSON - placeholders: {code} {type} {code_column} {pin} {ext_code} {group} {subgroup} {class} {section} {name} {ts} {date} {time} {punch} {status} {device} {device_ip} {device_sn} {source})</label><textarea id="webCustom" class="mono" rows="3" style="width:100%" placeholder='{"{code_column}":"{code}","type":"{type}","name":"{name}","ts":"{ts}"}'></textarea></div>
+<div style="margin-top:8px"><label class="f">Group alignment (model name + code column per group - one map, not per person)</label>
+<div class="fbox" style="max-height:220px;overflow:auto"><table class="tbl" id="webAlign"></table></div>
+<p style="font-size:11px;color:var(--muted);margin:6px 0 0">Empty = every group sends the device PIN with no model. The person&rsquo;s external code lives on the user (Personnel &rarr; Employee &rarr; External code).</p></div>
 <div style="margin-top:8px"><label class="f">Only send these groups (leave all unchecked = every person - students, teachers, staff)</label>
 <div id="webGroups" style="display:flex;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:12px"></div></div>
 <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
@@ -1323,13 +1304,14 @@ start();})();</script><div class="panel" id="panel-devices">
           <div class="right"><button class="btn blue" id="doctorRun">Run doctor</button></div>
         </div>
         <div class="card" style="margin-bottom:12px">
-          <div class="ch"><span>What&rsquo;s new in v2.3.4</span><span class="chip">release notes</span></div>
+          <div class="ch"><span>What&rsquo;s new in v2.3.5</span><span class="chip">release notes</span></div>
           <div class="cb"><ul style="font-size:12px;color:var(--ink-2);line-height:1.8;padding-left:18px">
+            <li><b>Schema-level model alignment (no per-person mapping):</b> removed the individual ID-map table. Each relay destination now carries <b>one alignment map per group</b> - the model / type value your software expects (patient, doctor, student, staff...), the site&rsquo;s unique-code <b>column name</b> and where the code comes from - and a single template with <code>{code}</code>, <code>{type}</code> and the <code>{code_column}</code> key serves every model at once. The person&rsquo;s own code is just a field on the user (<b>External code</b>, plus Class and Section) - editable in Personnel and included in the users CSV import/export.</li>
             <li><b>Students + staff in one system:</b> AdvAttend now runs <b>student and staff (teacher / other user) attendance at the same time</b> - every relay destination (and the primary relay) can be limited to chosen groups, so one destination gets the students (day-wise, admission numbers) and another gets the teachers &amp; staff (every punch, employee numbers), all from the same devices. Reports, month matrix, late / early and overtime work per group for everyone.</li>
             <li><b>Rebrand:</b> the school preset is now <b>Advanced School</b> (the software formerly named Advanced School) - same payload format, updated names everywhere (UI + docs). A full step-by-step guide ships in <code>docs/ADVANCED-SCHOOL-GUIDE.md</code>.</li>
-            <li><b>ID mapping (device user &harr; your software&rsquo;s code):</b> keep <b>any</b> User ID on the devices and map each person to the code your software expects - Admission No, Student ID, Employee No, Staff code or any label you like. Each relay destination picks which code to send; people without a mapping fall back to their PIN, and a code can never belong to two people (conflict-guarded, UNIQUE in the database). Manage in <b>Connect &rarr; ID mapping</b> with filters, search, CSV bulk import / export.</li>
+            <li><b>v2.3.3:</b> ID mapping - later replaced in v2.3.5 by the schema-level alignment below.</li>
             <li><b>Any brand, not just school:</b> the connectors UI is brand-neutral - Advanced School or <b>any other</b> school management brand, HR &amp; payroll, hospital / clinic, ERP - with a &ldquo;School ERP (any other brand)&rdquo; preset next to Advanced School.</li>
-            <li><b>Per-destination person ID:</b> every relay target (and the primary relay) has a &ldquo;Person ID to send&rdquo; setting - device PIN or any mapped code - so the same punch can carry the admission number to the school app and the employee number to payroll, with zero re-enrollment.</li>
+            <li><b>Per-destination group alignment:</b> every relay target (and the primary relay) carries ONE schema-level map per group - the model name (patient / doctor / student / staff&hellip;), the site&rsquo;s unique-code column name and where the code comes from - so the same punch can carry the admission number to the school app and the employee number to payroll, with zero per-person mapping.</li>
             <li><b>v2.3.2:</b> payload formats (Advanced School / custom template), day-wise first-punch mode, multiple relay destinations, connector presets, <code>docs/CONNECT-SOFTWARE.md</code>.</li>
             <li><b>v2.3.1 highlights:</b> month calendar matrix v2 (custom ranges, xlsx export), searchable select2-style dropdowns, group schedules, pro tables everywhere (pagination / filter / CSV), the all-new Schedules &amp; shifts planner, groups &amp; sub-groups, shift / holiday quick edit, plus all v2.2.6 fixes (mobile UI, delete options, multi-mode devices, DB indexes).</li>
             <li><b>Group schedules:</b> a weekly timetable per group (group / sub-group) - day on/off, multiple time slots, copy to working days, CSV export. Group hours are the DEFAULT in the planner and feed the attendance engine.</li>
@@ -1387,6 +1369,9 @@ start();})();</script><div class="panel" id="panel-devices">
       <label class="f">Birthday<input class="inp" type="date" id="pfBirthday"></label>
       <label class="f">Hired date<input class="inp" type="date" id="pfHired"></label>
       <label class="f">Employment type<select class="inp" id="pfEmpType"><option value=""></option><option>Official</option><option>Temporary</option><option>Probation</option><option>Contract</option></select></label>
+      <label class="f">External code (admission / employee / patient no)<input class="inp mono" id="pfExtCode" placeholder="e.g. ADM-2026-0417"></label>
+      <label class="f">Class<input class="inp" id="pfClass" placeholder="Class 6"></label>
+      <label class="f">Section<input class="inp" id="pfSection" placeholder="A / Rose"></label>
       <label class="f">Address<input class="inp" id="pfAddress" placeholder="Street, city"></label>
       <label class="f">Fingerprint templates<input class="inp" type="number" id="pfFp" min="0" max="10" value="0"></label>
       <label class="f">Face templates<input class="inp" type="number" id="pfFace" min="0" max="10" value="0"></label>
@@ -2247,6 +2232,7 @@ function fetchUsers(){
         '<td><span class="chip"><span class="dot" style="color:' + esc(p.cat_color || "#94a3b8") +
         ';background:currentColor"></span>' + esc(p.cat_name || "-") + '</span></td>' +
         '<td>' + esc(p.department || "-") + '</td>' +
+        '<td class="mono">' + esc(p.ext_code || "-") + '</td>' +
         '<td>' + (p.fp_enrolled ? '<span class="chip st-P">FP x' + p.fp_enrolled + '</span>' : '<span style="color:var(--muted)">-</span>') + '</td>' +
         '<td>' + (p.face_enrolled ? '<span class="chip st-P">Face</span>' : '<span style="color:var(--muted)">-</span>') + '</td>' +
         '<td class="mono">' + esc(p.card_no || "-") + '</td>' +
@@ -2294,6 +2280,9 @@ function openPerson(p){
   $("#pfBirthday").value = p ? (p.birthday || "") : "";
   $("#pfHired").value = p ? (p.hired_date || "") : "";
   $("#pfEmpType").value = p ? (p.employment_type || "") : "";
+  $("#pfExtCode").value = p ? (p.ext_code || "") : "";
+  $("#pfClass").value = p ? (p.class || "") : "";
+  $("#pfSection").value = p ? (p.section || "") : "";
   $("#pfAddress").value = p ? (p.address || "") : "";
   $("#pfFp").value = p ? (p.fp_enrolled || 0) : 0;
   $("#pfFace").value = p ? (p.face_enrolled || 0) : 0;
@@ -2319,6 +2308,8 @@ function openPerson(p){
       nickname: $("#pfNick").value, gender: $("#pfGender").value,
       birthday: $("#pfBirthday").value, hired_date: $("#pfHired").value,
       employment_type: $("#pfEmpType").value, address: $("#pfAddress").value,
+      ext_code: $("#pfExtCode").value, class: $("#pfClass").value,
+      section: $("#pfSection").value,
       active: $("#pfActive").checked ? 1 : 0,
       shift_id: $("#pfShift").value || null
     }}, function(j){
@@ -2696,7 +2687,6 @@ $("#weekendSave").onclick = function(){
 
 /* ---------- sync / connect any software ---------- */
 function loadSync(){
- loadLinks();
  loadWebsite();
   api("/api/templates", function(j){
     $("#syncLocal").textContent = j.base_url + "/ui";
@@ -2943,7 +2933,6 @@ function webFmtToggle(){
   $("#webCustomWrap").hidden = $("#webFormat").value !== "custom";
   $("#rtCustomWrap").hidden = $("#rtFormat").value !== "custom";
 }
-/* ---------- v2.3.3: ID mapping (device user <-> software code) ---------- */
 var _linkKinds = [], _linkRows = [];
 /* ---------- v2.3.4: per-group relay routing (students vs staff) -------- */
 var _catsCache = null;
@@ -2982,120 +2971,47 @@ function groupsLabel(v, cats){
     return n.length <= 2 ? n.join(", ") : (n.length + " groups");
   } catch(e){ return "all"; }
 }
-function populateIdSource(sel, val){
-  var el = $("#" + sel); if (!el) return;
-  if (typeof val !== "undefined" && val !== null) el.setAttribute("data-val", val);
-  val = el.getAttribute("data-val") || "pin";
-  var opt = '<option value="pin">Device User ID (PIN) - as enrolled</option>' +
-    _linkKinds.map(function(k){
-      return '<option value="link:' + esc(k) + '">Mapped code: ' + esc(k) + "</option>";
-    }).join("");
-  el.innerHTML = opt;
-  el.value = ([].concat(...el.options).map(o=>o.value).indexOf(val) >= 0) ? val : "pin";
-}
-function loadLinks(){
-  api("/api/links", function(j){
-    _linkRows = j.links || [];
-    _linkKinds = (j.kinds || []).slice();
-    ["admission","student","employee","staff"].forEach(function(s){
-      if (_linkKinds.indexOf(s) < 0) _linkKinds.push(s);
-    });
-    _linkKinds.sort();
-    $("#lkKinds").innerHTML = _linkKinds.map(function(k){
-      return '<option value="' + esc(k) + '">';
-    }).join("");
-    $("#lkFilter").innerHTML = '<option value="">All kinds</option>' +
-      _linkKinds.map(function(k){
-        return '<option value="' + esc(k) + '">' + esc(k) + "</option>";
-      }).join("");
-    populateIdSource("webIdSource");
-    populateIdSource("rtIdSource");
-    drawLinks();
-    api("/api/persons", function(p){
-      _Wpersons = p.persons || [];
-      /* values = device user_id (what /api/links/save expects),
-         not the person row id */
-      $("#lkPerson").innerHTML =
-        '<option value="">- select person -</option>' +
-        _Wpersons.map(function(pp){
-          return '<option value="' + esc(pp.user_id) + '">' +
-            esc(pp.name) + " (" + esc(pp.user_id) + ")</option>";
-        }).join("");
-    });
+/* ---------- v2.3.5: group ALIGNMENT (schema-level, per destination) ----
+   Each group gets: type (model name on the site), col (the site's
+   unique-code column name), from (pin | ext). One map per destination -
+   never per person. */
+function drawAlignRows(cid, val){
+  var el = $("#" + cid); if (!el) return;
+  if (typeof val !== "undefined" && val !== null) el.setAttribute("data-val", JSON.stringify(val || {}));
+  var v = {};
+  try { v = JSON.parse(el.getAttribute("data-val") || "{}") || {}; } catch(e){}
+  _cats(function(cats){
+    el.innerHTML = '<tr><th style="width:26%">Group (AdvAttend)</th>' +
+      '<th>Model / type value your software expects</th>' +
+      '<th>Unique-code column name</th><th style="width:130px">Code from</th></tr>' +
+      (cats.length ? cats.map(function(c){
+        var a = v[c.id] || {};
+        return '<tr><td><b>' + esc(c.name) + '</b></td>' +
+          '<td><input class="inp mono rtA-type" data-g="' + c.id + '" placeholder="e.g. patient" value="' + esc(a.type || "") + '"></td>' +
+          '<td><input class="inp mono rtA-col" data-g="' + c.id + '" placeholder="e.g. patient_id" value="' + esc(a.col || "") + '"></td>' +
+          '<td><select class="inp mono rtA-from" data-g="' + c.id + '">' +
+            '<option value="pin"' + (a.from !== "ext" ? " selected" : "") + '>Device PIN</option>' +
+            '<option value="ext"' + (a.from === "ext" ? " selected" : "") + '>External code</option>' +
+          '</select></td></tr>';
+      }).join("") : '<tr><td colspan="4" style="color:var(--muted)">no groups yet - create them in Personnel &rarr; Organization</td></tr>');
   });
 }
-function drawLinks(){
-  var kind = $("#lkFilter").value || "", q = ($("#lkSearch").value || "").toLowerCase();
-  var rows = _linkRows.filter(function(r){
-    if (kind && r.kind !== kind) return false;
-    if (q && ((r.name || "") + " " + (r.user_id || "") + " " + r.kind + " " +
-        (r.ext_id || "")).toLowerCase().indexOf(q) < 0) return false;
-    return true;
+function readAlignRows(cid){
+  var out = {};
+  $$("#" + cid + " .rtA-type").forEach(function(t){
+    var g = t.getAttribute("data-g");
+    var col = $$("#" + cid + " .rtA-col").filter(function(x){return x.getAttribute("data-g") === g;})[0];
+    var frm = $$("#" + cid + " .rtA-from").filter(function(x){return x.getAttribute("data-g") === g;})[0];
+    var e = {type: t.value.trim(), col: (col ? col.value.trim() : ""), from: (frm ? frm.value : "pin")};
+    if (e.type || e.col || e.from === "ext") out[g] = e;
   });
-  $("#lkCount").textContent = _linkRows.length + " mapping" + (_linkRows.length === 1 ? "" : "s");
-  $("#lkShown").textContent = rows.length + " shown";
-  $("#lkRows").innerHTML = rows.map(function(r){
-    return "<tr><td>" + r.id + "</td><td><b>" + esc(r.name || "?") +
-      "</b></td><td>" + esc(r.user_id || "?") + "</td><td>" + esc(r.kind) +
-      "</td><td class='mono'>" + esc(r.ext_id) + "</td><td>" +
-      esc(r.updated || "-") + "</td><td>" +
-      '<button class="btn" data-lkedit="' + r.id + '">Edit</button> ' +
-      '<button class="btn danger" data-lkdel="' + r.id + '">Del</button></td></tr>';
-  }).join("") || '<tr><td colspan="7" style="color:var(--muted)">no mappings yet - add one above (people without a mapping send their device PIN)</td></tr>';
-  $$("[data-lkedit]").forEach(function(b){ b.onclick = function(){
-    var r = _linkRows.filter(function(x){return x.id === +b.getAttribute("data-lkedit");})[0];
-    if (!r) return;
-    $("#lkId").value = r.id; $("#lkPerson").value = r.user_id || "";
-    $("#lkKind").value = r.kind; $("#lkExt").value = r.ext_id;
-    $("#lkCancel").hidden = false;
-  }; });
-  $$("[data-lkdel]").forEach(function(b){ b.onclick = function(){
-    api("/api/links/delete", {method:"POST", body:{id:+b.getAttribute("data-lkdel")}}, function(j){
-      if (j.ok){ toast("mapping deleted","ok"); loadLinks(); }
-    });
-  }; });
+  return out;
 }
-function lkClear(){
-  $("#lkId").value = ""; $("#lkPerson").value = ""; $("#lkKind").value = "";
-  $("#lkExt").value = ""; $("#lkCancel").hidden = true;
+function alignSummary(v){
+  var n = 0;
+  try { n = Object.keys(JSON.parse(v || "{}") || {}).length; } catch(e){}
+  return n ? (n + " model" + (n === 1 ? "" : "s")) : "-";
 }
-$("#lkSave").onclick = function(){
-  var uid = $("#lkPerson").value, kind = $("#lkKind").value.trim(),
-      ext = $("#lkExt").value.trim();
-  if (!uid || !kind || !ext){ toast("person, kind and code are all required","err"); return; }
-  api("/api/links/save", {method:"POST", body:{id: $("#lkId").value || null,
-    user_id: uid, kind: kind, ext_id: ext}}, function(j){
-    if (j.ok){ toast("mapping saved","ok"); lkClear(); loadLinks(); }
-    else toast(j.error || "save failed", "err");
-  });
-};
-$("#lkCancel").onclick = lkClear;
-$("#lkFilter").addEventListener("change", drawLinks);
-$("#lkSearch").addEventListener("input", drawLinks);
-$("#lkExport").onclick = function(){
-  var kind = $("#lkFilter").value || "";
-  var url = "/api/links/export" + (kind ? "?kind=" + encodeURIComponent(kind) : "");
-  fetch(url, {headers: {"X-Auth": TOKEN}}).then(function(r){ return r.text(); })
-   .then(function(t){
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([t], {type: "text/csv"}));
-    a.download = "id-mapping" + (kind ? "-" + kind : "") + ".csv";
-    a.click(); URL.revokeObjectURL(a.href);
-  });
-};
-$("#lkImport").onclick = function(){
-  var t = $("#lkCsv").value.trim();
-  if (!t){ toast("paste CSV rows first","err"); return; }
-  api("/api/links/import", {method:"POST", body:{csv: t}}, function(j){
-    if (j.ok){
-      $("#lkImportMsg").textContent = "added " + (j.added||0) + ", updated " +
-        (j.updated||0) + ", skipped " + (j.skipped||0);
-      toast("import done: +" + (j.added||0) + " / ~" + (j.updated||0) +
-            " / x" + (j.skipped||0), "ok");
-      loadLinks();
-    } else toast(j.error || "import failed", "err");
-  });
-};
 function loadWebsite(){
  api("/api/website", function(j){ var w=j.website;
   $("#webState").textContent = w.enabled ? "ON" : "off";
@@ -3112,7 +3028,9 @@ function loadWebsite(){
     $("#webCustom").value=window._presetApply.custom;
     window._presetApply=null;
   }
-  populateIdSource("webIdSource", w.id_source||"pin");
+  var _wa = {};
+  try { _wa = JSON.parse(w.align || "{}") || {}; } catch(e){}
+  drawAlignRows("webAlign", _wa);
   var _wg = [];
   try { _wg = JSON.parse(w.groups || "[]") || []; } catch(e){}
   drawGroupChecks("webGroups", _wg);
@@ -3136,15 +3054,13 @@ var FMT_LABEL = {advattend: "AdvAttend batch", "advanced-school": "Advanced Scho
 var DEDUP_LABEL = {all: "every punch", "first-daily": "first / day"};
 function loadRelayTargets(targets){
  $("#relayCount").textContent = (targets.length) + " target" + (targets.length===1?"":"s");
- var IDSRC_LABEL = function(v){ return v && v.indexOf("link:")===0 ?
-   "code: "+v.slice(5) : "PIN"; };
- $("#relayRows").innerHTML = targets.map(function(t){
+  $("#relayRows").innerHTML = targets.map(function(t){
   var st = t.enabled ? (t.last_error ? '<span class="chip st-A">error</span>'
     : (t.last_ok ? '<span class="chip st-P">ok '+esc(t.last_ok)+"</span>" : '<span class="chip">idle</span>'))
     : '<span class="chip st-A">off</span>';
   return "<tr><td><b>"+esc(t.name)+"</b></td>"+
    '<td class="mono" style="font-size:10.5px;word-break:break-all">'+esc(t.url)+"</td>"+
-   "<td>"+esc(FMT_LABEL[t.format]||t.format)+"</td><td>"+esc(IDSRC_LABEL(t.id_source||"pin"))+"</td><td>"+esc(groupsLabel(t.groups))+"</td><td>"+esc(DEDUP_LABEL[t.dedup]||t.dedup)+"</td>"+
+   "<td>"+esc(FMT_LABEL[t.format]||t.format)+"</td><td>"+esc(alignSummary(t.align))+"</td><td>"+esc(groupsLabel(t.groups))+"</td><td>"+esc(DEDUP_LABEL[t.dedup]||t.dedup)+"</td>"+
    "<td>"+st+"</td>"+
    '<td><button class="btn" data-rtest="'+t.id+'">Test</button> '+
    '<button class="btn" data-redit="'+t.id+'">Edit</button> '+
@@ -3162,7 +3078,9 @@ function loadRelayTargets(targets){
    $("#rtToken").value = t.token||""; $("#rtHeaders").value = t.headers||"{ }";
    $("#rtFormat").value = t.format||"advattend"; $("#rtDedup").value = t.dedup||"all";
    $("#rtCustom").value = t.custom_fields||""; $("#rtEnabled").checked = !!t.enabled;
-   populateIdSource("rtIdSource", t.id_source||"pin");
+   var _ta = {};
+   try { _ta = JSON.parse(t.align || "{}") || {}; } catch(e){}
+   drawAlignRows("rtAlign", _ta);
    var _tg = [];
    try { _tg = JSON.parse(t.groups || "[]") || []; } catch(e){}
    drawGroupChecks("rtGroups", _tg);
@@ -3176,13 +3094,15 @@ function loadRelayTargets(targets){
  }; });
  /* v2.3.4: keep the group checkboxes ready before the first edit */
  if (!$$("#rtGroups input[type=checkbox]").length) drawGroupChecks("rtGroups", []);
+ /* v2.3.5: same for the group alignment editor */
+ if (!$$("#rtAlign .rtA-type").length) drawAlignRows("rtAlign", {});
 }
 function rtClear(){
  $("#rtId").value=""; $("#rtName").value=""; $("#rtUrl").value=""; $("#rtToken").value="";
  $("#rtHeaders").value=""; $("#rtFormat").value="advattend"; $("#rtDedup").value="all";
  $("#rtCustom").value=""; $("#rtEnabled").checked=true; $("#rtCancel").hidden=true;
- populateIdSource("rtIdSource", "pin");
  drawGroupChecks("rtGroups", []);
+ drawAlignRows("rtAlign", {});
 }
 $("#rtSave").onclick=function(){
  var custom = $("#rtCustom").value.trim();
@@ -3194,7 +3114,7 @@ $("#rtSave").onclick=function(){
   token: $("#rtToken").value.trim(), headers: headers,
   format: $("#rtFormat").value, dedup: $("#rtDedup").value,
   custom_fields: custom, enabled: $("#rtEnabled").checked,
-  id_source: $("#rtIdSource").value,
+  align: readAlignRows("rtAlign"),
   groups: readGroupChecks("rtGroups")}}, function(j){
   if (j.ok){ toast("destination saved","ok"); rtClear(); loadWebsite(); }
   else toast("save failed: "+(j.error||"?"),"err");
@@ -3206,13 +3126,13 @@ var PRESETS = {
  "advanced-school": {format: "advanced-school", dedup: "first-daily", custom: "",
    note: "Advanced School preset: format {uid,user_id,t,ip,serial_number}, one POST per punch, first punch per day"},
  school: {format: "custom", dedup: "first-daily",
-   custom: '{"student_id":"{user_id}","name":"{name}","date":"{date}","time":"{time}","class":"{device}"}',
-   note: "School ERP preset (any brand): student_id template loaded - map admission numbers in the ID mapping card"},
+   custom: '{"{code_column}":"{code}","type":"{type}","name":"{name}","date":"{date}","time":"{time}","class":"{class}"}',
+   note: "School ERP preset (any brand): one template for every model - align each group in the destination editor (model name + code column), set External code on the users"},
  hr: {format: "custom", dedup: "all",
-   custom: '{"employee_id":"{user_id}","name":"{name}","timestamp":"{ts}","direction":"{punch}","device":"{device}"}',
+   custom: '{"{code_column}":"{code}","type":"{type}","name":"{name}","timestamp":"{ts}","direction":"{punch}","device":"{device}"}',
    note: "HR preset: custom template loaded - edit fields to match your software"},
  hospital: {format: "custom", dedup: "all",
-   custom: '{"staff_code":"{user_id}","date":"{date}","time":"{time}","ward":"{device}","terminal_ip":"{device_ip}"}',
+   custom: '{"{code_column}":"{code}","type":"{type}","date":"{date}","time":"{time}","ward":"{device}","terminal_ip":"{device_ip}"}',
    note: "Hospital preset: separate date/time fields - edit to match your HIS"}
 };
 $$("[data-preset]").forEach(function(b){ b.onclick = function(){
@@ -3231,7 +3151,7 @@ function webCollect(){
   website_batch: $("#webBatch").value.trim() || "50",
   website_format: $("#webFormat").value, website_dedup: $("#webDedup").value,
   website_custom_fields: $("#webCustom").value.trim(),
-  website_id_source: $("#webIdSource").value,
+  website_align: readAlignRows("webAlign"),
   website_groups: readGroupChecks("webGroups")};
 }
 $("#webSave").onclick=function(){ api("/api/website/save", {method:"POST", body:webCollect()}, function(j){ toast(j.ok?"Website relay saved":"Save failed", j.ok?"ok":"err"); loadWebsite(); }); };
@@ -3265,7 +3185,6 @@ function loadSettings(){
     $("#setAllowedIps").value = j.config.allowed_ips || "";
   });
   /* v2.3.2: the Website relay + Outbox cards live on this tab */
-  loadLinks();
   loadWebsite();
   /* v2.2.5 - access from the network */
   api("/api/laninfo", function(j){

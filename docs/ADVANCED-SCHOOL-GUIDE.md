@@ -14,7 +14,7 @@ Advanced School Management software (and anything else).
      |                                       |
   STUDENT punches                         STAFF punches
   day-wise first punch                   every punch (IN + OUT)
-  admission numbers                      employee numbers
+  admission numbers (ext codes)          employee numbers (ext codes)
      |                                       |
   Advanced School                        Advanced School (staff
   (student attendance)                    module) / HR / payroll
@@ -72,19 +72,19 @@ Console → **Device → Device Control** → Add device.
 - Simulator devices (demo) can stay enabled or off - they only add
   demo punches.
 
-## Step 4 - Map IDs (admission no for students, employee no for staff)
+## Step 4 - External codes + group alignment (once, not per person)
 
-Console → **Connect → ID mapping**.
+Students and staff keep **any** User ID on the devices. Two things
+replace the old per-person mapping:
 
-- **Kind** is a free label - use `admission` for students and
-  `employee` for staff (or whatever Advanced School calls them).
-- Add one mapping: pick the person, kind `admission`, paste the
-  admission number. Repeat - or use **Bulk import CSV**
-  (`user_id,kind,ext_id`, e.g. `1001,admission,ADM-2026-0417`).
-- Export CSV → edit in Excel → import back is the fast path for
-  hundreds of students.
-- Conflicts are impossible: one code can never belong to two people;
-  unmapped people simply send their device PIN (nothing is lost).
+1. **External code on each user** - Console -> Personnel -> Employee.
+   Fill **External code** (the admission no for students, employee no
+   for staff) plus **Class** and **Section**. In bulk: Users ->
+   Import CSV with a column `ext_code` (admission_no / employee_no
+   also accepted). The users table shows the Ext code column.
+2. **Group alignment per destination** - done once in Step 5 / 6:
+   for each group you set the model name your software expects and
+   the code column it uses. There is no per-person mapping screen at all.
 
 ## Step 5 - Connect Advanced School (student attendance)
 
@@ -97,7 +97,7 @@ target below):
 | Website punch receiver URL | your Advanced School attendance endpoint (the URL their old tool called `SiteURL`) |
 | Payload format | **Advanced School** (`{uid, user_id, t, ip, serial_number}`) |
 | Send which punches | **First punch per person per day** (day-wise) |
-| Person ID to send | `Mapped code: admission` |
+| Group alignment (Student row) | type `student`, column `admission_no`, code from **External code** |
 | Only send these groups | **Student** |
 | Enable relay | on → Save → **Test now** |
 
@@ -108,8 +108,8 @@ On the Advanced School side (same settings their old tool needed):
    - Attendance Type: **Day Wise**
    - **Biometric Enable**: checked
    - **Device Serial Numbers**: your devices' serials, comma-separated.
-3. Students appear with their admission numbers (that's what Step 4
-   sends as `user_id`).
+3. Students appear with their admission numbers (Step 4's external
+   codes, sent as `{code}`).
 
 ## Step 6 - Staff attendance at the SAME time
 
@@ -121,9 +121,9 @@ Teachers and other staff keep full IN/OUT history for payroll. Console
 | Name | `Staff attendance` |
 | Punch receiver URL | your staff endpoint (Advanced School staff module, HR, payroll...) |
 | Payload format | **Custom template** |
-| Custom template | `{"employee_id":"{user_id}","name":"{name}","timestamp":"{ts}","direction":"{punch}","device":"{device}"}` |
+| Custom template | `{"{code_column}":"{code}","type":"{type}","name":"{name}","timestamp":"{ts}","direction":"{punch}"}` |
 | Send which punches | **Every punch** |
-| Person ID to send | `Mapped code: employee` |
+| Group alignment (Teacher + Staff rows) | type `teacher` / `staff`, column `employee_no`, code from **External code** |
 | Only send these groups | **Teacher + Staff** (check both) |
 | Enabled | on → Save destination → Test |
 
@@ -167,7 +167,7 @@ Everything works per group, for every person:
 | Symptom | Fix |
 |---|---|
 | Advanced School shows nothing | Connect → Sync log: red rows? Check URL/token; Test now; check device serials in Advanced School settings |
-| Wrong code sent | Connect → ID mapping: check the person's kind + the destination's Person ID |
+| Wrong code sent | Personnel → Employee: the person's External code; then the destination's group alignment (model / column / code from) |
 | Students arriving on the staff endpoint | Destination's group checkboxes - uncheck what shouldn't be there |
 | Punch lost while site down | Nothing to do - the Outbox delivers it when the site returns (see Settings → Outbox) |
 | Two people ended up with same code | Impossible by design - the console rejects it with a 409 conflict message |
@@ -178,7 +178,8 @@ Everything works per group, for every person:
 |---|---|
 | Groups (Student / Teacher / Staff) | Personnel → Organization |
 | People (students + staff) | Personnel → Employee / Users |
-| ID mapping (admission / employee no) | Connect → ID mapping |
+| External codes (admission / employee no) | Personnel → Employee (+ CSV import/export) |
+| Model alignment (per destination) | The destination editor (Connect) or Settings → Website relay |
 | Advanced School connection | Settings → Website relay or Connect → Software connectors |
 | Student vs staff routing | group checkboxes on each destination |
 | Offline queue | Settings → Outbox |

@@ -463,94 +463,98 @@ r = req("POST", "/api/relays/delete", {"id": _tid}, headers=H)
 assert r.get("ok"), "relays/delete failed"
 PASS += 1; print("[OK] POST /api/relays/delete (target removed)")
 
-# 24c. v2.3.3 ID MAPPING - device user <-> external code
-_MAPU = "3301%03d" % (_N % 1000)
+# 24c. v2.3.5 GROUP ALIGNMENT - schema-level, one map per group,
+# no per-person mapping. Two models (patient / doctor) share ONE
+# template via {code_column} + {type} + {code}.
+_cats = req("GET", "/api/categories", headers=H).get("categories", [])
+_stu = [c["id"] for c in _cats if c["name"].lower() == "student"]
+_tea = [c["id"] for c in _cats if c["name"].lower() == "teacher"]
+assert _stu and _tea, "default Student / Teacher groups missing: %s" % _cats
+_AU, _BU = "4401%03d" % (_N % 1000), "4402%03d" % (_N % 1000)
 r = req("POST", "/api/persons/save",
-        {"user_id": _MAPU, "name": "Map Person"}, headers=H)
-assert r.get("ok"), "person create failed for mapping test"
+        {"user_id": _AU, "name": "Align Student", "category_id": _stu[0],
+         "ext_code": "ADM-4401", "class": "Class 6", "section": "A"}, headers=H)
+assert r.get("ok"), "student create failed"
 r = req("POST", "/api/persons/save",
-        {"user_id": _MAPU + "9", "name": "Map Person 2"}, headers=H)
-assert r.get("ok"), "second person create failed"
-r = req("POST", "/api/links/save",
-        {"user_id": _MAPU, "kind": "admission", "ext_id": "ADM-77"},
-        headers=H)
-assert r.get("ok"), "links/save failed: %s" % json.dumps(r)[:300]
-PASS += 1; print("[OK] POST /api/links/save (admission mapping created)")
-# conflict guard: the same code must never belong to two people
-r = req("POST", "/api/links/save",
-        {"user_id": _MAPU + "9", "kind": "admission", "ext_id": "ADM-77"},
-        headers=H, expect=409)
-assert not r.get("ok") and "conflict" in str(r.get("error", "")), \
-    "duplicate ext_id accepted: %s" % json.dumps(r)[:200]
-PASS += 1; print("[OK] links conflict guard: same code rejected (409)")
+        {"user_id": _BU, "name": "Align Teacher", "category_id": _tea[0],
+         "ext_code": "EMP-4402"}, headers=H)
+assert r.get("ok"), "teacher create failed"
+_pr = req("GET", "/api/persons?limit=500", headers=H)
+_p1 = [p for p in _pr.get("persons", []) if p["user_id"] == _AU][0]
+assert _p1.get("ext_code") == "ADM-4401" and _p1.get("class") == "Class 6" \
+    and _p1.get("section") == "A", "ext_code/class/section not round-tripped: %s" % _p1
+PASS += 1; print("[OK] persons save/get round-trip (ext_code, class, section)")
 
-r = req("GET", "/api/links", headers=H)
-_row = [l for l in r.get("links", []) if l["ext_id"] == "ADM-77"]
-assert _row and _row[0]["user_id"] == _MAPU and \
-    "admission" in (r.get("kinds") or []), "links listing broken"
-PASS += 1; print("[OK] GET /api/links (rows + kinds)")
-
-# relay target that sends the MAPPED code + template using {pin}
+_align = {str(_stu[0]): {"type": "student", "col": "admission_no",
+                          "from": "ext"},
+          str(_tea[0]): {"type": "teacher", "col": "employee_no",
+                         "from": "ext"}}
 r = req("POST", "/api/relays/save",
-        {"name": "Map HR", "url": "http://127.0.0.1:9399/map",
+        {"name": "Any-model site", "url": "http://127.0.0.1:9399/aligned",
          "format": "custom",
-         "custom_fields": '{"student":"{user_id}","pin":"{pin}"}',
-         "dedup": "all", "id_source": "link:admission"}, headers=H)
+         "custom_fields": '{"{code_column}":"{code}","type":"{type}",'
+                           '"name":"{name}","ts":"{ts}","group":"{group}",'
+                           '"class":"{class}"}',
+         "dedup": "all", "align": _align}, headers=H)
+assert r.get("ok"), "relays/save with align failed: %s" % \
+    json.dumps(r)[:300]
 _tid2 = [t for t in r.get("targets", [])
-         if t["name"] == "Map HR"][0]["id"]
-assert [t for t in r.get("targets", [])
-        if t["id_source"] == "link:admission"], "id_source not saved"
-req("POST", "/api/punch",
-    {"user_id": _MAPU, "ts": _t.strftime("%Y-%m-%d 11:00:00"),
-     "punch": 0, "device": "Main Gate IN"}, headers=H)
+         if t["name"] == "Any-model site"][0]["id"]
+_got = json.loads([t for t in r.get("targets", [])
+                  if t["id"] == _tid2][0]["align"])
+assert _got == _align, "alignment not stored: %s" % _got
+PASS += 1; print("[OK] relays/save stores group alignment (schema-level)")
+
+req("POST", "/api/punch", {"user_id": _AU,
+    "ts": _t.strftime("%Y-%m-%d 14:00:00"), "punch": 0,
+    "device": "Main Gate IN"}, headers=H)
+req("POST", "/api/punch", {"user_id": _BU,
+    "ts": _t.strftime("%Y-%m-%d 14:01:00"), "punch": 0,
+    "device": "Main Gate IN"}, headers=H)
+req("POST", "/api/punch", {"user_id": "1001",
+    "ts": _t.strftime("%Y-%m-%d 14:02:00"), "punch": 0,
+    "device": "Main Gate IN"}, headers=H)   # no ext_code -> PIN
 _t.sleep(1.0)
 r = req("POST", "/api/outbox/flush", {"limit": 100}, headers=H)
 assert r.get("ok"), "flush failed: %s" % json.dumps(r)[:200]
-_mp = _hits.get("/map", [])
-assert any(h.get("student") == "ADM-77" for h in _mp), \
-    "mapped code not sent: %s" % (_mp[-3:] if _mp else [])
-_h = [h for h in _mp if h.get("student") == "ADM-77"][-1]
-assert _h.get("pin") == _MAPU, "original PIN lost: %s" % _h
-PASS += 1; print("[OK] relay target id_source=link:admission -> code sent, "
-                 "PIN preserved")
+_al = _hits.get("/aligned", [])
+_stu_hit = [h for h in _al if h.get("admission_no") == "ADM-4401"]
+_tea_hit = [h for h in _al if h.get("employee_no") == "EMP-4402"]
+assert _stu_hit and _stu_hit[0].get("type") == "student" and \
+    _stu_hit[0].get("class") == "Class 6", \
+    "student alignment broken: %s" % (_al[-4:] if _al else [])
+assert _tea_hit and _tea_hit[0].get("type") == "teacher", \
+    "teacher alignment broken: %s" % (_al[-4:] if _al else [])
+assert not any("admission_no" in h and h.get("type") == "teacher"
+               for h in _al), "columns leaked across models"
+PASS += 1; print("[OK] one template serves two models: "
+                 "admission_no=student, employee_no=teacher")
 
-# unmapped person -> falls back to PIN (never lost)
-req("POST", "/api/punch",
-    {"user_id": "1001", "ts": _t.strftime("%Y-%m-%d 11:30:00"),
-     "punch": 0, "device": "Main Gate IN"}, headers=H)
-_t.sleep(1.0)
-r = req("POST", "/api/outbox/flush", {"limit": 100}, headers=H)
-_mp2 = _hits.get("/map", [])
-assert any(h.get("student") == "1001" and h.get("pin") == "1001"
-           for h in _mp2), "unmapped fallback broken: %s" % _mp2[-3:]
-PASS += 1; print("[OK] unmapped person falls back to PIN")
+_pin_hit = [h for h in _al if h.get("type") in ("Student", "student")
+            and "admission_no" in h]
+_anycode = [h for h in _al if "1001" in list(h.values())]
+assert _anycode, "person without ext_code lost (should fall back to PIN): %s" \
+    % (_al[-4:] if _al else [])
+PASS += 1; print("[OK] person without ext_code falls back to PIN")
 
-r = req("POST", "/api/links/import",
-        {"csv": "user_id,kind,ext_id\n%s,admission,ADM-99\n%s,employee,"
-               "EMP-%d\n%s,admission,ADM-88\n"
-               % (_MAPU, _MAPU, _N % 999, _MAPU + "9")}, headers=H)
-assert r.get("ok") and r.get("added", 0) >= 2 and r.get("updated", 0) >= 1, \
-    "links/import failed: %s" % json.dumps(r)[:300]
-PASS += 1; print("[OK] POST /api/links/import (+%d / ~%d / x%d)"
-                 % (r.get("added", 0), r.get("updated", 0),
-                    r.get("skipped", 0)))
+# alignment survives edit round-trip
+r = req("POST", "/api/website/save",
+        {"website_enabled": False, "website_align": _align}, headers=H)
+assert r.get("website", {}).get("align"), "website_align not stored"
+_r2 = json.loads(r["website"]["align"])
+assert _r2.get(str(_stu[0]), {}).get("col") == "admission_no", _r2
+PASS += 1; print("[OK] website_align stored on the primary relay")
 
-r = req("POST", "/api/links/delete", {"id": _row[0]["id"]}, headers=H)
-assert r.get("ok"), "links/delete failed"
-for _pu in (_MAPU, _MAPU + "9"):
+for _pu in (_AU, _BU):
     _pr = req("GET", "/api/persons?limit=500", headers=H)
     _pid = [p["id"] for p in _pr.get("persons", [])
             if p["user_id"] == _pu]
     if _pid:
         req("POST", "/api/persons/delete", {"id": _pid[0]}, headers=H)
 req("POST", "/api/relays/delete", {"id": _tid2}, headers=H)
-PASS += 1; print("[OK] links/relays cleanup")
+PASS += 1; print("[OK] alignment test cleanup")
 
 # 24d. v2.3.4 GROUP ROUTING - students vs staff on one AdvAttend
-_cats = req("GET", "/api/categories", headers=H).get("categories", [])
-_stu = [c["id"] for c in _cats if c["name"].lower() == "student"]
-_tea = [c["id"] for c in _cats if c["name"].lower() in ("teacher", "staff")]
-assert _stu and _tea, "default Student / Teacher groups missing: %s" % _cats
 _SU, _TU = "6101%03d" % (_N % 1000), "6102%03d" % (_N % 1000)
 req("POST", "/api/persons/save",
     {"user_id": _SU, "name": "Route Student", "category_id": _stu[0]},

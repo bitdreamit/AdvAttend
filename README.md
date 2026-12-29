@@ -1,4 +1,4 @@
-# AdvAttend v2.3.4
+# AdvAttend v2.3.5
 
 World-class attendance MIDDLEWARE:
 
@@ -26,7 +26,7 @@ embedded web console, SQLite storage and auto-start. Built on the
 
 ## Use it
 
-**Windows - the easy way:** run `AdvAttend-Setup-v2.3.4.exe`
+**Windows - the easy way:** run `AdvAttend-Setup-v2.3.5.exe`
 (one file: installs, auto-runs at logon, opens the console - no Python
 needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 
@@ -34,7 +34,7 @@ needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 `install\install-windows.bat` to register auto-run + Start Menu).
 
 **Linux / macOS:** `sh install/install-unix.sh` (auto-start, health
-check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.3.4.deb`
+check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.3.5.deb`
 then `advattend setup`.
 
 **Console:** http://127.0.0.1:9236/ui - first login `admin` / `admin123`.
@@ -44,7 +44,21 @@ website receiver URL + token, tick Enable, and every punch flows to
 your site; when the site is down the punches wait in the **Outbox**
 (SQLite) and retry automatically.
 
-## New in v2.3.4 - students + staff together, Advanced School rebrand
+## New in v2.3.5 - schema-level model alignment (no per-person mapping)
+
+- **Group alignment instead of per-person mapping:** each relay destination
+  carries ONE map per group - the model/type value your software expects
+  (patient, doctor, student, staff...), the site's unique-code **column name**
+  (patient_id, admission_no, employee_no) and where the code comes from.
+  A single template with `{code}`, `{type}` and the **`{code_column}` key**
+  serves every model at once: one payload arrives as `{"patient_id": "P001",
+  "type": "patient"}`, another as `{"doctor_code": "D017", "type": "doctor"}`.
+- **Person codes are plain fields:** each user has an **External code**
+  (admission / employee / patient number) plus Class and Section - editable
+  in Personnel, in the users CSV import/export and in the users-pull sync.
+- **v2.3.4:** group routing (students to one endpoint, staff to another)
+  + Advanced School rebrand. **v2.3.3:** (per-person ID mapping - replaced
+  by this schema-level design).
 
 - **Students AND staff in one system:** every relay destination (and the
   primary relay) can be limited to chosen **groups** - students to one

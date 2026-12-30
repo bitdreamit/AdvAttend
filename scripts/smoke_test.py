@@ -337,6 +337,15 @@ class _MockWeb(BaseHTTPRequestHandler):
 _mw = HTTPServer(("127.0.0.1", 9399), _MockWeb)
 threading.Thread(target=_mw.serve_forever, daemon=True).start()
 
+def _punch_hits():
+    """All bodies POSTed to any /punch* path - including the keyed
+    v2.3.8 form (/punch?key=...) the relay now uses automatically."""
+    out = []
+    for k, v in _hits.items():
+        if k.split("?")[0] == "/punch":
+            out.extend(v)
+    return out
+
 r = req("POST", "/api/website/save",
         {"website_enabled": True,
          "website_url": "http://127.0.0.1:9399/punch",
@@ -361,11 +370,12 @@ _t.sleep(1.0)
 r = req("POST", "/api/outbox/flush", {"limit": 100}, headers=H)
 assert r.get("ok"), "outbox flush failed: %s" % json.dumps(r)[:200]
 _t.sleep(0.5)
-assert len(_hits["punch"]) >= 1 and \
-    any(len(b.get("records", [])) >= 1 for b in _hits["punch"]), \
+_ph = _punch_hits()
+assert len(_ph) >= 1 and \
+    any(len(b.get("records", [])) >= 1 for b in _ph), \
     "mock website received no relay batch"
 PASS += 1; print("[OK] outbox flushed -> mock website got %d batch(es)"
-                 % len(_hits["punch"]))
+                 % len(_ph))
 
 r = req("POST", "/api/website/users-pull", {}, headers=H)
 assert r.get("ok"), "users pull failed: %s" % json.dumps(r)[:200]
@@ -406,7 +416,7 @@ req("POST", "/api/punch",
 _t.sleep(1.0)
 r = req("POST", "/api/outbox/flush", {"limit": 100}, headers=H)
 assert r.get("ok"), "flush failed: %s" % json.dumps(r)[:200]
-_ss = [b for b in _hits["punch"] if "records" not in b]
+_ss = [b for b in _punch_hits() if "records" not in b]
 assert _ss, "advanced-school single-object POST missing"
 _p = _ss[-1]
 assert set(_p.keys()) == {"uid", "user_id", "t", "ip", "serial_number"}, \
@@ -469,6 +479,34 @@ PASS += 1; print("[OK] POST /api/relays/test -> target test ping")
 r = req("POST", "/api/relays/delete", {"id": _tid}, headers=H)
 assert r.get("ok"), "relays/delete failed"
 PASS += 1; print("[OK] POST /api/relays/delete (target removed)")
+
+# 24b-2. v2.3.8 SITE KEY (?key=... auto-appended for the Advanced
+# School format) - the smart-academy endpoint checks
+# $config['biometric_key'] via hash_equals(?key=...).
+r = req("POST", "/api/relays/save",
+        {"name": "Keyed school", "url": "http://127.0.0.1:9399/keyed",
+         "token": "advatt_test_key_123", "format": "advanced-school",
+         "dedup": "all", "enabled": True}, headers=H)
+_ktid = [t for t in r.get("targets", [])
+         if t["name"] == "Keyed school"][0]["id"]
+req("POST", "/api/punch",
+    {"user_id": "2210", "ts": _t.strftime("%Y-%m-%d 10:30:00"),
+     "punch": 0, "device": "Main Gate IN"}, headers=H)
+_t.sleep(1.0)
+r = req("POST", "/api/outbox/flush", {"limit": 100}, headers=H)
+assert r.get("ok"), "flush failed: %s" % json.dumps(r)[:200]
+_khits = [k for k in _hits if k.startswith("/keyed")]
+assert _khits, "keyed target received nothing"
+assert any("key=advatt_test_key_123" in k for k in _khits), \
+    "site key not auto-appended as ?key=: %s" % _khits
+_kbody = _hits[_khits[0]][-1]
+assert set(_kbody.keys()) == {"uid", "user_id", "t", "ip",
+                              "serial_number"}, _kbody
+PASS += 1; print("[OK] advanced-school target sends ?key=<site key> "
+                 "automatically (%s)" % _khits[0])
+r = req("POST", "/api/relays/delete", {"id": _ktid}, headers=H)
+assert r.get("ok"), "keyed target delete failed"
+PASS += 1
 
 # 24c. v2.3.5 GROUP ALIGNMENT - schema-level, one map per group,
 # no per-person mapping. Two models (patient / doctor) share ONE

@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  AdvAttend v2.3.7 - Windows uninstall
+REM  AdvAttend v2.3.8 - Windows uninstall
 REM  Removes auto-run, the optional service, the firewall rule
 REM  and the shortcuts. Does NOT delete your attendance data.
 REM  Run as Administrator for the service step.

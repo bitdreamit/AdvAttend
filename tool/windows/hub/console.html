@@ -1051,7 +1051,7 @@ start();})();</script><div class="panel" id="panel-devices">
 <div><label class="f">Punch receiver URL (POST)<input class="inp mono" id="rtUrl" placeholder="https://yoursoftware.com/api/attendance"></label></div>
 </div>
 <div class="grid2" style="margin-top:8px">
-<div><label class="f">Token (X-AdvAttend-Token + Bearer)<input class="inp mono" id="rtToken" placeholder="secret"></label></div>
+<div><label class="f">Site key / token (for Advanced School format this is $config['biometric_key'] - sent automatically as ?key=...; a different key per destination = per school)<input class="inp mono" id="rtToken" placeholder="e.g. advatt_9c4f30a5..."></label></div>
 <div><label class="f">Extra headers (JSON)<input class="inp mono" id="rtHeaders" placeholder='{"X-Key":"value"}'></label></div>
 </div>
 <div class="grid2" style="margin-top:8px">
@@ -1272,7 +1272,7 @@ start();})();</script><div class="panel" id="panel-devices">
 </div></details>
 <div class="grid2">
 <div><label class="f">Website punch receiver URL (POST)</label><input id="webUrl" class="mono" style="width:100%" placeholder="https://yoursite.com/advattend/punch"></div>
-<div><label class="f">Token (sent as X-AdvAttend-Token + Bearer)</label><input id="webToken" class="mono" style="width:100%" placeholder="secret token"></div>
+<div><label class="f">Site key / token (Advanced School format: $config['biometric_key'] - sent automatically as ?key=...)</label><input id="webToken" class="mono" style="width:100%" placeholder="e.g. advatt_9c4f30a5..."></div>
 </div>
 <div class="grid2" style="margin-top:8px">
 <div><label class="f">Users list URL (GET - website sends users to the hub)</label><input id="webUsers" class="mono" style="width:100%" placeholder="https://yoursite.com/advattend/users"></div>
@@ -1315,8 +1315,9 @@ start();})();</script><div class="panel" id="panel-devices">
           <div class="right"><button class="btn blue" id="doctorRun">Run doctor</button></div>
         </div>
         <div class="card" style="margin-bottom:12px">
-          <div class="ch"><span>What&rsquo;s new in v2.3.7</span><span class="chip">release notes</span></div>
+          <div class="ch"><span>What&rsquo;s new in v2.3.8</span><span class="chip">release notes</span></div>
           <div class="cb"><ul style="font-size:12px;color:var(--ink-2);line-height:1.8;padding-left:18px">
+            <li><b>Site key auth for Advanced School:</b> the updated site endpoint checks $config['biometric_key'] as <code>?key=...</code> - AdvAttend now sends the destination's <b>Site key / token</b> automatically (Advanced School format only; one key per destination = per school, different keys at the same time). Test buttons use the same URL.</li>
             <li><b>Distinct gate sounds:</b> check-in = one high beep, check-out = two low beeps - recognisable without looking at the screen (the sound toggle plays both).</li>
             <li><b>Full integration documentation:</b> <code>docs/ADVANCED-SCHOOL-INTEGRATION.md</code> - user + technical process for the Advanced School Management CodeIgniter source: the <code>/biometric</code> endpoint, payload spec, the site&rsquo;s own student / staff lookup SQL, <code>student_attendences</code> vs <code>staff_attendance</code> tables, response codes, curl tests, staff in/out-time customisation and troubleshooting.</li>
             <li><b>Full smart-school &rarr; advanced-school rebrand (code level):</b> the payload format id, constants and every label are now <code>advanced-school</code> / <code>ADVANCED_SCHOOL_*</code>; old configs migrate automatically on boot - nothing breaks.</li>

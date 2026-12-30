@@ -1,0 +1,2 @@
+55e4d4388c4598e1eb51e4caebf388b2d08466314d5cfdb8feabd1633c2b2f8f  AdvAttend-Setup-v2.3.8.exe
+28609647bdda75bbfceac86b30752307158db0ffc36ec79b73f6087c63e207c8  AdvAttend-v2.3.8.deb

@@ -1,4 +1,4 @@
-# AdvAttend v2.3.7
+# AdvAttend v2.3.8
 
 World-class attendance MIDDLEWARE:
 
@@ -27,7 +27,7 @@ embedded web console, SQLite storage and auto-start. Built on the
 
 ## Use it
 
-**Windows - the easy way:** run `AdvAttend-Setup-v2.3.7.exe`
+**Windows - the easy way:** run `AdvAttend-Setup-v2.3.8.exe`
 (one file: installs, auto-runs at logon, opens the console - no Python
 needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 
@@ -35,7 +35,7 @@ needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 `install\install-windows.bat` to register auto-run + Start Menu).
 
 **Linux / macOS:** `sh install/install-unix.sh` (auto-start, health
-check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.3.7.deb`
+check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.3.8.deb`
 then `advattend setup`.
 
 **Console:** http://127.0.0.1:9236/ui - first login `admin` / `admin123`.
@@ -44,6 +44,20 @@ events) and - in the Connect tab - the **Website relay** card: set your
 website receiver URL + token, tick Enable, and every punch flows to
 your site; when the site is down the punches wait in the **Outbox**
 (SQLite) and retry automatically.
+
+## New in v2.3.8 - site key auth for Advanced School (matches the updated source)
+
+- **Site key support:** the updated smart-academy `/biometric` endpoint
+  checks `$config['biometric_key']` as `?key=...` — AdvAttend now sends
+  the destination's token automatically as `?key=` for the Advanced
+  School format. **One key per school:** each relay destination carries
+  its own key (or paste it in the URL). Manual URLs with `?key=` are
+  never double-keyed.
+- **Docs re-synced with the live GitHub source:** hardened endpoint
+  (field validation, UUID/bigint-safe charset), the full HTTP response
+  table (400/401/403/404/422), staff in/out times now built in
+  (`biometric_min_gap`, `biometric_staff_present_type` config) and an
+  expanded troubleshooting matrix.
 
 ## New in v2.3.7 - distinct check-in/out sounds + full integration docs
 
@@ -56,7 +70,7 @@ your site; when the site is down the punches wait in the **Outbox**
   student_attendences vs staff_attendance tables, response codes, curl
   tests, staff in/out-time customisation, troubleshooting).
 
-## New in v2.3.7 - advanced-school rebrand, auto-aligned groups, backups, performance
+## New in v2.3.8 - advanced-school rebrand, auto-aligned groups, backups, performance
 
 - **Code-level rebrand:** the payload format id is `advanced-school`
   everywhere (constants `ADVANCED_SCHOOL_*`); v2.3.2-v2.3.5 configs with

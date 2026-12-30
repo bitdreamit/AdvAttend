@@ -1,5 +1,9 @@
 # AdvAttend + Advanced School Management — full integration process
 
+*(Updated for the current smart-academy source: the hardened
+`/biometric` endpoint with the optional `biometric_key` site key,
+staff in/out times and `biometric_min_gap`.)*
+
 **User guide AND technical guide** for connecting AdvAttend to the
 Advanced School Management software (the CodeIgniter source at
 `github.com/SirajCse/smart-academy`), with **students and staff in
@@ -34,9 +38,9 @@ the site already has the `/biometric` endpoint built in.
 
 ## Step 1 — Install AdvAttend
 
-- **Windows:** double-click `AdvAttend-Setup-2.3.7.exe` (or `run_hub.bat`
+- **Windows:** double-click `AdvAttend-Setup-2.3.8.exe` (or `run_hub.bat`
   portable). Console: `http://127.0.0.1:9236/ui`, login `admin / admin123`.
-- **Linux:** `sudo dpkg -i AdvAttend-v2.3.7.deb && advattend setup`.
+- **Linux:** `sudo dpkg -i AdvAttend-v2.3.8.deb && advattend setup`.
 - Change the admin password (Settings → Console accounts).
 
 ## Step 2 — Prepare the school site (Advanced School side)
@@ -48,13 +52,27 @@ In Advanced School Management, as the admin:
    - **Biometric Device:** the **serial numbers** of your devices,
      comma-separated — exactly the serials shown in AdvAttend
      (Device → Device Control → the SN column). Punches from serials
-     not in this list are silently ignored by the site.
-2. **Students must exist and be active in the CURRENT session**
+     not in this list are rejected (403 Device not registered).
+2. **Site key (recommended)** — in the site's
+   `application/config/config.php` set:
+   ```php
+   $config['biometric_key'] = 'advatt_9c4f30a5ce62a69a02ee3ab2485e714daf630d28';
+   ```
+   Now the endpoint only accepts punches that carry this key. In
+   AdvAttend, put the **same value in the destination's Site key /
+   token field** — AdvAttend sends it automatically as `?key=...`
+   (you can also paste it straight into the URL:
+   `https://school/biometric?key=advatt_9c4f...`).
+   **Each school gets its own key**: one AdvAttend destination per
+   school (its own URL + its own key), or one hub per tenant data
+   folder. Leave the config empty to disable the check (not
+   recommended for internet-facing sites).
+3. **Students must exist and be active in the CURRENT session**
    (Front Desk → student list). The site matches by
    **admission number**.
-3. **Staff/teachers must exist** (Human Resource → staff list). The
+4. **Staff/teachers must exist** (Human Resource → staff list). The
    site matches by **employee ID**.
-4. **Attendance schedule** (per class-section, and for staff):
+5. **Attendance schedule** (per class-section, and for staff):
    System Settings → attendance schedule / time ranges must be
    configured, otherwise punches arrive but are marked
    "Attendance setting not configured" (see troubleshooting T3).
@@ -105,7 +123,7 @@ Console → **Connect → Software connectors → Add / edit a destination**:
 |---|---|
 | Name | `Advanced School` |
 | Punch receiver URL | `https://your-school.example.com/biometric` (see T1 if the URL differs) |
-| Token | optional — the site ignores unknown headers, safe to leave empty |
+| Site key / token | the school's `$config['biometric_key']` — sent automatically as `?key=...` |
 | **Payload format** | **Advanced School** (`{uid, user_id, t, ip, serial_number}`) |
 | **Send which punches** | **Every punch** (students get in + out times; staff keeps 1 row/day) |
 | **Group alignment — Student row** | type `student`, column `admission_no`, code from **External code** |
@@ -171,8 +189,12 @@ One JSON object per punch (the site stores the raw body in
   **employee_id** (group alignment), each person's external code.
 - `t` = punch timestamp `YYYY-MM-DD HH:MM:SS`.
 - `serial_number` = the device serial (from AdvAttend's device table).
-- The site answers **HTTP 200** always (any other status makes
-  AdvAttend retry later — which is also fine).
+- **`user_id` charset:** letters, digits, space, dot, underscore, dash
+  and slash, max 60 chars — so admission numbers, employee IDs,
+  UUIDv7 ids and bigints all pass (a colon or other symbol is
+  rejected with 400).
+- The key: `?key=<biometric_key>` on the URL (AdvAttend appends the
+  destination's token automatically for the Advanced School format).
 
 ## 2.3 Device + person lookup (site code)
 
@@ -230,13 +252,21 @@ So **students need BOTH punches** → keep AdvAttend's
 
 ## 2.5 Response codes
 
-| Site response | Meaning |
-|---|---|
-| `Attendance submitted` | row written (or out_time set) |
-| `Attendance setting not configured, or contact to admin` | student attendance schedule ranges missing for that class-section (or staff schedule) — see T3 |
-| `Attendance already submitted` | duplicate punch for the day (students: in+out both set; staff: row exists) |
-| *(empty body, HTTP 200)* | serial not registered, biometric disabled, or the user_id matched nobody — check Step 2 and the External codes |
-| `400 Bad request.` | not POST |
+| HTTP | Message | Meaning |
+|---|---|---|
+| 200 | `Attendance submitted` | row written (or in/out time set) |
+| 200 | `Attendance already submitted` | duplicate punch for the day (both times set) |
+| 400 | `Bad request.` | not POST |
+| 400 | `Missing field: ...` | user_id / t / serial_number absent |
+| 400 | `Invalid user_id` / `Invalid time` | charset or timestamp rejected |
+| 401 | `Invalid key` | `?key=` missing or wrong — check the destination's Site key |
+| 403 | `Biometric is disabled` | enable Biometric in the site's settings |
+| 403 | `Device not registered: <sn>` | add the device serial to the site's Biometric Device list |
+| 404 | `No student or staff found for: <id>` | nobody matched — check the person's External code vs admission_no / employee_id |
+| 422 | `Attendance setting not configured...` | attendance schedule ranges missing for that class-section / staff — see T3 |
+
+Any non-2xx keeps the punch in AdvAttend's outbox (retried with
+backoff), so nothing is silently lost.
 
 AdvAttend logs every exchange in **Connect → Sync log** with the
 status code and stores failures in the outbox for retry.
@@ -244,7 +274,7 @@ status code and stores failures in the outbox for retry.
 ## 2.6 Test the endpoint directly (no device needed)
 
 ```bash
-curl -X POST https://your-school/biometric \
+curl -X POST "https://your-school/biometric?key=advatt_9c4f30a5ce62a69a02ee3ab2485e714daf630d28" \
   -H "Content-Type: application/json" \
   -d '{"uid":"2026-0417","user_id":"2026-0417",
        "t":"2026-12-30 08:32:00","ip":"192.168.1.201",
@@ -267,40 +297,21 @@ sets the student's `out_time`.
 
 # PART 3 — Customisations (optional code for the site)
 
-### 3.1 Staff in/out times (like students)
+### 3.1 Staff in/out times — built in (config only)
 
-`staff_attendance` has no out_time column by default. To record
-staff check-out like students do:
-
-```sql
-ALTER TABLE staff_attendance ADD COLUMN out_time TIME NULL,
-  ADD COLUMN biometric_device_out TEXT NULL;
-```
+The current source already keeps staff in_time/out_time in
+`staff_attendance` (no code change needed). Two config keys control it,
+in `application/config/config.php`:
 
 ```php
-// application/models/Staffattendancemodel.php  (replace onlineattendence)
-public function onlineattendence($data) {
-    $this->db->where('staff_id', $data['staff_id']);
-    $this->db->where('date',   $data['date']);
-    $q = $this->db->get('staff_attendance');
-    if ($q->num_rows() == 0) {
-        $this->db->insert('staff_attendance', $data);
-        return ($this->db->affected_rows() != 1) ? 0 : 1;
-    }
-    $row = $q->row();
-    if (empty($row->out_time)) {                 // 2nd punch = out
-        $this->db->where('id', $row->id);
-        $this->db->update('staff_attendance', array(
-            'out_time' => date('H:i:s'),
-            'biometric_device_out' => $data['biometric_device_data']));
-        return 1;
-    }
-    return 0;                                    // already complete
-}
+// minimum seconds between punches before out_time is set (default 600)
+$config['biometric_min_gap'] = 600;
+// id of the "Present" type in the staff_attendance_type table (default 1)
+$config['biometric_staff_present_type'] = 1;
 ```
 
-(Signature note: the controller passes `staff_role` as a 2nd
-argument — harmless to ignore.)
+The same `biometric_min_gap` also protects the student flow: a second
+punch within the gap does not overwrite the out_time.
 
 ### 3.2 Skip staff punches per device (gate-only students)
 
@@ -319,14 +330,15 @@ Two destinations, each with its own URL + group filter:
 | # | Symptom | Fix |
 |---|---|---|
 | T1 | 404 on /biometric | the site needs URL rewriting; try `/index.php/biometric`, or set `$config['index_page']` appropriately |
-| T2 | Punch never appears on the site | sync log shows 200 with empty body → serial not in the site's Biometric Device list, or biometric disabled, or the user matched nobody — check the person's **External code** vs the site's admission_no / employee_id |
-| T3 | "Attendance setting not configured" | create the class-section attendance schedule time ranges (and staff schedule) in the site's settings |
-| T4 | Student marked but no out time | ensure AdvAttend sends **every punch** (not first-daily) |
-| T5 | Wrong person matched | admission_no and employee_id namespaces collided — make the codes distinct |
-| T6 | Site down at punch time | nothing to do: the AdvAttend outbox retries with backoff until it returns |
+| T2 | 401 Invalid key | the destination's Site key ≠ the site's `$config['biometric_key']` — copy it exactly (or clear both) |
+| T3 | "Attendance setting not configured" (422) | create the class-section attendance schedule time ranges (and staff schedule) in the site's settings |
+| T4 | Student marked but no out time | ensure AdvAttend sends **every punch** (not first-daily) and the second punch is past `biometric_min_gap` |
+| T5 | 404 No student or staff found | the person's **External code** doesn't match the site's admission_no / employee_id — fix it in Personnel, or the namespaces collided (make them distinct) |
+| T6 | 403 Device not registered | add the device's serial to the site's Biometric Device list (comma-separated) |
+| T7 | Site down at punch time | nothing to do: the AdvAttend outbox retries with backoff until it returns |
 
 ---
 
-*AdvAttend v2.3.7 — MIT licensed, Bit Dream IT. Related:
+*AdvAttend v2.3.8 — MIT licensed, Bit Dream IT. Related:
 `docs/ADVANCED-SCHOOL-GUIDE.md` (console walk-through),
 `docs/CONNECT-SOFTWARE.md` (any software), `docs/API.md` (REST API).*

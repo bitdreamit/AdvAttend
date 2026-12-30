@@ -1,5 +1,33 @@
 # AdvAttend - changelog
 
+## v2.3.8 - 2026-12-30 (SITE KEY AUTH - MATCHES THE UPDATED SMART-ACADEMY SOURCE)
+
+The smart-academy GitHub source now ships a hardened `/biometric`
+package; AdvAttend speaks it natively.
+
+- **Site key (`?key=`) support:** the endpoint validates
+  `$config['biometric_key']` with `hash_equals`. AdvAttend sends it
+  automatically: when a destination (or the primary relay) uses the
+  **Advanced School format** and has a token, the relay URL gets
+  `?key=<token>` appended (never duplicated if the URL already carries
+  a key). So **each destination = one school = one key** — different
+  schools with different keys at the same time, and multi-tenant hubs
+  stay isolated. `Test` buttons use the exact same URL.
+- **Response handling aligned with the new codes:** 401 (key),
+  403 (disabled / device not registered), 404 (no student or staff
+  found), 422 (attendance setting), 400 (missing/invalid field) — all
+  non-2xx keep the punch in the outbox with retry, nothing lost.
+- **Docs re-synced with the live repo** (verified against the current
+  `Biometric.php` / `Staffattendancemodel.php`): key setup, updated
+  response table, `user_id` charset (UUIDv7 + bigint safe), and staff
+  in/out times are now **built in** via `biometric_min_gap` /
+  `biometric_staff_present_type` config (the old code customisation was
+  replaced by a config-only section).
+- Console: token fields relabeled **Site key / token** with the
+  `advatt_...` example.
+- Smoke test: **269 checks** (+6: ?key auto-append on relay + payload
+  shape through the keyed URL, cleanup).
+
 ## v2.3.7 - 2026-12-30 (DISTINCT GATE SOUNDS + FULL INTEGRATION DOCS)
 
 - **Different sounds for check-in and check-out (Live gate screen):**

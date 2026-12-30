@@ -35,7 +35,7 @@
 ;       Python) exists - no more silent Exec failure.
 ;  ============================================================
 !define APP "AdvAttend"
-!define VER "2.3.7"
+!define VER "2.3.8"
 !define PUBLISHER "Bit Dream IT"
 
 Name "${APP} v${VER}"

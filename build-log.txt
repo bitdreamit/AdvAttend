@@ -1,5 +1,5 @@
-AdvAttend build started Wed 12/30/2026  4:42:57.24 
-AdvAttend v2.3.5 - build-all (AdvPrint pattern)
+AdvAttend build started Wed 12/30/2026 11:43:05.10 
+AdvAttend v2.3.7 - build-all (AdvPrint pattern)
   root: D:\Software\Python\AdvAttendance
 
 ------------------------------------------------------------
@@ -10,8 +10,8 @@ AdvAttend v2.3.5 - build-all (AdvPrint pattern)
 ------------------------------------------------------------
   2/8  embed the console (AdvPrint mega-string)
 ------------------------------------------------------------
-[OK] embedded 1370 KB of console into tool\windows\hub\advattend.py
-[OK] embedded 1370 KB of console into tool\unix\hub\advattend.py
+[OK] embedded 1377 KB of console into tool\windows\hub\advattend.py
+[OK] embedded 1377 KB of console into tool\unix\hub\advattend.py
 [OK] unix hub copy synced byte-identical to windows hub
 
 ------------------------------------------------------------
@@ -22,24 +22,7 @@ AdvAttend v2.3.5 - build-all (AdvPrint pattern)
 ------------------------------------------------------------
   4/8  live smoke test
 ------------------------------------------------------------
-es VerifyType=4 (Card) + WorkCode=9
-[OK] GET /api/shifts
-[OK] POST /api/settings/save
-[OK] GET /api/report/daily?day=2026-12-30
-[OK] POST /api/settings/save
-[OK] GET /api/report/daily?day=2026-12-30
-[OK] rule_late_absent_min converts late to absent and back (0=off)
-[OK] GET /api/dashboard
-[OK] /api/dashboard carries rule-alerts payload
-[OK] /api/export/transactions CSV (verify + workcode)
-[OK] POST /api/persons/delete
-[OK] test person cleaned up
-[OK] GET /api/laninfo
-[OK] /api/laninfo (1 IP(s), port 8924)
-[OK] /api/qr.svg (4738 bytes)
-[OK] /api/qr.svg empty text -> 400
-[OK] POST /api/pair/create
-[OK] /api/pair/create (BY3AHL, url http://192.168.0.121:8924/pair?code=BY3AHL)
+=Y6YDXJ)
 [OK] GET /api/pair/list
 [OK] /api/pair/list shows the pass
 [OK] /pair landing page renders the code
@@ -64,35 +47,54 @@ es VerifyType=4 (Card) + WorkCode=9
 [OK] GET /api/whoami
 [OK] empty allowed_ips = no restriction again
 [OK] POST /api/logout
+[OK] POST /api/login
+[OK] POST /api/backup/run
+[OK] POST /api/backup/run (advattend-backup-20261230-114319.zip, 28326 bytes)
+[OK] GET /api/backups
+[OK] GET /api/backups (listed, auto=False)
+[OK] POST /api/settings/save
+[OK] GET /api/backups
+[OK] backup schedule saved (on, 12h, keep 3)
+[OK] GET /api/backup/download (valid zip, 27 KB)
+[OK] POST /api/backup/delete
+[OK] GET /api/backups
+[OK] POST /api/backup/delete (removed)
+[OK] POST /api/import/csv
+[OK] GET /api/persons?limit=500
+[OK] GET /api/categories
+[OK] CSV import aligns 'Student / Class 6-A' paths (group + sub-group)
+[OK] POST /api/demo/purge
+[OK] GET /api/devices
+[OK] POST /api/demo/purge (4 devices removed)
 
 ==================================================
-SMOKE RESULT: 242 passed, 0 failed (0 retries)
-[OK] live smoke test passed (port 8924, isolated data dir)
+SMOKE RESULT: 263 passed, 0 failed (0 retries)
+[OK] live smoke test passed (port 9346, isolated data dir)
 
 ------------------------------------------------------------
   5/8  stage payload (Setup EXE + .deb file set)
 ------------------------------------------------------------
-[OK] staged 73 files (Setup EXE payload = .deb payload)
+[OK] staged 74 files (Setup EXE payload = .deb payload)
 
 ------------------------------------------------------------
   6/8  Setup EXE (NSIS first, 7-Zip SFX fallback)
 ------------------------------------------------------------
 [..] building with NSIS (the AdvPrint way) ...
-[OK] AdvAttend-Setup-v2.3.5.exe  (15396.1 KB, NSIS)
+[OK] AdvAttend-Setup-v2.3.7.exe  (15411.1 KB, NSIS)
 
 ------------------------------------------------------------
   7/8  .deb (Linux/Unix package)
 ------------------------------------------------------------
-[OK] AdvAttend-v2.3.5.deb  (2861.9 KB) - dpkg -i, then: advattend setup  (pure-Python deb, no dpkg-deb needed)
+[OK] AdvAttend-v2.3.7.deb  (2879.0 KB) - dpkg -i, then: advattend setup  (pure-Python deb, no dpkg-deb needed)
 
 ------------------------------------------------------------
   8/8  SHA256 checksums
 ------------------------------------------------------------
-[OK] SHA256SUMS-2.3.5.txt
+[OK] SHA256SUMS-2.3.7.txt
 
 ============================================================
   BUILD OK - artifacts in dist/:
-    AdvAttend-Setup-v2.3.5.exe                      15396.1 KB
-    AdvAttend-v2.3.5.deb                             2861.9 KB
-    SHA256SUMS-2.3.5.txt                                0.2 KB
+    AdvAttend-Setup-v2.3.7.exe                      15411.1 KB
+    AdvAttend-v2.3.7.deb                             2879.0 KB
+    SHA256SUMS-2.3.7.txt                                0.2 KB
 ============================================================

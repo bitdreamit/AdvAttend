@@ -108,7 +108,8 @@ Software connectors (extra destinations). Payload formats:
                 "device_sn": "CJ7X204860001", "source": "device"}]}
   ```
 - `advanced-school` - one POST **per punch**, exactly what the
-  Advanced School tool sends (label shown as "Advanced School"):
+  Advanced School tool sends (legacy value `smart-school` from older
+  configs is accepted and auto-migrated):
   ```json
   {"uid": "1001", "user_id": "1001", "t": "2026-01-15 08:32:00",
    "ip": "192.168.1.201", "serial_number": "CJ7X204860001"}
@@ -155,6 +156,20 @@ you configure. Non-2xx or timeout re-queues the punch with backoff
 - `POST /api/relays/test` - `{"id": N}` test ping in the target's format
 - `POST /api/outbox/flush` - flush the primary relay AND all targets
 - `GET /api/outbox?n=50` - queue rows with a `dest` label per destination
+
+### Backups + demo data (v2.3.6)
+- `GET /api/backups` - list + schedule state (operator+)
+- `POST /api/backup/run` - create a full backup now (admin): a .zip of
+  the database snapshot + config.json
+- `GET /api/backup/download?name=<file>` - download a backup (admin)
+- `POST /api/backup/delete` - `{"name": "<file>"}` (admin)
+- `POST /api/settings/save` - schedule keys `backup_enabled,
+  backup_interval (hours), backup_keep`
+- `POST /api/demo/purge` - remove demo devices + simulator (admin;
+  also runs automatically on the first bulk import / users sync)
+- Bulk import: `POST /api/import/csv` understands `category` / `group` /
+  `type` columns with `Group / Sub-group` paths (`Student / Class 1-A`)
+  and auto-creates missing groups.
 
 Persons fields (v2.3.5): `ext_code`, `class`, `section` are accepted
 by `/api/persons/save`, returned by `/api/persons`, carried by the users

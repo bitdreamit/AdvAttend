@@ -1,5 +1,79 @@
 # AdvAttend - changelog
 
+## v2.3.7 - 2026-12-30 (DISTINCT GATE SOUNDS + FULL INTEGRATION DOCS)
+
+- **Different sounds for check-in and check-out (Live gate screen):**
+  - check-IN = one short high beep (880 Hz),
+  - check-OUT = two lower beeps (520 Hz, small gap) - instantly
+    recognisable at the gate without looking at the screen.
+  - The sound toggle now plays both tones so staff can learn the
+    difference; softer envelope (fade-out) on both.
+- **Full integration documentation for the real Advanced School
+  Management source** (the CodeIgniter project): new
+  `docs/ADVANCED-SCHOOL-INTEGRATION.md` with:
+  - **Part 1 - user process** (8 steps): site settings (biometric +
+    device serials), groups, users with External codes (admission_no
+    / employee_id), one relay destination with per-group alignment,
+    verification, daily operation.
+  - **Part 2 - technical process**: the site's `/biometric` endpoint,
+    the exact payload, the site's own lookup SQL (staff by
+    `employee_id`, students by `admission_no` - one UNION query),
+    where rows land (`student_attendences` with in_time/out_time vs
+    `staff_attendance` one row/day), all response codes, a curl test
+    recipe and multi-tenant / UUIDv7 notes.
+  - **Part 3 - customisations + troubleshooting**: drop-in code for
+    staff in/out times (SQL + model override), per-device group
+    routing, split destinations and a 6-row troubleshooting matrix.
+  - Console docs line + guide cross-link updated to point at it.
+- Smoke test: 263 checks (unchanged - this release is UI sound + docs;
+  verified by browser checks of the dual-tone gate screen).
+
+## v2.3.6 - 2026-12-30 (ADVANCED-SCHOOL REBRAND, AUTO-ALIGNED GROUPS, BACKUPS, PERFORMANCE)
+
+- **smart-school -> advanced-school, code level:** the payload format
+  id is `advanced-school` everywhere (constants
+  `ADVANCED_SCHOOL_FORMAT` / `ADVANCED_SCHOOL_FIELDS`, console values,
+  docs). The legacy `smart-school` value from v2.3.2-v2.3.5 configs and
+  relay_target rows is still accepted and **migrated automatically on
+  boot** (config + DB), so no setup breaks.
+- **Auto-aligned groups (import / sync):** user data from other
+  software carries group paths like `Student / Class 1-A`,
+  `Teacher / Math`, `Staff / Library`, `Visitor / Front desk`. Both the
+  CSV import and the website users-pull now:
+  - split `Group / Sub-group` paths automatically (`category` /
+    `group` / `type` columns all understood; literal `null` values
+    treated as empty);
+  - **auto-create missing groups** (exact case-insensitive match),
+    so the whole model structure aligns itself on the first import;
+  - update the group on re-sync when the site changes it.
+- **UUIDv7 + bigint external IDs:** external codes (and any mapped
+  code) are plain text, so sites whose models use UUIDv7 ids and sites
+  using bigint ids both work at the same time - no conversion needed.
+- **Huge-data performance:** the CSV import runs as ONE batch insert
+  (executemany + single commit) instead of a commit per row - the hub
+  no longer hangs on thousand-row files; SQLite tuned (WAL kept,
+  ~32 MB page cache, in-memory temp store).
+- **Full backups (new):** `run_backup()` zips a consistent SQLite
+  snapshot + `config.json` into `DATA_DIR/backups/`. Auto-schedule in
+  Settings (on/off, interval hours, keep-count) + **Backup now**;
+  list / download / delete backups from the console.
+  `GET /api/backups`, `POST /api/backup/run|delete`,
+  `GET /api/backup/download?name=`.
+- **Demo data auto-removal:** the first bulk import (>=5 new persons)
+  or users-pull (>=5 new) removes the seeded simulator devices and the
+  "(real example)" row, disables the simulator and never re-seeds them
+  (`demo_purged` flag). Manual: Settings button or
+  `POST /api/demo/purge`.
+- **Live gate screen:** new **Turn announce on/off** button - each
+  punch is spoken aloud ("Rahim Uddin, checked in") using the
+  browser's built-in speech synthesis (offline), beside the existing
+  sound toggle and Close.
+- Docs: `docs/ADVANCED-SCHOOL-GUIDE.md` + `docs/CONNECT-SOFTWARE.md`
+  updated (multi-tenant note: one hub per tenant data folder via
+  `ADVATT_DATA`; UUIDv7/bigint note; backup & demo sections).
+- Smoke test: **263 checks** (format-id rebrand + legacy migration,
+  group-path auto-create import, backup run/list/delete, demo purge).
+
 ## v2.3.5 - 2026-12-30 (SCHEMA-LEVEL MODEL ALIGNMENT - no per-person map)
 
 The per-person ID mapping table is GONE, replaced by a professional
@@ -51,9 +125,9 @@ group - and the school preset is renamed **Advanced School**.
   - Leave all unchecked = every person (previous behavior, no change
     for existing setups; `groups` column added to `relay_targets`,
     `website_groups` config for the primary relay).
-- **Rebrand: Advanced School -> Advanced School** everywhere (preset name,
+- **Rebrand: Smart School -> Advanced School** everywhere (preset name,
   format label, docs, guides). The payload format id stays
-  `advanced-school` so existing configs keep working unchanged.
+  `smart-school` so existing configs keep working unchanged.
 - **Step-by-step guide:** new `docs/ADVANCED-SCHOOL-GUIDE.md` - the full
   setup from zero to live student + staff attendance: install, groups,
   people import, devices, ID mapping, relay routing, reports,
@@ -70,7 +144,7 @@ group - and the school preset is renamed **Advanced School**.
 ## v2.3.3 - 2026-12-30 (ID MAPPING + ANY-BRAND CONNECTORS)
 
 - **ID mapping - device user &#8596; your software's code:** the old
-  Advanced School tool forced device User ID = Admission Number (re-enroll
+  Smart School tool forced device User ID = Admission Number (re-enroll
   everyone). AdvAttend now keeps **any** PIN on the devices and maps
   each person to the code the target software expects:
   - New `person_links` table (person, kind, ext_id) with
@@ -93,9 +167,9 @@ group - and the school preset is renamed **Advanced School**.
   students map in one paste. Kinds are suggested in a datalist and
   offered as "Person ID" options everywhere.
 - **Brand-neutral connectors:** the connectors UI no longer leans
-  school-only - Advanced School or **any other** school management brand,
+  school-only - Smart School or **any other** school management brand,
   HR & payroll, hospital / clinic, ERP. New "School ERP (any other
-  brand)" preset alongside Advanced School / HR / hospital.
+  brand)" preset alongside Smart School / HR / hospital.
 - **API:** `GET /api/links` (+kinds), `POST /api/links/save|delete|
   import`, `GET /api/links/export?kind=`, `id_source` on
   `/api/relays/save` and `/api/website/save` (documented in
@@ -105,21 +179,21 @@ group - and the school preset is renamed **Advanced School**.
 
 ## v2.3.2 - 2026-12-30 (UNIVERSAL SOFTWARE CONNECTOR - replace any tool)
 
-The connector update: AdvAttend can now replace the *Advanced School
+The connector update: AdvAttend can now replace the *Smart School
 Biometric Attendance App* and feed **any** software - school, HR,
 hospital, ERP - at the same time.
 
 - **Payload formats on the website relay:**
   - `AdvAttend standard` - the batch envelope `{"app","at","records"}`
     (unchanged default; existing setups keep working).
-  - `Advanced School` - exactly what the Advanced School tool posts:
+  - `Smart School` - exactly what the Smart School tool posts:
     `{"uid","user_id","t","ip","serial_number"}`, **one POST per
     punch**, with the device IP + serial filled from the device table.
   - `Custom template` - your own JSON shape, placeholders
     `{user_id} {name} {ts} {date} {time} {punch} {status} {device}
     {device_ip} {device_sn} {source}`; invalid JSON is rejected at save.
 - **Day-wise dedup mode:** "first punch per person per day" - later
-  punches are not even queued for that destination (matches Advanced
+  punches are not even queued for that destination (matches Smart
   School's day-wise attendance). Per-destination.
 - **Multiple relay destinations:** new `relay_targets` table + Connect
   tab → *Software connectors* card - add any number of extra targets,
@@ -128,20 +202,20 @@ hospital, ERP - at the same time.
   queue (the Outbox now shows a **To** column). Targets get
   create / edit / delete / test endpoints
   (`/api/relays/save|delete|test`).
-- **Connector presets** in the Connect tab (Advanced School / HR /
+- **Connector presets** in the Connect tab (Smart School / HR /
   hospital) fill the relay form in one click; `/api/website/test` now
   sends the payload in the *configured* format, so Test now really
   tests what the receiver will get.
 - **Outbox upgrade:** `uid` + `day` columns (backfilled for existing
   rows) with an index, so day-wise dedup stays fast on big queues.
-- **Docs:** new `docs/CONNECT-SOFTWARE.md` - the Advanced School
+- **Docs:** new `docs/CONNECT-SOFTWARE.md` - the Smart School
   replacement walk-through, custom template placeholder table,
   multi-destination guide and the REST / webhook / API-key options.
 - **Fixed:** the relay + outbox cards on the **Settings** tab now
   always load fresh values (they were only refreshed from the Connect
   tab before).
 - Device logic (pull / push / simulator, mixed modes): **unchanged**.
-- Smoke test: **205 checks** (was 185) - new Advanced School payload
+- Smoke test: **205 checks** (was 185) - new Smart School payload
   shape, day-wise dedup (same day skipped / next day queued), relay
   target CRUD + custom format delivery + test ping.
 

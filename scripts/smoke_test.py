@@ -391,7 +391,14 @@ r = req("POST", "/api/website/save",
          "website_dedup": "first-daily"}, headers=H)
 assert r.get("website", {}).get("format") == "advanced-school", \
     "format not saved: %s" % json.dumps(r)[:300]
-PASS += 1; print("[OK] relay format=advanced-school (advanced-school) + dedup=first-daily saved")
+PASS += 1; print("[OK] relay format=advanced-school + dedup=first-daily saved")
+
+# v2.3.6: legacy value smart-school is accepted and normalized
+r = req("POST", "/api/website/save",
+        {"website_format": "smart-school"}, headers=H)
+assert r.get("website", {}).get("format") == "advanced-school", \
+    "legacy smart-school not normalized: %s" % json.dumps(r)[:200]
+PASS += 1; print("[OK] legacy format id smart-school -> advanced-school")
 
 req("POST", "/api/punch",
     {"user_id": "2201", "ts": _t.strftime("%Y-%m-%d 08:15:00"),
@@ -914,6 +921,83 @@ PASS += 1; print("[OK] empty allowed_ips = no restriction again")
 
 # 25. logout
 req("POST", "/api/logout", headers=H)
+
+# 26. v2.3.6 BACKUPS - full config + data as one zip
+# (fresh admin session - the one above was logged out)
+r = req("POST", "/api/login",
+        {"username": "admin", "password": "admin123"})
+assert r.get("ok"), "re-login failed for v2.3.6 checks"
+H = {"X-Auth": r["token"]}
+r = req("POST", "/api/backup/run", {}, headers=H)
+assert r.get("ok") and r.get("name", "").startswith("advattend-backup-"), \
+    "backup run failed: %s" % json.dumps(r)[:200]
+_bkname = r["name"]
+PASS += 1; print("[OK] POST /api/backup/run (%s, %d bytes)"
+                 % (_bkname, r.get("size", 0)))
+
+r = req("GET", "/api/backups", headers=H)
+assert any(b["name"] == _bkname for b in r.get("backups", [])), \
+    "backup not listed"
+PASS += 1; print("[OK] GET /api/backups (listed, auto=%s)"
+                 % r.get("enabled"))
+
+r = req("POST", "/api/settings/save",
+        {"backup_enabled": True, "backup_interval": 12,
+         "backup_keep": 3}, headers=H)
+r = req("GET", "/api/backups", headers=H)
+assert r.get("enabled") is True and str(r.get("interval")) == "12", \
+    "backup schedule not saved: %s" % json.dumps(r)[:200]
+PASS += 1; print("[OK] backup schedule saved (on, 12h, keep 3)")
+
+PASS += 0  # (download validated by the raw fetch below - req() is JSON-only)
+try:
+    import urllib.request as _u
+    _rq = _u.Request(BASE + "/api/backup/download?name=" + _bkname,
+                     headers={"X-Auth": H["X-Auth"]})
+    with _u.urlopen(_rq, timeout=10) as _resp:
+        _z = _resp.read()
+    import io as _io, zipfile as _zf
+    _zf.ZipFile(_io.BytesIO(_z)).namelist()
+except Exception as _e:
+    assert False, "backup download unreadable: %s" % _e
+PASS += 1; print("[OK] GET /api/backup/download (valid zip, %d KB)"
+                 % (len(_z) // 1024))
+
+r = req("POST", "/api/backup/delete", {"name": _bkname}, headers=H)
+assert r.get("ok"), "backup delete failed"
+r = req("GET", "/api/backups", headers=H)
+assert not any(b["name"] == _bkname for b in r.get("backups", [])), \
+    "backup not deleted"
+PASS += 1; print("[OK] POST /api/backup/delete (removed)")
+
+# 26b. GROUP-PATH AUTO-ALIGNMENT - 'Group / Sub-group' import
+_gps = ["GP%03d" % (_N % 1000 + i) for i in range(3)]
+_csv = ("user_id,name,category,ext_code\n"
+        + "\n".join("%s,Path Person %d,Student / Class %d-%s,ADM-%d"
+                    % (_gps[i], i, 6 + i, "AB"[i % 2], 900 + i)
+                    for i in range(3)))
+r = req("POST", "/api/import/csv", {"csv": _csv}, headers=H)
+assert r.get("ok"), "group-path import failed: %s" % json.dumps(r)[:300]
+_pr = req("GET", "/api/persons?limit=500", headers=H)
+_p0 = [p for p in _pr.get("persons", []) if p["user_id"] == _gps[0]][0]
+assert _p0.get("ext_code") == "ADM-900", "ext_code lost: %s" % _p0
+_cats = req("GET", "/api/categories", headers=H).get("categories", [])
+_stu_id = [c["id"] for c in _cats if c["name"].lower() == "student"][0]
+assert _p0.get("category_id") == _stu_id, \
+    "group path not aligned to Student: %s" % _p0
+assert _p0.get("department") == "Class 6-A", \
+    "sub-group not split from path: %s" % _p0
+PASS += 1; print("[OK] CSV import aligns 'Student / Class 6-A' paths "
+                 "(group + sub-group)")
+
+# 26c. DEMO PURGE - manual endpoint (auto-runs on big imports/syncs)
+r = req("POST", "/api/demo/purge", {}, headers=H)
+assert r.get("ok"), "demo purge failed: %s" % json.dumps(r)[:200]
+_devs = req("GET", "/api/devices", headers=H).get("devices", [])
+assert not any(str(d.get("sn", "")).startswith("SIM-") for d in _devs), \
+    "simulator devices still present"
+PASS += 1; print("[OK] POST /api/demo/purge (%d devices removed)"
+                 % r.get("devices_removed", 0))
 
 print("")
 print("=" * 50)

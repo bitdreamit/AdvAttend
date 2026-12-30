@@ -1,5 +1,11 @@
 # AdvAttend + Advanced School - full step-by-step guide
 
+> **Deep dive:** `docs/ADVANCED-SCHOOL-INTEGRATION.md` is the complete
+> user + technical process for the Advanced School Management
+> CodeIgniter source (endpoint `/biometric`, payload spec, the exact
+> lookup SQL, `student_attendences` vs `staff_attendance` tables,
+> curl tests and troubleshooting).
+
 **Students AND staff (teachers, other users) attendance at the same
 time** - one AdvAttend hub, the same devices, routed per group to your
 Advanced School Management software (and anything else).
@@ -82,6 +88,9 @@ replace the old per-person mapping:
    for staff) plus **Class** and **Section**. In bulk: Users ->
    Import CSV with a column `ext_code` (admission_no / employee_no
    also accepted). The users table shows the Ext code column.
+   The code can be ANY format - UUIDv7 (`018f3e2a-7c1b-...`) from modern
+   sites or plain bigint ids from older ones; AdvAttend treats both as
+   plain text, so mixed systems work at the same time.
 2. **Group alignment per destination** - done once in Step 5 / 6:
    for each group you set the model name your software expects and
    the code column it uses. There is no per-person mapping screen at all.
@@ -157,6 +166,12 @@ Everything works per group, for every person:
   the first place to look if Advanced School missed a punch.
 - **Settings → Data &amp; backup:** Download backup (CSV set) - do it
   weekly.
+- **Full backups (v2.3.6):** Settings → Data & backup - turn on
+  Auto-backup (interval + keep count) or press **Backup now**; a .zip of
+  the whole database + config.json is kept in the data folder's
+  `backups\` directory. Download any backup from the list.
+- **Demo data:** the first real import or users sync removes the demo
+  devices + simulator automatically (Settings has a manual button too).
 - **About → Run doctor:** self-check of data folder, database,
   console, port and devices.
 - **Audit log:** who changed what (mappings, relay config, manual

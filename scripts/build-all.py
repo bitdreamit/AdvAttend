@@ -323,7 +323,7 @@ def stage_portable(stage):
         if os.path.isfile(p):
             copy2(p, os.path.join(stage, "installer", "sfx", f))
     os.makedirs(os.path.join(stage, "docs"))
-    for f in ("BUILD-WINDOWS.md", "API.md", "CONNECT-SOFTWARE.md", "ADVANCED-SCHOOL-GUIDE.md", "user-guide.html"):
+    for f in ("BUILD-WINDOWS.md", "API.md", "CONNECT-SOFTWARE.md", "ADVANCED-SCHOOL-GUIDE.md", "ADVANCED-SCHOOL-INTEGRATION.md", "user-guide.html"):
         p = os.path.join(ROOT, "docs", f)
         if os.path.isfile(p):
             copy2(p, os.path.join(stage, "docs", f))
@@ -531,7 +531,7 @@ def build_deb():
     if os.path.isfile(ds):
         files.append(("opt/advattend/tool/devicesync.py", ds))
     add_tree(os.path.join(ROOT, "install"), "opt/advattend/install")
-    for f in ("BUILD-WINDOWS.md", "API.md", "CONNECT-SOFTWARE.md", "ADVANCED-SCHOOL-GUIDE.md", "user-guide.html"):
+    for f in ("BUILD-WINDOWS.md", "API.md", "CONNECT-SOFTWARE.md", "ADVANCED-SCHOOL-GUIDE.md", "ADVANCED-SCHOOL-INTEGRATION.md", "user-guide.html"):
         p = os.path.join(ROOT, "docs", f)
         if os.path.isfile(p):
             files.append(("opt/advattend/docs/" + f, p))

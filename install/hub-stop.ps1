@@ -1,5 +1,5 @@
 # ============================================================
-#  AdvAttend v2.3.5 - bullet-proof hub stop
+#  AdvAttend v2.3.7 - bullet-proof hub stop
 #  Used by the Setup (upgrade), the Uninstaller and the .bat
 #  installers: the service and EVERY hub process are stopped
 #  BEFORE any file is overwritten or deleted.

@@ -1034,14 +1034,14 @@ start();})();</script><div class="panel" id="panel-devices">
           <div class="cb">
 <p style="font-size:12px;color:var(--ink-2);margin-bottom:10px">Connect AdvAttend to <b>any software, any brand</b> - Advanced School or any other school management system, HR &amp; payroll, hospital / clinic, ERP - all at the same time, and route each group separately (students to one endpoint, teachers &amp; staff to another). Pick a preset to fill the payload format, add extra destinations below (the primary relay lives in <b>Settings &rarr; Website relay</b>), and align your groups once in the <b>Model alignment</b> editor - model name, code column and code source per group - so the devices never need re-enrolling and there is no per-person mapping to maintain.</p>
 <div class="grid2" style="gap:8px">
-  <div class="card" style="margin:0"><div class="cb"><b>Advanced School</b><p style="font-size:11.5px;color:var(--ink-2)">For the Advanced School Management software (formerly Advanced School): format <code>{uid, user_id, t, ip, serial_number}</code>, one POST per punch, first punch per day. Put your Advanced School URL in the relay and set the device serial in its settings.</p><button class="btn blue" data-preset="advanced-school">Use preset</button></div></div>
+  <div class="card" style="margin:0"><div class="cb"><b>Advanced School</b><p style="font-size:11.5px;color:var(--ink-2)">For the Advanced School Management software: format <code>{uid, user_id, t, ip, serial_number}</code>, one POST per punch, first punch per day. Put your Advanced School URL in the relay and set the device serial in its settings.</p><button class="btn blue" data-preset="advanced-school">Use preset</button></div></div>
   <div class="card" style="margin:0"><div class="cb"><b>School ERP - any other brand</b><p style="font-size:11.5px;color:var(--ink-2)">Every other school management software: one template for every model - <code>{"{code_column}":"{code}","type":"{type}","class":"{class}"}</code> - with each group aligned once (model name + code column).</p><button class="btn blue" data-preset="school">Use preset</button></div></div>
 </div>
 <div class="grid2" style="gap:8px;margin-top:8px">
   <div class="card" style="margin:0"><div class="cb"><b>HR / payroll</b><p style="font-size:11.5px;color:var(--ink-2)">Custom template for employee systems: <code>{"{code_column}":"{code}","type":"{type}","timestamp":"{ts}"}</code> - align each group once (model + code column). Works for any JSON API.</p><button class="btn blue" data-preset="hr">Use preset</button></div></div>
   <div class="card" style="margin:0"><div class="cb"><b>Hospital / clinic</b><p style="font-size:11.5px;color:var(--ink-2)">Separate date + time fields some HIS systems need: <code>{"staff_code":"{user_id}","date":"{date}","time":"{time}","ward":"{device}"}</code>.</p><button class="btn blue" data-preset="hospital">Use preset</button></div></div>
 </div>
-<p style="font-size:11.5px;color:var(--muted);margin:10px 0 0">Any other software too: REST pull, webhooks and API keys for machine-to-machine - full guide in <code>docs/CONNECT-SOFTWARE.md</code> and the step-by-step <code>docs/ADVANCED-SCHOOL-GUIDE.md</code> <button class="btn" data-docs="g-sync" style="margin-left:6px">Open docs</button></p>
+<p style="font-size:11.5px;color:var(--muted);margin:10px 0 0">Any other software too: REST pull, webhooks and API keys for machine-to-machine - full guide in <code>docs/CONNECT-SOFTWARE.md</code>, the console walk-through <code>docs/ADVANCED-SCHOOL-GUIDE.md</code> and the full site integration process <code>docs/ADVANCED-SCHOOL-INTEGRATION.md</code> <button class="btn" data-docs="g-sync" style="margin-left:6px">Open docs</button></p>
 <div style="margin-top:12px"><b style="font-size:12.5px">Extra relay destinations</b> <span style="font-size:11.5px;color:var(--muted)">(each with its own URL, format, person ID, groups and dedup - all get every punch)</span></div>
 <table class="tbl"><thead><tr><th>Name</th><th>URL</th><th>Format</th><th>Models</th><th>Groups</th><th>Send</th><th>State</th><th style="width:210px"></th></tr></thead>
 <tbody id="relayRows"></tbody></table>
@@ -1218,12 +1218,23 @@ start();})();</script><div class="panel" id="panel-devices">
           <div class="card"><div class="ch"><span>Console accounts</span><button class="btn blue" id="acctAdd">Add account</button></div>
             <table class="tbl"><thead><tr><th>Username</th><th>Role</th><th>Last login</th><th style="width:70px"></th></tr></thead>
             <tbody id="acctRows"></tbody></table></div>
-          <div class="card"><div class="ch"><span>Data &amp; backup</span></div>
+          <div class="card"><div class="ch"><span>Data &amp; backup</span><span class="chip" id="bkState">off</span></div>
             <div class="cb">
               <p style="font-size:12px;color:var(--ink-2)" id="setDataDir">-</p>
-              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-                <button class="btn" id="backupBtn">Download backup (CSV set)</button>
+              <p style="font-size:11.5px;color:var(--muted);margin-top:4px"><b>Full backup</b> = the whole database + config.json in one .zip (restore: unzip over a stopped hub). The CSV set stays for Excel.</p>
+              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+                <label style="display:flex;gap:6px;align-items:center;font-size:12px;font-weight:600"><input type="checkbox" id="bkAuto"> Auto-backup</label>
+                <input class="inp mono" id="bkInterval" type="number" min="1" max="720" style="width:74px" title="hours"> h interval
+                <input class="inp mono" id="bkKeep" type="number" min="1" max="365" style="width:64px" title="keep"> to keep
+                <button class="btn blue" id="bkSave">Save schedule</button>
+                <button class="btn" id="bkRun">Backup now</button>
+                <button class="btn" id="backupBtn">Download CSV set</button>
                 <button class="btn danger" id="resetAdminBtn">Reset admin password</button>
+              </div>
+              <div class="fbox" style="max-height:180px;overflow:auto;margin-top:10px"><table><thead><tr><th>Backup</th><th>When</th><th>Size</th><th style="width:170px"></th></tr></thead><tbody id="bkRows"></tbody></table></div>
+              <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <button class="btn danger" id="demoPurgeBtn">Remove demo devices &amp; simulator</button>
+                <span style="font-size:11px;color:var(--muted)">Runs automatically on your first real import / users sync.</span>
               </div>
             </div></div>
 
@@ -1304,11 +1315,19 @@ start();})();</script><div class="panel" id="panel-devices">
           <div class="right"><button class="btn blue" id="doctorRun">Run doctor</button></div>
         </div>
         <div class="card" style="margin-bottom:12px">
-          <div class="ch"><span>What&rsquo;s new in v2.3.5</span><span class="chip">release notes</span></div>
+          <div class="ch"><span>What&rsquo;s new in v2.3.7</span><span class="chip">release notes</span></div>
           <div class="cb"><ul style="font-size:12px;color:var(--ink-2);line-height:1.8;padding-left:18px">
+            <li><b>Distinct gate sounds:</b> check-in = one high beep, check-out = two low beeps - recognisable without looking at the screen (the sound toggle plays both).</li>
+            <li><b>Full integration documentation:</b> <code>docs/ADVANCED-SCHOOL-INTEGRATION.md</code> - user + technical process for the Advanced School Management CodeIgniter source: the <code>/biometric</code> endpoint, payload spec, the site&rsquo;s own student / staff lookup SQL, <code>student_attendences</code> vs <code>staff_attendance</code> tables, response codes, curl tests, staff in/out-time customisation and troubleshooting.</li>
+            <li><b>Full smart-school &rarr; advanced-school rebrand (code level):</b> the payload format id, constants and every label are now <code>advanced-school</code> / <code>ADVANCED_SCHOOL_*</code>; old configs migrate automatically on boot - nothing breaks.</li>
+            <li><b>Auto-aligned groups on import / sync:</b> <code>Group / Sub-group</code> paths (<code>Student / Class 1-A</code>, <code>Teacher / Math</code>, <code>Staff / Library</code>&hellip;) from CSV imports and users-pull are split and <b>missing groups auto-create</b>, so every model aligns itself. UUIDv7 <b>and</b> bigint external codes both work (codes are plain text).</li>
+            <li><b>Huge-data performance:</b> bulk imports now run as ONE batch insert (no per-row fsync - the hub no longer hangs on big files), plus WAL tuning (32&nbsp;MB page cache, in-memory temp store).</li>
+            <li><b>Full backups:</b> auto-schedule (on/off, interval, keep-count) + Backup now - a .zip with the whole database + config.json; list, download and delete from Settings &rarr; Data &amp; backup.</li>
+            <li><b>Demo data auto-removal:</b> the first real bulk import or users sync removes the simulator devices and demo rows automatically (or press the button in Settings).</li>
+            <li><b>Live gate screen:</b> <b>Turn announce on/off</b> - every punch is spoken aloud (browser speech, offline), next to the sound toggle.</li>
             <li><b>Schema-level model alignment (no per-person mapping):</b> removed the individual ID-map table. Each relay destination now carries <b>one alignment map per group</b> - the model / type value your software expects (patient, doctor, student, staff...), the site&rsquo;s unique-code <b>column name</b> and where the code comes from - and a single template with <code>{code}</code>, <code>{type}</code> and the <code>{code_column}</code> key serves every model at once. The person&rsquo;s own code is just a field on the user (<b>External code</b>, plus Class and Section) - editable in Personnel and included in the users CSV import/export.</li>
             <li><b>Students + staff in one system:</b> AdvAttend now runs <b>student and staff (teacher / other user) attendance at the same time</b> - every relay destination (and the primary relay) can be limited to chosen groups, so one destination gets the students (day-wise, admission numbers) and another gets the teachers &amp; staff (every punch, employee numbers), all from the same devices. Reports, month matrix, late / early and overtime work per group for everyone.</li>
-            <li><b>Rebrand:</b> the school preset is now <b>Advanced School</b> (the software formerly named Advanced School) - same payload format, updated names everywhere (UI + docs). A full step-by-step guide ships in <code>docs/ADVANCED-SCHOOL-GUIDE.md</code>.</li>
+            <li><b>Rebrand:</b> the school preset is <b>Advanced School</b> (the Advanced School rebrand - format id <code>advanced-school</code> everywhere, old configs auto-migrate). A full step-by-step guide ships in <code>docs/ADVANCED-SCHOOL-GUIDE.md</code>.</li>
             <li><b>v2.3.3:</b> ID mapping - later replaced in v2.3.5 by the schema-level alignment below.</li>
             <li><b>Any brand, not just school:</b> the connectors UI is brand-neutral - Advanced School or <b>any other</b> school management brand, HR &amp; payroll, hospital / clinic, ERP - with a &ldquo;School ERP (any other brand)&rdquo; preset next to Advanced School.</li>
             <li><b>Per-destination group alignment:</b> every relay target (and the primary relay) carries ONE schema-level map per group - the model name (patient / doctor / student / staff&hellip;), the site&rsquo;s unique-code column name and where the code comes from - so the same punch can carry the admission number to the school app and the employee number to payroll, with zero per-person mapping.</li>
@@ -3184,6 +3203,28 @@ function loadSettings(){
     $("#setDataDir").textContent = "Data folder: " + (j.config.data_dir_hint || "-");
     $("#setAllowedIps").value = j.config.allowed_ips || "";
   });
+  /* v2.3.6: full backups (auto schedule + manual + list) */
+  api("/api/backups", function(j){
+    $("#bkState").textContent = j.enabled ? ("auto / " + (j.interval || 24) + "h") : "off";
+    $("#bkAuto").checked = !!j.enabled;
+    $("#bkInterval").value = j.interval || 24;
+    $("#bkKeep").value = j.keep || 7;
+    $("#bkRows").innerHTML = (j.backups || []).map(function(b){
+      return "<tr><td class='mono' style='font-size:10.5px'>" + esc(b.name) + "</td><td>" +
+        esc(b.at) + "</td><td>" + (b.size > 1048576 ? (b.size/1048576).toFixed(1) + " MB" :
+        Math.round(b.size/1024) + " KB") + "</td><td>" +
+        '<button class="btn" data-bkdl="' + esc(b.name) + '">Download</button> ' +
+        '<button class="btn danger" data-bkdel="' + esc(b.name) + '">Del</button></td></tr>';
+    }).join("") || '<tr><td colspan="4" style="color:var(--muted)">no backups yet - press Backup now</td></tr>';
+    $$("[data-bkdl]").forEach(function(b){ b.onclick = function(){
+      window.open("/api/backup/download?name=" + encodeURIComponent(b.getAttribute("data-bkdl")), "_blank");
+    }; });
+    $$("[data-bkdel]").forEach(function(b){ b.onclick = function(){
+      api("/api/backup/delete", {method: "POST", body: {name: b.getAttribute("data-bkdel")}}, function(j2){
+        if (j2.ok){ toast("backup deleted", "ok"); loadSettings(); }
+      });
+    }; });
+  });
   /* v2.3.2: the Website relay + Outbox cards live on this tab */
   loadWebsite();
   /* v2.2.5 - access from the network */
@@ -3267,6 +3308,31 @@ $("#settingsSave").onclick = function(){
 };
 $("#backupBtn").onclick = function(){
   fetchWithAuth("/api/export/persons", function(b1){ saveBlob(b1, "persons.csv"); });
+};
+/* v2.3.6: full backup + demo purge controls */
+$("#bkSave").onclick = function(){
+  api("/api/settings/save", {method: "POST", body: {
+    backup_enabled: $("#bkAuto").checked ? 1 : 0,
+    backup_interval: +$("#bkInterval").value || 24,
+    backup_keep: +$("#bkKeep").value || 7}}, function(j){
+    toast(j.ok ? "backup schedule saved" : "save failed", j.ok ? "ok" : "err");
+    loadSettings();
+  });
+};
+$("#bkRun").onclick = function(){
+  var btn = this; btn.disabled = true; btn.textContent = "Backing up...";
+  api("/api/backup/run", {method: "POST", body: {}}, function(j){
+    btn.disabled = false; btn.textContent = "Backup now";
+    toast(j.ok ? ("backup created: " + j.name) : ("backup failed: " + (j.error || "?")), j.ok ? "ok" : "err");
+    loadSettings();
+  });
+};
+$("#demoPurgeBtn").onclick = function(){
+  confirmBox("Remove demo data", "Remove the demo devices and the built-in simulator? Your real devices, users and attendance stay.", function(){
+    api("/api/demo/purge", {method: "POST", body: {}}, function(j){
+      toast(j.ok ? ("demo removed: " + (j.devices_removed || 0) + " device(s)") : "failed", j.ok ? "ok" : "err");
+    });
+  });
 };
 /* ---------- v2.0.0 hub control ---------- */
 $("#setAutorun").onchange = function(){
@@ -4116,14 +4182,39 @@ html[data-theme] body .content td .btn:not(.link){height:30px!important;min-heig
 </style>
 <div id="gate" role="dialog" aria-label="Live gate screen">
   <div class="gbar"><b>Live gate screen</b><span id="gState" role="status"></span>
-    <button id="gSound">Turn sound on</button><button id="gClose">Close</button></div>
+    <button id="gSound">Turn sound on</button><button id="gAnn">Turn announce on</button><button id="gClose">Close</button></div>
   <div class="gbody"><div class="gcard" id="gMain"></div><div class="gcard" id="gList"></div></div>
 </div>
 <script>
 (function(){
-  var timer=null,last=null,audio=null,busy=false,g=$("#gate");
-  function beep(){ if(!audio) return; var o=audio.createOscillator(); o.connect(audio.destination);
-    o.frequency.value=880; o.start(); o.stop(audio.currentTime+0.15); }
+  var timer=null,last=null,audio=null,busy=false,announce=false,g=$("#gate");
+    /* v2.3.7: DIFFERENT sounds for check-in and check-out.
+     IN  = one short high beep (880 Hz).
+     OUT = two lower beeps (520 Hz) with a small gap - instantly
+           recognisable at the gate without looking at the screen. */
+  function tone(freq, at, dur){
+    if(!audio) return;
+    var o=audio.createOscillator(), g=audio.createGain();
+    o.connect(g); g.connect(audio.destination);
+    o.frequency.value=freq; o.start(at); o.stop(at+dur);
+    g.gain.setValueAtTime(0.25, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at+dur);
+  }
+  function beep(isOut){
+    if(!audio) return;
+    var t=audio.currentTime+0.01;
+    if(isOut){ tone(520,t,0.12); tone(520,t+0.20,0.12); }
+    else{ tone(880,t,0.15); }
+  }
+  /* v2.3.6: name announce - speaks "Name, checked in/out" on each new
+     punch (uses the browser's built-in speech; no internet needed). */
+  function say(r){
+    if(!announce || !("speechSynthesis" in window) || !r) return;
+    try{
+      var u=new SpeechSynthesisUtterance((r.name || ("ID "+r.user_id))+", "+(Number(r.punch)===1?"checked out":"checked in"));
+      u.rate=1.02; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }catch(e){}
+  }
   function draw(rows){
     var r=rows[0], m=$("#gMain");
     if(!r){ m.className="gcard"; m.innerHTML="<p>No punches yet today. The next one appears here.</p>"; }
@@ -4138,7 +4229,7 @@ html[data-theme] body .content td .btn:not(.link){height:30px!important;min-heig
     fetch("/api/logs?from="+today()+"&limit=30",{headers:{"X-Auth":TOKEN}})
       .then(function(r){ if(!r.ok) throw new Error(r.status===401?"Sign in again":"Hub error "+r.status); return r.json(); })
       .then(function(j){ var rows=j.logs||[], key=rows.length?String(rows[0].id):"";
-        if(last!==null && key && key!==last) beep();
+        if(last!==null && key && key!==last){ beep(Number(rows[0]&&rows[0].punch)===1); say(rows[0]); }
         if(key!==last) draw(rows); last=key; $("#gState").textContent="Live"; })
       .catch(function(e){ $("#gState").textContent="Not updating: "+e.message; })
       .then(function(){ busy=false; });
@@ -4146,13 +4237,17 @@ html[data-theme] body .content td .btn:not(.link){height:30px!important;min-heig
   function open(){ g.classList.add("show"); last=null; poll(); clearInterval(timer); timer=setInterval(poll,3000);
     if(g.requestFullscreen) g.requestFullscreen().catch(function(){}); }
   function close(){ g.classList.remove("show"); clearInterval(timer);
-    if(document.fullscreenElement) document.exitFullscreen(); }
+    if(document.fullscreenElement) document.exitFullscreen();
+    if("speechSynthesis" in window) try{ speechSynthesis.cancel(); }catch(e){} }
   $("#gateOpen").onclick=open;
   $("#gateOpen").onkeydown=function(e){ if(e.key==="Enter") open(); };
   $("#gClose").onclick=close;
   document.addEventListener("keydown",function(e){ if(e.key==="Escape" && g.classList.contains("show")) close(); });
   $("#gSound").onclick=function(){ if(audio){ audio.close(); audio=null; this.textContent="Turn sound on"; }
-    else{ audio=new (window.AudioContext||window.webkitAudioContext)(); this.textContent="Turn sound off"; beep(); } };
+    else{ audio=new (window.AudioContext||window.webkitAudioContext)(); this.textContent="Turn sound off"; beep(false); beep(true); } };
+  $("#gAnn").onclick=function(){ announce=!announce; this.textContent=announce?"Turn announce off":"Turn announce on";
+    if(announce){ say(null); toast("Name announce on - each punch is spoken","ok"); }
+    else if("speechSynthesis" in window) try{ speechSynthesis.cancel(); }catch(e){} };
 })();
 </script>
 <div id="pal" role="dialog" aria-label="Quick search"><div><input id="palQ" placeholder="Go to a screen" aria-label="Go to a screen"><div id="palL"></div></div></div>

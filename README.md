@@ -1,4 +1,4 @@
-# AdvAttend v2.3.5
+# AdvAttend v2.3.7
 
 World-class attendance MIDDLEWARE:
 
@@ -22,11 +22,12 @@ embedded web console, SQLite storage and auto-start. Built on the
     tool/devicesync.py   standalone device bridge (pyzk based, optional)
     scripts/             build-all.py, embed_console.py, smoke_test.py
     docs/                BUILD-WINDOWS.md, API.md, CONNECT-SOFTWARE.md,
-                         ADVANCED-SCHOOL-GUIDE.md, user-guide.html
+                         ADVANCED-SCHOOL-GUIDE.md,
+                         ADVANCED-SCHOOL-INTEGRATION.md, user-guide.html
 
 ## Use it
 
-**Windows - the easy way:** run `AdvAttend-Setup-v2.3.5.exe`
+**Windows - the easy way:** run `AdvAttend-Setup-v2.3.7.exe`
 (one file: installs, auto-runs at logon, opens the console - no Python
 needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 
@@ -34,7 +35,7 @@ needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 `install\install-windows.bat` to register auto-run + Start Menu).
 
 **Linux / macOS:** `sh install/install-unix.sh` (auto-start, health
-check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.3.5.deb`
+check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.3.7.deb`
 then `advattend setup`.
 
 **Console:** http://127.0.0.1:9236/ui - first login `admin` / `admin123`.
@@ -43,6 +44,34 @@ events) and - in the Connect tab - the **Website relay** card: set your
 website receiver URL + token, tick Enable, and every punch flows to
 your site; when the site is down the punches wait in the **Outbox**
 (SQLite) and retry automatically.
+
+## New in v2.3.7 - distinct check-in/out sounds + full integration docs
+
+- **Different gate sounds:** check-in = one high beep; check-out = two
+  low beeps (instantly recognisable without looking). The sound toggle
+  plays both so staff can learn the difference.
+- **Full integration documentation** for Advanced School Management
+  (the CodeIgniter source): `docs/ADVANCED-SCHOOL-INTEGRATION.md` -
+  user process AND technical process (endpoint, payload, lookup SQL,
+  student_attendences vs staff_attendance tables, response codes, curl
+  tests, staff in/out-time customisation, troubleshooting).
+
+## New in v2.3.7 - advanced-school rebrand, auto-aligned groups, backups, performance
+
+- **Code-level rebrand:** the payload format id is `advanced-school`
+  everywhere (constants `ADVANCED_SCHOOL_*`); v2.3.2-v2.3.5 configs with
+  `smart-school` migrate automatically on boot - nothing breaks.
+- **Auto-aligned groups on import / sync:** `Group / Sub-group` paths
+  (`Student / Class 1-A`, `Teacher / Math`, `Staff / Library`...) from CSV
+  imports and users-pull are split, and missing groups auto-create - every
+  model aligns itself. UUIDv7 **and** bigint external codes both work.
+- **Huge-data performance:** bulk imports = one batch insert (no per-row
+  fsync, no more hub hang); WAL tuned (32 MB page cache, memory temp store).
+- **Full backups:** auto-schedule (on/off + interval + keep) and Backup now -
+  a .zip of the whole database + config.json; list / download / delete in
+  Settings. Multi-tenant: one hub per tenant data folder (`ADVATT_DATA`).
+- **Demo data auto-removal** on the first real import / users sync (plus a
+  manual button); **Live gate screen:** Turn announce on/off (spoken names).
 
 ## New in v2.3.5 - schema-level model alignment (no per-person mapping)
 
@@ -66,7 +95,7 @@ your site; when the site is down the punches wait in the **Outbox**
   (every punch, employee numbers) - all from the same devices, at the same
   time. Reports, month matrix, late/early and overtime cover everyone.
 - **Advanced School rebrand:** the school preset is now **Advanced School**
-  (the software formerly named Advanced School) - same payload format, updated
+  (the software formerly named Smart School) - same payload format, updated
   everywhere. Full step-by-step setup guide: `docs/ADVANCED-SCHOOL-GUIDE.md`.
 
 ## New in v2.3.3 - ID mapping + any-brand connectors
@@ -88,7 +117,7 @@ your site; when the site is down the punches wait in the **Outbox**
   *Custom template* (map your own fields for any HR / hospital / ERP:
   placeholders like `{user_id} {ts} {date} {time} {device}`), or the
   AdvAttend batch envelope (default). See `docs/CONNECT-SOFTWARE.md`.
-- **Replace the Advanced School Biometric Attendance App:** preset + day-wise
+- **Replace the Smart School Biometric Attendance App:** preset + day-wise
   first-punch mode; no license server, no internet dependency, offline
   outbox with retry, multi-device.
 - **Multiple destinations at once:** Connect tab → Software connectors -

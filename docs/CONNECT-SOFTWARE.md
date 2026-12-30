@@ -3,7 +3,7 @@
 AdvAttend is the middleware between your biometric devices and your
 software - **any brand, any vertical**. The RIGHT side of that chain is
 fully configurable, so AdvAttend can replace brand-specific tools (for
-example the old *Advanced School Biometric Attendance App* - now rebranded
+example the old *Smart School Biometric Attendance App* - now rebranded
 **Advanced School**) and feed **any**
 system that speaks JSON - at the same time, to several systems at once.
 
@@ -18,9 +18,9 @@ ZKTeco devices ──► AdvAttend hub ──► Advanced School (or any school 
 
 ## 1. Replace the old tool - connect Advanced School (5 minutes)
 
-The Advanced School Biometric Attendance App (now **Advanced School**) is
+The Smart School Biometric Attendance App (now **Advanced School**) is
 a small pyzk wrapper that
-watches ONE device and POSTs every first punch of the day to your Advanced
+watches ONE device and POSTs every first punch of the day to your Smart
 School URL as:
 
 ```json
@@ -35,7 +35,7 @@ loses a punch when the site is down (offline outbox with retry).
 
 ### On the Advanced School side (same as before)
 
-1. Advanced School **v5.2.0+** (or Advanced School v5.2.0+) on your server.
+1. Advanced School **v5.2.0+** (or Smart School v5.2.0+) on your server.
 2. *System Settings → General Setting*:
    - **Attendance Type:** `Day Wise`
    - **Biometric Enable:** checked
@@ -170,6 +170,20 @@ even queued for that destination - exactly like the original tool.
   `device` - field names `User_id` / `Time` / `Status` / `pin` /
   `timestamp` also work, so most existing tools need zero changes.
 - Full API reference: **docs/API.md**.
+
+## 3b. IDs: UUIDv7, bigint - and multi-tenant
+
+- **External codes are plain text**, so a site whose models use
+  UUIDv7 ids (`018f3e2a-...`) and a site using bigint ids (`10000042`)
+  both work at the same time - as the person's External code, in the
+  `{code}` placeholder, everywhere. No conversion, no length limits
+  beyond 60 chars per code.
+- **Multi-tenant:** one AdvAttend hub per tenant data folder
+  (`ADVATT_DATA=C:\AdvAttend\tenant1` etc. - or one install per
+  tenant). Each hub is fully isolated: its own database, config,
+  devices, relays and backups. Single-tenant is just the default
+  folder. Group alignment is per destination, so one hub can also
+  serve one site with many models at once.
 
 ## 4. Field-name mapping cheat sheet
 

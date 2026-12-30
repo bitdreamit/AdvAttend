@@ -1,5 +1,99 @@
 # AdvAttend - changelog
 
+## v2.3.12 - 2026-12-31 (SERVER-SIDE PAGINATION - THE 10K-ROWS HANG IS FIXED)
+
+Reported live: with 10,900 punches/day the whole console froze -
+"it load data table all data... more then 10k it hang full tool not
+respond when click any where".
+
+- **Root cause:** the Attendance Log rendered EVERY matching row
+  (up to 800) into the DOM and the v2.3.0 client-side table paginator
+  walked all of them on every click/mutation - thousands of hidden
+  `<tr>` with checkboxes made every interaction O(all rows).
+- **Fix - server-side pagination (the DataTables "server-side
+  processing" pattern):** `/api/logs` now takes a page `limit` +
+  `offset` and returns `total` + a `stats` aggregate (punches,
+  people, unknown IDs, check-ins, check-outs) computed in ONE indexed
+  SQL pass. The console's Attendance Log shows one page at a time
+  (25 / 50 / 100 / 250 per page, Prev / Next, "Page X of Y - N
+  punches in range"), and the search box (name / ID / device) is
+  pushed to the server (debounced). The log table is excluded from
+  the client paginator (data-nopg).
+- **Why not a different database:** SQLite was never the bottleneck -
+  its indexes (ts, user_id+ts, person+ts, device+ts) count a full day
+  in a few ms at 100k rows. The killer was the DOM; now the browser
+  holds at most 250 rows whatever the table size.
+- Backward compatible: `/api/logs` without offset behaves as before
+  (limit only) - old API clients keep working.
+
+## v2.3.11 - 2026-12-31 (GHOST PEOPLE FIX - DEMO PURGE COMPLETED)
+
+Reported live: "37 people in the Attendance Log but only 20 users" —
+punches kept arriving for IDs that have no person in Personnel.
+
+- **The demo purge now removes the seeded demo PEOPLE too:** before
+  v2.3.11 only the demo devices were removed — the 12 demo persons
+  and their 7 days of seeded punches stayed, and every "People"
+  count and report row carried ghosts that match nothing and can
+  never relay to a site. The purge (first bulk import / users-pull /
+  the Settings button) now deletes the demo persons, their punches
+  and their shift/leave rows. Safety: a demo person is matched by its
+  EXACT seeded user_id + name pair, so a real person who happens to
+  reuse an ID like 1001 is never touched.
+- **Attendance Log "People" stat shows unknowns:** "People 37 (17
+  unknown)" with a tooltip explaining that an unknown ID carries no
+  External code, so a relay can never match it on the site — delete
+  the stale punches or add the person.
+- Smoke test: demo-purge section extended (+3 checks: demo persons
+  removed, ghost-free, real person with a demo-like ID survives).
+
+## v2.3.10 - 2026-12-30 (ALIGNMENT SAVE FIX + CLASSIC SOUND + TAB MEMORY)
+
+User-reported fixes on the Website relay settings page:
+
+- **Group alignment now saves from the top Save settings button:**
+  the Settings page's top **Save settings** only saved theme /
+  simulator / auto-absent / allowed IPs — the Website relay form
+  below it (URL, site key, format, dedup, **group alignment**, group
+  filter) was only saved by the small Save inside that card. Filling
+  the alignment and pressing the top button looked successful but
+  saved nothing; after reload the table was blank. The top button now
+  saves BOTH forms, and the alignment section has its own
+  **Save alignment** button as well.
+- **Classic gate sound restored:** every punch plays the same single
+  clean beep (880 Hz, 0.15 s — the pre-v2.3.7 sound); the distinct
+  in/out tones of v2.3.7 were reverted by request. The sound toggle
+  plays one beep.
+- **Tab survives reload:** the console stores the active panel and
+  returns to it after a page reload instead of resetting to the
+  dashboard (session-scoped — a new browser tab starts on the
+  dashboard).
+- Website relay help text corrected: Advanced School format needs
+  **every punch** (in AND out times), not day-wise first punch.
+
+## v2.3.9 - 2026-12-30 (ROLE-WISE STAFF GROUPS)
+
+The school site sets staff attendance **per role** (its Staff
+Attendance Setting screen has one range table per role: Admin,
+Teacher, Accountant, Librarian, Receptionist, Super Admin) — so
+AdvAttend's groups now mirror that structure.
+
+- **One group per staff role ships by default:** Teacher, Accountant,
+  Librarian, Receptionist, Admin, Super Admin (next to Student /
+  Staff / Visitor). New hubs seed them; **existing hubs get them
+  added once automatically** on boot (a group you delete afterwards
+  is never re-added). Route per role, report per role (late Teacher
+  vs late Receptionist), align per role — the site applies each
+  staff member's own role ranges by itself, so nothing about the role
+  is sent in the punch; only the employee ID travels.
+- **Advanced School preset fix:** the preset relayed only the FIRST
+  punch per day — but the site needs every punch to store in AND out
+  times. It now sends **every punch** (matching the guide).
+- Guide updated role-wise: group list mirrors the site's roles,
+  per-role alignment rows (all `staff` / `employee_id` / External
+  code), split-schools example lists every staff-role group instead
+  of just [Teacher, Staff].
+
 ## v2.3.8 - 2026-12-30 (SITE KEY AUTH - MATCHES THE UPDATED SMART-ACADEMY SOURCE)
 
 The smart-academy GitHub source now ships a hardened `/biometric`
@@ -23,6 +117,14 @@ package; AdvAttend speaks it natively.
   in/out times are now **built in** via `biometric_min_gap` /
   `biometric_staff_present_type` config (the old code customisation was
   replaced by a config-only section).
+- **ADVANCED-SCHOOL-INTEGRATION.md rewritten as the complete merged
+  process** (site prep + AdvAttend + test + go live), using the real
+  settings screens: General Setting → Attendance Type (biometric
+  enable, Devices list, Class Attendance Time, Student P/L/F ranges
+  per class-section, Staff P/L/F/SH ranges per role), CSRF
+  `csrf_exclude_uris` note, curl with `?key=` in the URL, exact outbox
+  retry schedule (30s → 1h, 10 tries ≈ 3h), and per-school key /
+  one-hub-per-tenant guidance.
 - Console: token fields relabeled **Site key / token** with the
   `advatt_...` example.
 - Smoke test: **269 checks** (+6: ?key auto-append on relay + payload

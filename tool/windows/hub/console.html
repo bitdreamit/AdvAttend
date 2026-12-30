@@ -908,7 +908,7 @@ start();})();</script><div class="panel" id="panel-devices">
           </div>
         </div>
         <div class="card"><div style="max-height:520px;overflow:auto">
-          <table class="tbl" id="logTbl"><thead><tr>
+          <table class="tbl" id="logTbl" data-nopg><thead><tr>
             <th>Time</th><th>ID</th><th>Name</th><th>Group</th><th>Direction</th><th>Device</th><th>Source</th><th>Verify</th><th>Work code</th><th style="width:60px"></th>
           </tr></thead><tbody id="logRows"></tbody></table></div>
         </div>
@@ -1034,7 +1034,7 @@ start();})();</script><div class="panel" id="panel-devices">
           <div class="cb">
 <p style="font-size:12px;color:var(--ink-2);margin-bottom:10px">Connect AdvAttend to <b>any software, any brand</b> - Advanced School or any other school management system, HR &amp; payroll, hospital / clinic, ERP - all at the same time, and route each group separately (students to one endpoint, teachers &amp; staff to another). Pick a preset to fill the payload format, add extra destinations below (the primary relay lives in <b>Settings &rarr; Website relay</b>), and align your groups once in the <b>Model alignment</b> editor - model name, code column and code source per group - so the devices never need re-enrolling and there is no per-person mapping to maintain.</p>
 <div class="grid2" style="gap:8px">
-  <div class="card" style="margin:0"><div class="cb"><b>Advanced School</b><p style="font-size:11.5px;color:var(--ink-2)">For the Advanced School Management software: format <code>{uid, user_id, t, ip, serial_number}</code>, one POST per punch, first punch per day. Put your Advanced School URL in the relay and set the device serial in its settings.</p><button class="btn blue" data-preset="advanced-school">Use preset</button></div></div>
+  <div class="card" style="margin:0"><div class="cb"><b>Advanced School</b><p style="font-size:11.5px;color:var(--ink-2)">For the Advanced School Management software: format <code>{uid, user_id, t, ip, serial_number}</code>, one POST per punch, <b>every punch</b> (the site stores in and out times). Put your Advanced School URL + site key in the relay and set the device serial in its settings.</p><button class="btn blue" data-preset="advanced-school">Use preset</button></div></div>
   <div class="card" style="margin:0"><div class="cb"><b>School ERP - any other brand</b><p style="font-size:11.5px;color:var(--ink-2)">Every other school management software: one template for every model - <code>{"{code_column}":"{code}","type":"{type}","class":"{class}"}</code> - with each group aligned once (model name + code column).</p><button class="btn blue" data-preset="school">Use preset</button></div></div>
 </div>
 <div class="grid2" style="gap:8px;margin-top:8px">
@@ -1262,7 +1262,7 @@ start();})();</script><div class="panel" id="panel-devices">
 <li><b>Website punch receiver URL (POST)</b> - the endpoint on YOUR site that accepts one punch JSON per call (sample below).</li>
 <li><b>Token</b> - AdvAttend sends it in both <code>X-AdvAttend-Token</code> and <code>Authorization: Bearer</code> headers; verify it server-side before trusting a punch.</li>
 <li><b>Optional URLs</b> - users list (GET) lets your site push users to the hub; new-user URL (POST) lets the hub push device users to your site; set the pull interval and batch size to your taste.</li>
-<li><b>Payload format</b> - pick <b>Advanced School</b> to feed the Advanced School Management software (one JSON per punch, day-wise first punch), <b>Custom</b> to map your own fields for any HR / hospital / ERP software, or the AdvAttend batch envelope.</li>
+<li><b>Payload format</b> - pick <b>Advanced School</b> to feed the Advanced School Management software (one JSON per punch, <b>every punch</b> - the site stores in AND out times), <b>Custom</b> to map your own fields for any HR / hospital / ERP software, or the AdvAttend batch envelope.</li>
 <li><b>Enable relay, then press Test now</b> - a test punch goes through the whole chain. Watch the <code>pending / failed / sent</code> counters and the Outbox table right below; Retry failed re-queues errors, Flush now sends everything waiting.</li>
 </ol>
 <p><b>Payload your receiver gets:</b></p>
@@ -1289,6 +1289,7 @@ start();})();</script><div class="panel" id="panel-devices">
 <div id="webCustomWrap" hidden style="margin-top:8px"><label class="f">Custom field template (JSON - placeholders: {code} {type} {code_column} {pin} {ext_code} {group} {subgroup} {class} {section} {name} {ts} {date} {time} {punch} {status} {device} {device_ip} {device_sn} {source})</label><textarea id="webCustom" class="mono" rows="3" style="width:100%" placeholder='{"{code_column}":"{code}","type":"{type}","name":"{name}","ts":"{ts}"}'></textarea></div>
 <div style="margin-top:8px"><label class="f">Group alignment (model name + code column per group - one map, not per person)</label>
 <div class="fbox" style="max-height:220px;overflow:auto"><table class="tbl" id="webAlign"></table></div>
+<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="btn" id="webAlignSave">Save alignment</button><span style="font-size:11px;color:var(--muted)">saves the alignment map on its own - the top Save settings and the card Save below save it too</span></div>
 <p style="font-size:11px;color:var(--muted);margin:6px 0 0">Empty = every group sends the device PIN with no model. The person&rsquo;s external code lives on the user (Personnel &rarr; Employee &rarr; External code).</p></div>
 <div style="margin-top:8px"><label class="f">Only send these groups (leave all unchecked = every person - students, teachers, staff)</label>
 <div id="webGroups" style="display:flex;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:12px"></div></div>
@@ -1315,10 +1316,29 @@ start();})();</script><div class="panel" id="panel-devices">
           <div class="right"><button class="btn blue" id="doctorRun">Run doctor</button></div>
         </div>
         <div class="card" style="margin-bottom:12px">
-          <div class="ch"><span>What&rsquo;s new in v2.3.8</span><span class="chip">release notes</span></div>
+          <div class="ch"><span>What&rsquo;s new in v2.3.12</span><span class="chip">release notes</span></div>
           <div class="cb"><ul style="font-size:12px;color:var(--ink-2);line-height:1.8;padding-left:18px">
+            <li><b>Server-side pagination - the 10k-rows hang is fixed:</b> the Attendance Log now loads <b>one page at a time</b> from the hub (25 / 50 / 100 / 250 rows, Prev / Next buttons, "Page X of Y - N punches in range"). Search (name / ID / device) also runs <b>server-side</b>, and the Punches / People / Check-in / Check-out summary comes from one SQL aggregate - the browser never renders thousands of rows again, so the console stays responsive no matter how many punches pile up. The database was never the bottleneck - SQLite handles 100k+ rows with its indexes; it was the old "load them all" table system.</li>
+          </ul></div></div>
+        <div class="card" style="margin-bottom:12px">
+          <div class="ch"><span>What&rsquo;s new in v2.3.11</span><span class="chip">release notes</span></div>
+          <div class="cb"><ul style="font-size:12px;color:var(--ink-2);line-height:1.8;padding-left:18px">
+            <li><b>Ghost people fixed - demo purge completed:</b> the seeded demo persons and their 7 days of punches used to stay behind after the first real import, inflating the Attendance Log&rsquo;s &ldquo;People&rdquo; count with IDs that match nothing and can never relay to a site. The purge (first bulk import, users-pull, or the Settings button) now removes the demo persons, their punches and their shift/leave rows. An exact user_id + name match protects a real person who reuses a demo ID such as 1001.</li>
+            <li><b>People stat shows unknowns:</b> the Attendance Log summary shows e.g. &ldquo;People 37 (17 unknown)&rdquo; - hover for the explanation: an unknown ID carries no External code, so a relay can never match it on the site. Delete the stale punches (Del button / batch) or add the person in Personnel.</li>
+          </ul></div></div>
+        <div class="card" style="margin-bottom:12px">
+          <div class="ch"><span>What&rsquo;s new in v2.3.10</span><span class="chip">release notes</span></div>
+          <div class="cb"><ul style="font-size:12px;color:var(--ink-2);line-height:1.8;padding-left:18px">
+            <li><b>Website relay group alignment actually saves:</b> the top <b>Save settings</b> on the Settings page now saves the whole Website relay form below it (URL, site key, format, group alignment, group filter) - previously only the small Save inside that card did, so the alignment went blank after reload. A dedicated <b>Save alignment</b> button was added right under the alignment table as well.</li>
+            <li><b>Classic gate sound is back:</b> one clean beep for every punch (check-in and check-out alike) - the v2.3.7 dual in/out tones were removed by request.</li>
+            <li><b>Tab survives reload:</b> the console remembers the panel you were on and returns to it after a page reload instead of jumping to the dashboard.</li>
+          </ul></div></div>
+        <div class="card" style="margin-bottom:12px">
+          <div class="ch"><span>What&rsquo;s new in v2.3.9</span><span class="chip">release notes</span></div>
+          <div class="cb"><ul style="font-size:12px;color:var(--ink-2);line-height:1.8;padding-left:18px">
+            <li><b>Role-wise staff groups:</b> the school site sets staff attendance <b>per role</b> (its Staff Attendance Setting has one range table per role: Admin, Teacher, Accountant, Librarian, Receptionist, Super Admin) - so AdvAttend now ships <b>one group per role</b> next to Student / Staff / Visitor, and existing hubs get them added once automatically. Route, report and align per role; the site applies each staff member&rsquo;s own role settings by itself.</li>
+            <li><b>Advanced School preset fix:</b> the preset now relays <b>every punch</b> (was: first punch per day) - the site needs both punches to store in <b>and</b> out times.</li>
             <li><b>Site key auth for Advanced School:</b> the updated site endpoint checks $config['biometric_key'] as <code>?key=...</code> - AdvAttend now sends the destination's <b>Site key / token</b> automatically (Advanced School format only; one key per destination = per school, different keys at the same time). Test buttons use the same URL.</li>
-            <li><b>Distinct gate sounds:</b> check-in = one high beep, check-out = two low beeps - recognisable without looking at the screen (the sound toggle plays both).</li>
             <li><b>Full integration documentation:</b> <code>docs/ADVANCED-SCHOOL-INTEGRATION.md</code> - user + technical process for the Advanced School Management CodeIgniter source: the <code>/biometric</code> endpoint, payload spec, the site&rsquo;s own student / staff lookup SQL, <code>student_attendences</code> vs <code>staff_attendance</code> tables, response codes, curl tests, staff in/out-time customisation and troubleshooting.</li>
             <li><b>Full smart-school &rarr; advanced-school rebrand (code level):</b> the payload format id, constants and every label are now <code>advanced-school</code> / <code>ADVANCED_SCHOOL_*</code>; old configs migrate automatically on boot - nothing breaks.</li>
             <li><b>Auto-aligned groups on import / sync:</b> <code>Group / Sub-group</code> paths (<code>Student / Class 1-A</code>, <code>Teacher / Math</code>, <code>Staff / Library</code>&hellip;) from CSV imports and users-pull are split and <b>missing groups auto-create</b>, so every model aligns itself. UUIDv7 <b>and</b> bigint external codes both work (codes are plain text).</li>
@@ -1577,6 +1597,10 @@ $("#btnLogout").onclick = function(){
 /* ---------- tabs ---------- */
 function setTab(tab){
   curTab = tab;
+  /* v2.3.10: remember the tab - a reload returns to the SAME panel,
+     not to the dashboard (session-scoped: a new browser tab starts
+     fresh) */
+  try { sessionStorage.setItem("advatt_tab", tab); } catch(e) {}
   $$(".sb-item").forEach(function(el){
     el.classList.toggle("active", el.getAttribute("data-tab") === tab);
   });
@@ -2403,13 +2427,19 @@ $("#catAdd").onclick = function(){
 function loadLogs(){
   if (!$("#logFrom").value) $("#logFrom").value = today();
   if (!$("#logTo").value) $("#logTo").value = today();
+  window.LOGPAGE = 1;   /* new range -> back to page 1 */
   fetchLogs();
 }
 function fetchLogs(){
+  /* v2.3.12 SERVER-SIDE PAGINATION: one page per request - the browser
+     never holds 10k rows, so the console stays responsive */
+  var size = window.LOGSIZE || 50;
+  var page = window.LOGPAGE || 1;
   var q = "/api/logs?from=" + $("#logFrom").value + "&to=" + $("#logTo").value +
-    "&limit=800";
+    "&limit=" + size + "&offset=" + ((page - 1) * size);
   if ($("#logUser").value) q += "&user_id=" + encodeURIComponent($("#logUser").value);
   if ($("#logDev").value) q += "&device=" + $("#logDev").value;
+  if (window.LOGQ) q += "&q=" + encodeURIComponent(window.LOGQ);
   api(q, function(j){
     $("#logRows").innerHTML = j.logs.map(function(l){
       var vtxt = "";
@@ -2441,6 +2471,25 @@ function fetchLogs(){
           });
       };
     });
+    /* v2.3.12: summary + pager state straight from the server */
+    var s = j.stats || {}, total = j.total || 0;
+    window.LOGPAGES = Math.max(1, Math.ceil(total / size));
+    var st = document.getElementById("logStats");
+    if (st) st.innerHTML =
+      "<div>Punches<b>" + total + "</b></div>" +
+      "<div title='" + (s.unknown ?
+        "IDs with no person in Personnel - they carry no External code, so a relay can never match them on the site. Delete the stale punches or add the person." :
+        "") + "'>People<b>" + (s.people || 0) +
+      (s.unknown ? " <span style='font-weight:400;font-size:11px;color:var(--muted)'>(" +
+        s.unknown + " unknown)</span>" : "") + "</b></div>" +
+      "<div>Check-ins<b>" + (s.ins || 0) + "</b></div>" +
+      "<div>Check-outs<b>" + (s.outs || 0) + "</b></div>";
+    var info = document.getElementById("logPageInfo");
+    if (info) info.textContent = "Page " + page + " of " + window.LOGPAGES +
+      " \u2014 " + total + " punches in range";
+    var pv = document.getElementById("logPrev"), nx = document.getElementById("logNext");
+    if (pv) pv.disabled = page <= 1;
+    if (nx) nx.disabled = page >= window.LOGPAGES;
   });
 }
 /* v2.2.6: bulk delete - removes EVERYTHING matching the current filter
@@ -3032,8 +3081,11 @@ function alignSummary(v){
   try { n = Object.keys(JSON.parse(v || "{}") || {}).length; } catch(e){}
   return n ? (n + " model" + (n === 1 ? "" : "s")) : "-";
 }
+var webLoaded = false;   /* v2.3.10: set once the relay form has data -
+                             guards the top Save from sending blanks */
 function loadWebsite(){
  api("/api/website", function(j){ var w=j.website;
+  webLoaded = true;
   $("#webState").textContent = w.enabled ? "ON" : "off";
   $("#webUrl").value=w.url||""; $("#webToken").value=j.token||"";
   $("#webUsers").value=w.users_url||""; $("#webNew").value=j.new_user_url||"";
@@ -3143,8 +3195,8 @@ $("#rtSave").onclick=function(){
 $("#rtCancel").onclick = rtClear;
 $("#webFormat").onchange = webFmtToggle; $("#rtFormat").onchange = webFmtToggle;
 var PRESETS = {
- "advanced-school": {format: "advanced-school", dedup: "first-daily", custom: "",
-   note: "Advanced School preset: format {uid,user_id,t,ip,serial_number}, one POST per punch, first punch per day"},
+ "advanced-school": {format: "advanced-school", dedup: "all", custom: "",
+   note: "Advanced School preset: format {uid,user_id,t,ip,serial_number}, one POST per punch, every punch (the site stores in and out times)"},
  school: {format: "custom", dedup: "first-daily",
    custom: '{"{code_column}":"{code}","type":"{type}","name":"{name}","date":"{date}","time":"{time}","class":"{class}"}',
    note: "School ERP preset (any brand): one template for every model - align each group in the destination editor (model name + code column), set External code on the users"},
@@ -3175,6 +3227,9 @@ function webCollect(){
   website_groups: readGroupChecks("webGroups")};
 }
 $("#webSave").onclick=function(){ api("/api/website/save", {method:"POST", body:webCollect()}, function(j){ toast(j.ok?"Website relay saved":"Save failed", j.ok?"ok":"err"); loadWebsite(); }); };
+/* v2.3.10: save JUST the group alignment (the endpoint accepts partial
+   bodies, so a one-key body is safe) */
+$("#webAlignSave").onclick=function(){ api("/api/website/save", {method:"POST", body:{website_align: readAlignRows("webAlign")}}, function(j){ toast(j.ok?"Group alignment saved":"Save failed", j.ok?"ok":"err"); loadWebsite(); }); };
 $("#webTest").onclick=function(){ api("/api/website/test", {method:"POST", body:{url:$("#webUrl").value.trim()}}, function(j){ toast(j.ok?("test OK (HTTP "+j.code+")"):("test failed: "+(j.error||j.code)), j.ok?"ok":"err"); loadWebsite(); }); };
 $("#webPull").onclick=function(){ api("/api/website/users-pull", {method:"POST", body:{}}, function(j){ toast(j.ok?("users pulled: +"+j.added+" new, "+j.updated+" updated"):("pull failed: "+(j.error||"?")), j.ok?"ok":"err"); loadWebsite(); }); };
 $("#obFlush").onclick=function(){ api("/api/outbox/flush", {method:"POST", body:{}}, function(j){ toast(j.ok?("flushed "+(j.sent||0)+" to the website"):("flush: "+(j.error||"nothing pending")), j.ok?"ok":"warn"); loadWebsite(); }); };
@@ -3196,6 +3251,10 @@ function fetchSyncLog(){
 
 /* ---------- settings ---------- */
 function loadSettings(){
+  /* v2.3.10: the Website relay card lives on THIS page - populate it
+     here too (previously only the Connect tab filled it, so the
+     Settings page showed a blank relay form after every reload) */
+  loadWebsite();
   api("/api/settings", function(j){
     $("#setTheme").value = j.config.theme || "navy";
     $("#setSim").checked = j.settings.simulator_enabled === "1";
@@ -3306,6 +3365,18 @@ $("#settingsSave").onclick = function(){
         applyTheme($("#setTheme").value);
       } else toast(j.error || "failed", "err");
     });
+  /* v2.3.10: the top Save also saves the Website relay form below
+     (URL, site key, format, dedup, group alignment, group filter) -
+     previously only the bottom "Save" inside that card saved it,
+     so the group alignment looked like it never saved. Skipped if the
+     form has not loaded yet, so a fast click can never wipe the
+     relay config with blank fields. */
+  if (webLoaded) {
+    api("/api/website/save", {method: "POST", body: webCollect()}, function(j){
+      toast(j.ok ? "website relay + group alignment saved" : ("website relay: " + (j.error || "failed")), j.ok ? "ok" : "err");
+      loadWebsite();
+    });
+  }
 };
 $("#backupBtn").onclick = function(){
   fetchWithAuth("/api/export/persons", function(b1){ saveBlob(b1, "persons.csv"); });
@@ -3911,6 +3982,11 @@ function boot(){
       $("#login").style.display = "none";
       loadDashboard();
       loadConnect();
+      /* v2.3.10: restore the tab the user was on before the reload */
+      try {
+        var _st = sessionStorage.getItem("advatt_tab");
+        if (_st && document.getElementById("panel-" + _st)) setTab(_st);
+      } catch(e) {}
       wrapTables(document);
       api("/health", function(h){
         $("#sbHealth").textContent = "health: " + (h.status || "?") +
@@ -4193,20 +4269,8 @@ html[data-theme] body .content td .btn:not(.link){height:30px!important;min-heig
      IN  = one short high beep (880 Hz).
      OUT = two lower beeps (520 Hz) with a small gap - instantly
            recognisable at the gate without looking at the screen. */
-  function tone(freq, at, dur){
-    if(!audio) return;
-    var o=audio.createOscillator(), g=audio.createGain();
-    o.connect(g); g.connect(audio.destination);
-    o.frequency.value=freq; o.start(at); o.stop(at+dur);
-    g.gain.setValueAtTime(0.25, at);
-    g.gain.exponentialRampToValueAtTime(0.0001, at+dur);
-  }
-  function beep(isOut){
-    if(!audio) return;
-    var t=audio.currentTime+0.01;
-    if(isOut){ tone(520,t,0.12); tone(520,t+0.20,0.12); }
-    else{ tone(880,t,0.15); }
-  }
+  function beep(){ if(!audio) return; var o=audio.createOscillator(); o.connect(audio.destination);
+    o.frequency.value=880; o.start(); o.stop(audio.currentTime+0.15); }
   /* v2.3.6: name announce - speaks "Name, checked in/out" on each new
      punch (uses the browser's built-in speech; no internet needed). */
   function say(r){
@@ -4230,7 +4294,7 @@ html[data-theme] body .content td .btn:not(.link){height:30px!important;min-heig
     fetch("/api/logs?from="+today()+"&limit=30",{headers:{"X-Auth":TOKEN}})
       .then(function(r){ if(!r.ok) throw new Error(r.status===401?"Sign in again":"Hub error "+r.status); return r.json(); })
       .then(function(j){ var rows=j.logs||[], key=rows.length?String(rows[0].id):"";
-        if(last!==null && key && key!==last){ beep(Number(rows[0]&&rows[0].punch)===1); say(rows[0]); }
+        if(last!==null && key && key!==last){ beep(); say(rows[0]); }
         if(key!==last) draw(rows); last=key; $("#gState").textContent="Live"; })
       .catch(function(e){ $("#gState").textContent="Not updating: "+e.message; })
       .then(function(){ busy=false; });
@@ -4245,7 +4309,7 @@ html[data-theme] body .content td .btn:not(.link){height:30px!important;min-heig
   $("#gClose").onclick=close;
   document.addEventListener("keydown",function(e){ if(e.key==="Escape" && g.classList.contains("show")) close(); });
   $("#gSound").onclick=function(){ if(audio){ audio.close(); audio=null; this.textContent="Turn sound on"; }
-    else{ audio=new (window.AudioContext||window.webkitAudioContext)(); this.textContent="Turn sound off"; beep(false); beep(true); } };
+    else{ audio=new (window.AudioContext||window.webkitAudioContext)(); this.textContent="Turn sound off"; beep(); } };
   $("#gAnn").onclick=function(){ announce=!announce; this.textContent=announce?"Turn announce off":"Turn announce on";
     if(announce){ say(null); toast("Name announce on - each punch is spoken","ok"); }
     else if("speechSynthesis" in window) try{ speechSynthesis.cancel(); }catch(e){} };
@@ -4506,14 +4570,24 @@ function render(){api("/api/shifts",function(j){api("/api/holidays",function(h){
 new MutationObserver(render).observe($1("#shiftRows"),{childList:true});
 ["sfStart","sfEnd"].forEach(function(i){var e=$1("#"+i);if(e)e.type="time"});var sc=$1("#sfColor");if(sc)sc.type="color";
 /* attendance log: summary, search, date presets */
-var log=$1("#panel-attendance"),ls=make("div","pa-stats"),tools=make("div","pa-tools"),find=make("input","inp");
-find.placeholder="Search name, ID, device";find.setAttribute("aria-label","Search punches");
+var log=$1("#panel-attendance"),ls=make("div","pa-stats");ls.id="logStats";
+var tools=make("div","pa-tools"),find=make("input","inp");find.id="logSearch";
+find.placeholder="Search name, ID, device (server-side)";find.setAttribute("aria-label","Search punches");
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 [["Today",0],["Last 7 days",6],["Last 30 days",29]].forEach(function(o){var b=make("button","btn",o[0]);b.onclick=function(){var d=new Date();$1("#logTo").value=iso(d);d.setDate(d.getDate()-o[1]);$1("#logFrom").value=iso(d);$1("#logApply").click()};tools.appendChild(b)});
-tools.appendChild(find);log.querySelector(".p-head").after(ls,tools);
-function sum(){var f=find.value.toLowerCase(),n=0,i=0,o=0,who={};$1("#logRows").querySelectorAll("tr").forEach(function(r){var c=r.cells;r.hidden=r.textContent.toLowerCase().indexOf(f)<0;if(r.hidden||c.length<7)return;n++;who[c[1].textContent]=1;if(c[4].textContent.trim()==="IN")i++;else o++});
- ls.innerHTML="<div>Punches<b>"+n+"</b></div><div>People<b>"+Object.keys(who).length+"</b></div><div>Check-ins<b>"+i+"</b></div><div>Check-outs<b>"+o+"</b></div>"}
-find.oninput=sum;new MutationObserver(sum).observe($1("#logRows"),{childList:true});sum();
+tools.appendChild(find);
+/* v2.3.12: server-side pager - only ONE page lives in the DOM */
+var pager=make("div","pa-tools"),pv=make("button","btn","\u2039 Prev"),nx=make("button","btn","Next \u203a"),info=make("span");
+pv.id="logPrev";nx.id="logNext";info.id="logPageInfo";
+info.style.cssText="font-size:12px;color:var(--muted);align-self:center";
+var size=make("select","inp");size.id="logSize";size.setAttribute("aria-label","Rows per page");
+[25,50,100,250].forEach(function(n){size.add(new Option(n+" / page",n))});size.value=50;
+pv.onclick=function(){if((window.LOGPAGE||1)>1){window.LOGPAGE--;fetchLogs()}};
+nx.onclick=function(){if((window.LOGPAGE||1)<(window.LOGPAGES||1)){window.LOGPAGE++;fetchLogs()}};
+size.onchange=function(){window.LOGSIZE=+size.value;window.LOGPAGE=1;fetchLogs()};
+pager.append(pv,size,nx,info);
+log.querySelector(".p-head").after(ls,pager,tools);
+find.oninput=function(){window.LOGQ=find.value;window.LOGPAGE=1;clearTimeout(window._logT);window._logT=setTimeout(fetchLogs,300)};
 /* daily summary: status filter */
 var rows=$1("#repDailyRows");if(rows){var sel=make("select","inp");sel.setAttribute("aria-label","Filter by status");
 ["All statuses","present","late","half-day","absent","holiday","weekend"].forEach(function(s,i){sel.add(new Option(s,i?s:""))});
@@ -4542,7 +4616,7 @@ function setup(t){var st={page:0,size:S[1],q:"",hide:{},count:-1},head=t.rows[0]
  Array.prototype.forEach.call(head.cells,function(h,i){var n=h.textContent.trim();if(!i||!n||n==="Action")return;var l=mk("label"),x=box(n);x.checked=true;x.onchange=function(){st.hide[i]=!x.checked;run()};l.append(x,n);menu.appendChild(l)});host(t).before(tb);
  t._pg=st;live.push(t);return st}
 function run(){live=live.filter(function(t){if(t.isConnected)return true;if(t._pg.bar.isConnected)t._pg.bar.remove();if(t._pg.tb&&t._pg.tb.isConnected)t._pg.tb.remove();return false});
- c.querySelectorAll(".content table, .content .tblwrap table").forEach(function(t){var rows=data(t);if(!t.rows[0]||!t.rows[0].querySelector("th"))return;
+ c.querySelectorAll(".content table, .content .tblwrap table").forEach(function(t){var rows=data(t);if(!t.rows[0]||!t.rows[0].querySelector("th")||t.hasAttribute("data-nopg"))return;
   var st=t._pg||setup(t);if(st.count!==rows.length){st.count=rows.length;st.page=0}
   var h=t.rows[0].cells[0];if(h&&!h.querySelector(".rs")){var all=box("Select all rows on this page");all.onchange=function(){data(t).forEach(function(r){if(!r.classList.contains("pg-hide"))pick(r,all.checked)});run()};h.prepend(all)}
    rows.forEach(function(r){var f=r.cells[0];if(f&&f.colSpan===1&&!f.querySelector(".rs")){var x=box("Select row");x.checked=r.classList.contains("sel");x.onchange=function(){pick(r,x.checked);run()};f.prepend(x)}});

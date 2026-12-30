@@ -508,6 +508,29 @@ r = req("POST", "/api/relays/delete", {"id": _ktid}, headers=H)
 assert r.get("ok"), "keyed target delete failed"
 PASS += 1
 
+# 24b-3. v2.3.10 PRIMARY-RELAY GROUP ALIGNMENT SAVE/LOAD - a partial
+# body with only website_align must persist (the new "Save
+# alignment" button sends exactly this) and /api/website must
+# return it - the bug was the UI never sending it.
+_cats0 = req("GET", "/api/categories", headers=H).get("categories", [])
+_sid0 = [c["id"] for c in _cats0 if c["name"].lower() == "student"][0]
+r = req("POST", "/api/website/save",
+        {"website_align": {str(_sid0): {"type": "student",
+                                        "col": "admission_no",
+                                        "from": "ext"}}}, headers=H)
+assert r.get("ok"), "website/save alignment failed: %s" % json.dumps(r)[:200]
+w = req("GET", "/api/website", headers=H)["website"]
+al = json.loads(w["align"] or "{}")
+assert str(_sid0) in al and al[str(_sid0)]["col"] == "admission_no" and \
+    al[str(_sid0)]["from"] == "ext", "alignment did not round-trip: %s" % al
+PASS += 1
+print("[OK] primary relay group alignment saves and round-trips "
+      "(partial body, like the Save alignment button)")
+r = req("POST", "/api/website/save", {"website_align": {}}, headers=H)
+clr = req("GET", "/api/website", headers=H)["website"]["align"]
+assert r.get("ok") and clr in ("{}", ""), "alignment clear failed: %s" % clr
+PASS += 1
+
 # 24c. v2.3.5 GROUP ALIGNMENT - schema-level, one map per group,
 # no per-person mapping. Two models (patient / doctor) share ONE
 # template via {code_column} + {type} + {code}.
@@ -515,6 +538,25 @@ _cats = req("GET", "/api/categories", headers=H).get("categories", [])
 _stu = [c["id"] for c in _cats if c["name"].lower() == "student"]
 _tea = [c["id"] for c in _cats if c["name"].lower() == "teacher"]
 assert _stu and _tea, "default Student / Teacher groups missing: %s" % _cats
+
+# 24c-2. v2.3.9 ROLE-WISE STAFF GROUPS - the site sets staff
+# attendance per role, so one group per role ships by default.
+for _role in ("Teacher", "Accountant", "Librarian", "Receptionist",
+              "Admin", "Super Admin"):
+    assert any(c["name"] == _role for c in _cats), \
+        "role group missing: %s (in %s)" % (_role, [c["name"] for c in _cats])
+PASS += 1
+print("[OK] role-wise staff groups present "
+      "(Teacher/Accountant/Librarian/Receptionist/Admin/Super Admin)")
+_names = [c["name"] for c in _cats]
+assert len(_names) == len(set(_names)), "duplicate group names: %s" % _names
+PASS += 1
+print("[OK] group names unique (%d groups)" % len(_names))
+_stolegacy = [c for c in _cats if c["name"] == "Student"]
+assert _stolegacy[0].get("is_default") in (1, "1", True), \
+    "Student must stay the default group"
+PASS += 1
+print("[OK] Student still the default group")
 _AU, _BU = "4401%03d" % (_N % 1000), "4402%03d" % (_N % 1000)
 r = req("POST", "/api/persons/save",
         {"user_id": _AU, "name": "Align Student", "category_id": _stu[0],
@@ -822,6 +864,34 @@ assert _v and _v[0]["verify"] == 4 and str(_v[0].get("workcode")) == "9", \
     "verify/workcode not stored: %s" % json.dumps(r.get("logs", [])[:2])
 PASS += 1; print("[OK] ADMS push stores VerifyType=4 (Card) + WorkCode=9")
 
+# 24f-2. v2.3.12 SERVER-SIDE PAGINATION: limit + offset + total +
+# stats aggregate, and server-side q search
+_d = _t.strftime("%Y-%m-%d")
+r = req("GET", "/api/logs?from=%s&to=%s&limit=2" % (_d, _d), headers=H)
+assert len(r.get("logs", [])) <= 2, "page size not respected"
+_total = r.get("total", 0)
+assert _total >= 2, "total missing: %s" % json.dumps(r)[:200]
+_s = r.get("stats") or {}
+assert _s.get("punches") == _total and \
+    (_s.get("ins") or 0) + (_s.get("outs") or 0) == _total and \
+    _s.get("people", 0) >= 1, "stats aggregate wrong: %s" % _s
+PASS += 1; print("[OK] /api/logs page=2 rows, total=%d, stats one pass" % _total)
+r2 = req("GET", "/api/logs?from=%s&to=%s&limit=2&offset=2" % (_d, _d),
+         headers=H)
+assert r2.get("total") == _total and len(r2.get("logs", [])) <= 2 and \
+    (not r2.get("logs") or
+     r2["logs"][0]["id"] != r["logs"][0]["id"]), "offset paging broken"
+PASS += 1; print("[OK] /api/logs offset paging (page 2 differs)")
+r3 = req("GET", "/api/logs?from=%s&to=%s&q=NO-SUCH-PERSON" % (_d, _d),
+         headers=H)
+assert r3.get("total", -1) == 0 and r3.get("stats", {}).get("punches", -1) == 0, \
+    "q search should match nothing"
+PASS += 1; print("[OK] /api/logs server-side q search (no match)")
+r4 = req("GET", "/api/logs?from=%s&to=%s&q=%s" % (_d, _d, _puid), headers=H)
+assert r4.get("total", 0) >= 1, "q search by user_id found nothing"
+PASS += 1; print("[OK] /api/logs server-side q search by ID (%d hits)"
+                 % r4["total"])
+
 # 24f. v2.2.1 - late -> absent rule drives the daily report
 r = req("GET", "/api/shifts", headers=H)
 _sh0 = (r.get("shifts") or [{}])[0]
@@ -1029,6 +1099,18 @@ PASS += 1; print("[OK] CSV import aligns 'Student / Class 6-A' paths "
                  "(group + sub-group)")
 
 # 26c. DEMO PURGE - manual endpoint (auto-runs on big imports/syncs)
+# v2.3.11: first RENAME demo person 1001 (Rahim Uddin -> a real-looking
+# person). The purge must delete the other demo people but KEEP this
+# one - a demo person is an exact user_id + name match.
+_pr = req("GET", "/api/persons?limit=500", headers=H).get("persons", [])
+_demo1001 = [p for p in _pr if p["user_id"] == "1001"
+             and p["name"] == "Rahim Uddin"]
+if _demo1001:
+    r = req("POST", "/api/persons/save",
+            {"id": _demo1001[0]["id"], "user_id": "1001",
+             "name": "Real Person 1001",
+             "category_id": _demo1001[0].get("category_id")}, headers=H)
+    assert r.get("ok"), "rename of demo 1001 failed: %s" % json.dumps(r)[:200]
 r = req("POST", "/api/demo/purge", {}, headers=H)
 assert r.get("ok"), "demo purge failed: %s" % json.dumps(r)[:200]
 _devs = req("GET", "/api/devices", headers=H).get("devices", [])
@@ -1036,6 +1118,21 @@ assert not any(str(d.get("sn", "")).startswith("SIM-") for d in _devs), \
     "simulator devices still present"
 PASS += 1; print("[OK] POST /api/demo/purge (%d devices removed)"
                  % r.get("devices_removed", 0))
+# v2.3.11: the seeded demo PERSONS must be gone too (they used to stay
+# and show up as ghost "people" in the attendance log)
+_pr = req("GET", "/api/persons?limit=500", headers=H).get("persons", [])
+for _duid, _dname in (("2001", "Salma Parvin"), ("3001", "Robiul Islam"),
+                     ("4001", "Guest Visit")):
+    assert not any(p["user_id"] == _duid and p["name"] == _dname
+                   for p in _pr), "demo person %s/%s still present" % (
+        _duid, _dname)
+PASS += 1; print("[OK] demo purge removes the demo persons "
+                 "(no ghost people in the log)")
+# and a person with the same ID but a real name must survive
+assert any(p["user_id"] == "1001" and p["name"] == "Real Person 1001"
+           for p in _pr), "real person with demo-like ID was deleted!"
+PASS += 1; print("[OK] demo purge never touches a real person "
+                 "(ID match + name match required)")
 
 print("")
 print("=" * 50)

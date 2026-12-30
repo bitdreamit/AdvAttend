@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================
-REM  AdvAttend v2.3.8 - ONE-CLICK Windows setup
+REM  AdvAttend v2.3.12 - ONE-CLICK Windows setup
 REM  (this file is ALSO the engine inside AdvAttend-Setup-*.exe)
 REM
 REM  Two modes:

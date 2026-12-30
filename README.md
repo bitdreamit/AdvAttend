@@ -1,4 +1,4 @@
-# AdvAttend v2.3.8
+# AdvAttend v2.3.12
 
 World-class attendance MIDDLEWARE:
 
@@ -27,7 +27,7 @@ embedded web console, SQLite storage and auto-start. Built on the
 
 ## Use it
 
-**Windows - the easy way:** run `AdvAttend-Setup-v2.3.8.exe`
+**Windows - the easy way:** run `AdvAttend-Setup-2.3.10.exe`
 (one file: installs, auto-runs at logon, opens the console - no Python
 needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 
@@ -35,7 +35,7 @@ needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 `install\install-windows.bat` to register auto-run + Start Menu).
 
 **Linux / macOS:** `sh install/install-unix.sh` (auto-start, health
-check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.3.8.deb`
+check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.3.12.deb`
 then `advattend setup`.
 
 **Console:** http://127.0.0.1:9236/ui - first login `admin` / `admin123`.
@@ -44,6 +44,55 @@ events) and - in the Connect tab - the **Website relay** card: set your
 website receiver URL + token, tick Enable, and every punch flows to
 your site; when the site is down the punches wait in the **Outbox**
 (SQLite) and retry automatically.
+
+## New in v2.3.12 - server-side pagination (10k-rows hang fixed)
+
+- **The Attendance Log now loads one page at a time** (25 / 50 / 100 /
+  250 rows, Prev / Next, page counter) with server-side search
+  (name / ID / device) and a one-pass SQL summary (punches, people,
+  unknown, check-ins, check-outs). The browser never renders
+  thousands of rows again — the console stays responsive at 10k+
+  punches/day. SQLite was never the bottleneck (indexed counts are
+  milliseconds); the old "load them all" table rendering was.
+
+## New in v2.3.11 - ghost people fix (demo purge completed)
+
+- **Demo purge removes the demo PEOPLE too:** the seeded demo persons
+  and their punches used to stay behind after the first real import —
+  showing up as "people" in the Attendance Log that match nothing and
+  can never relay to a site. Now the purge removes demo persons, their
+  punches and shift/leave rows (exact user_id + name match, so a real
+  person reusing a demo ID is never touched).
+- **"People" stat shows unknowns:** the Attendance Log summary now
+  reads e.g. "People 37 (17 unknown)" with a tooltip: an unknown ID
+  has no External code, so a relay can never match it — delete the
+  stale punches or add the person.
+
+## New in v2.3.10 - alignment save fix, classic sound, tab memory
+
+- **Website relay group alignment saves properly:** the top **Save
+  settings** on the Settings page now saves the whole Website relay
+  form (URL, site key, format, dedup, group alignment, group filter)
+  — previously only the small Save inside that card saved it, so the
+  alignment went blank after reload. A dedicated **Save alignment**
+  button now sits right under the alignment table too.
+- **Classic gate sound back:** one clean beep for every punch
+  (check-in and check-out alike) — the v2.3.7 dual in/out tones are
+  gone by request.
+- **Tab survives reload:** the console remembers the panel you were
+  on and returns there after a page reload (session-scoped) instead
+  of jumping to the dashboard.
+
+## New in v2.3.9 - role-wise staff groups + preset fix
+
+- **Role-wise staff groups:** the school site sets staff attendance
+  per **role** (Admin, Teacher, Accountant, Librarian, Receptionist,
+  Super Admin) — AdvAttend now ships one group per role (new hubs
+  seeded, existing hubs updated once automatically). Route, report
+  and align per role; the site applies each person's own role ranges
+  by itself.
+- **Advanced School preset fix:** the preset now relays **every
+  punch** (was first-per-day) so the site records in AND out times.
 
 ## New in v2.3.8 - site key auth for Advanced School (matches the updated source)
 

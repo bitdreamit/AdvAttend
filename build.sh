@@ -1,15 +1,15 @@
 #!/bin/sh
 # ============================================================
-#  AdvAttend v2.3.8 - one-command build (Linux / macOS)
+#  AdvAttend v2.3.12 - one-command build (Linux / macOS)
 #
 #      sh build.sh            full: smoke + exe(SFX) + deb + sums
 #      sh build.sh --skip-smoke   skip the live smoke test
 #
 #  Produces in dist/:
-#    AdvAttend-Setup-v2.3.8.exe  (7-Zip SFX; for a real installer
+#    AdvAttend-Setup-v2.3.12.exe  (7-Zip SFX; for a real installer
 #                                 run makensis installer/setup.nsi)
-#    AdvAttend-v2.3.8.deb        (pure-Python deb - no dpkg-deb needed)
-#    SHA256SUMS-2.3.8.txt
+#    AdvAttend-v2.3.12.deb        (pure-Python deb - no dpkg-deb needed)
+#    SHA256SUMS-2.3.12.txt
 #
 #  Optional extras (used when present):
 #    makensis (apt install nsis)  -> NSIS Setup EXE instead of SFX

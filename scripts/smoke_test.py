@@ -327,9 +327,18 @@ class _MockWeb(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
-        self.wfile.write(json.dumps(
-            [{"user_id": UID, "name": "Website Person",
-              "card_no": "80009001"}]).encode())
+        # v2.3.13: what the real site's /biometric/users returns -
+        # staff (role-wise) + students (current session), ext_code =
+        # admission_no / employee_id
+        self.wfile.write(json.dumps([
+            {"user_id": UID, "name": "Website Person",
+             "card_no": "80009001"},
+            {"user_id": "ADM-SYNC-1", "name": "Sync Student",
+             "category": "Student", "ext_code": "ADM-SYNC-1",
+             "class": "Class 6", "section": "A"},
+            {"user_id": "EMP-SYNC-1", "name": "Sync Teacher",
+             "category": "Teacher", "ext_code": "EMP-SYNC-1",
+             "department": "Mathematics"}]).encode())
 
     def log_message(self, *a):
         pass
@@ -345,6 +354,16 @@ def _punch_hits():
         if k.split("?")[0] == "/punch":
             out.extend(v)
     return out
+
+# v2.3.13: a CSV-imported person with a DEVICE PIN user_id and the
+# site code as External code - the users sync below must UPDATE this
+# person (matched by ext_code), never create a duplicate.
+_PIN = "PINSYNC%04d" % (_N % 10000)
+r = req("POST", "/api/persons/save",
+        {"user_id": _PIN, "name": "Csv Import Person",
+         "ext_code": "EMP-SYNC-1"}, headers=H)
+assert r.get("ok"), "csv-like person create failed"
+PASS += 1
 
 r = req("POST", "/api/website/save",
         {"website_enabled": True,
@@ -380,6 +399,28 @@ PASS += 1; print("[OK] outbox flushed -> mock website got %d batch(es)"
 r = req("POST", "/api/website/users-pull", {}, headers=H)
 assert r.get("ok"), "users pull failed: %s" % json.dumps(r)[:200]
 PASS += 1; print("[OK] POST /api/website/users-pull (website -> hub users)")
+
+# v2.3.13 AUTO USER SYNC: the site's /biometric/users list creates /
+# updates people with role-wise groups, class/section and ext codes
+_prs = req("GET", "/api/persons?limit=500", headers=H)["persons"]
+_stu = [p for p in _prs if p["user_id"] == "ADM-SYNC-1"]
+assert _stu, "synced student missing"
+assert _stu[0]["ext_code"] == "ADM-SYNC-1" and \
+    _stu[0]["class"] == "Class 6" and _stu[0]["section"] == "A", \
+    "student class/section/ext not synced: %s" % _stu[0]
+_cats = req("GET", "/api/categories", headers=H)["categories"]
+_stu_cat = [c["id"] for c in _cats if c["name"].lower() == "student"][0]
+assert _stu[0]["category_id"] == _stu_cat, "student not in Student group"
+PASS += 1; print("[OK] users sync: student with class/section/ext_code")
+_pinp = [p for p in _prs if p["user_id"] == _PIN]
+assert _pinp and _pinp[0]["name"] == "Sync Teacher" and \
+    _pinp[0]["ext_code"] == "EMP-SYNC-1", \
+    "ext-code match should UPDATE the CSV person: %s" % _pinp
+_tea_cat = [c["id"] for c in _cats if c["name"].lower() == "teacher"][0]
+assert _pinp[0]["category_id"] == _tea_cat, "teacher role group not set"
+assert not any(p["user_id"] == "EMP-SYNC-1" for p in _prs), \
+    "DUPLICATE person created for the same external code!"
+PASS += 1; print("[OK] users sync: ext-code match updates, no duplicate")
 
 r = req("GET", "/api/outbox?n=20", headers=H)
 assert "counts" in r, "outbox listing failed"

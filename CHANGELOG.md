@@ -1,5 +1,98 @@
 # AdvAttend - changelog
 
+## v2.3.16 - 2026-12-31 (ANALOG CLOCK GATE + BRANDING + ANDROID APK)
+
+- **Gate screen = an analog clock (the v27+v28 design):** the
+  initials avatar is replaced by a full SVG clock - gradient rim,
+  numbers 1-12, 60 minute marks, hour/minute/second hands with a
+  smooth sweep (requestAnimationFrame; honours
+  prefers-reduced-motion). Own styles for light and dark faces. The
+  gate panel is built once; punches update only the text with a fade
+  (the pop-in animation and initials() are removed). New-punch
+  polling: every 2 seconds (was 3).
+- **Branding:** header + gate read "AdvAttend by Bit Dream IT -
+  Innovative IT Solutions".
+- **Android app (tool/android):** main.py + buildozer.spec package
+  the SAME stdlib-only hub as an APK (service_only bootstrap,
+  python3 + pyjnius, INTERNET/storage permissions). The phone runs
+  the hub with its data in <storage>/AdvAttend, opens the console in
+  the browser, and devices can point at http://<phone-ip>:9236.
+  scripts/build-all.py step 9 stages the complete APK project (with
+  the CURRENT hub) into dist/android/ and builds the APK into dist/
+  when buildozer is on the build host - so build.cmd / build.sh now
+  generate Windows + Unix + Android in one run.
+
+## v2.3.15 - 2026-12-31 (REAL ADDRESSES + GATE PERSISTENCE + HUMAN ANNOUNCE)
+
+- **Real server addresses, no placeholders:** /api/templates now
+  returns the hub's actual LAN IPs (lan_urls + a push_url with the
+  real IP). The Connect panel's LAN URL and the device-setup ADMS
+  hint show a copy-paste-ready `http://<real-ip>:9236/iclock/cdata`.
+- **Gate screen remembers the last used state:** Dark/Light mode,
+  sound and name-announce persist (localStorage) and are restored
+  when the gate opens; the gate now DEFAULTS to the dark cockpit
+  design (the "just set it" experience).
+- **Human name pronunciation:** spokenName() maps Md -> "M D",
+  Mst -> "Mist", Mst./Mrs -> "Miss/Misses", Mr -> "Mister", says
+  2-3-letter all-caps tokens letter by letter, and the utterance
+  is paced at rate 0.94 with an English voice match - "Mst Tahmina
+  Akter Tuli, checked in" now sounds like a person announcing at
+  the gate, not a robot spelling letters.
+
+## v2.3.14 - 2026-12-31 (THEME OVERHAUL - THE V26 DESIGN)
+
+The complete v26 UI, applied to the product 1:1:
+
+- **New visual system:** stronger cards, a 700-line pro-UI layer,
+  shorter sharper labels everywhere (Punch URL, Site key, Data
+  format, Group mapping, Send only these groups, Offline Queue,
+  Sync Log, Data Flow, Startup & Service, Network Access...).
+- **Reports split into three focused pages:** Daily Summary, Month
+  Calendar and Range Statistics (new panels + sidebar items) -
+  the month matrix is a CSS grid with sticky headers, weekend
+  toggle is now a real button, custom From/To range export.
+- **About and Diagnostics are separate panels:** the new
+  Diagnostics panel (sidebar + menu) holds the doctor self-check,
+  the audit trail and the system log; About is just version +
+  release notes.
+- **Rebuilt Live gate screen:** dark cockpit design with a live
+  clock, per-person avatar initials, check-in/check-out card with
+  fresh-punch animation, a 29-person recent list, a connection
+  status pill and its own Dark / Light mode toggle (remembered per
+  browser). Classic single beep + announce stay.
+- **Device edit dialog redesigned:** sectioned (Device /
+  Connection / Modes), a real switch for Enabled and a Location
+  field - wired to the existing API (location + enabled have been
+  in devices/save since v2.2.6; verified live: saving persists
+  both).
+- **Organization panel redesigned** (titled forms for New group /
+  New sub-group), device cards with status chips + tag pills,
+  Quick edit with proper field labels on phones, sticky table
+  headers on all report pages.
+
+## v2.3.13 - 2026-12-31 (AUTO USER SYNC FROM THE SCHOOL SITE)
+
+- **New site endpoint `GET /biometric/users`** (ships as
+  `docs/site/Biometric.php` alongside the punch receiver): returns
+  EVERYONE in one JSON array - staff role-wise (employee_id,
+  name, role name as category, department) and students of the
+  current session (admission_no, name, Student, class, section).
+  Protected by the same shared key (X-AdvAttend-Token header or
+  ?key=).
+- **AdvAttend users pull understands it end-to-end:** set the
+  Users list URL to `https://your-school/biometric/users` and the
+  interval - the hub sends its token as a header AND appends
+  `?key=` (Advanced School format), auto-creates missing groups
+  (role groups + Student), fills External codes (admission_no /
+  employee_id) and class/section.
+- **No duplicates - match by External code:** an existing person
+  (e.g. imported from CSV with a device PIN user_id) is matched by
+  ext_code and UPDATED in place; the sync never creates a second
+  row for the same human. class/section are updated too.
+- Smoke test: mock /users returns a student + a teacher; asserts
+  group/class/section/ext round-trip and the no-duplicate update
+  (+3 checks).
+
 ## v2.3.12 - 2026-12-31 (SERVER-SIDE PAGINATION - THE 10K-ROWS HANG IS FIXED)
 
 Reported live: with 10,900 punches/day the whole console froze -

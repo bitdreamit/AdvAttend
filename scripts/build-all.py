@@ -594,6 +594,66 @@ def build_deb():
     return out
 
 
+# ------------------------------------------------- android (v2.3.16)
+def build_android():
+    """Stage the Android APK project (tool/android + the current hub)
+    into dist/android/, and - when buildozer is installed - build the
+    real APK into dist/. The Android app IS the same stdlib hub."""
+    import shutil
+    src = os.path.join(ROOT, "tool", "android")
+    if not os.path.isdir(src):
+        print("[skip] tool/android missing")
+        return None
+    stage = os.path.join(DIST, "android")
+    if os.path.isdir(stage):
+        shutil.rmtree(stage)
+    shutil.copytree(src, stage, ignore=shutil.ignore_patterns("__pycache__"))
+    # the CURRENT hub + console (byte-identical to the shipped builds)
+    shutil.copy2(os.path.join(ROOT, "tool", "unix", "hub", "advattend.py"),
+                 os.path.join(stage, "advattend.py"))
+    shutil.copy2(os.path.join(ROOT, "tool", "unix", "hub", "console.html"),
+                 os.path.join(stage, "console.html"))
+    # version pin in buildozer.spec
+    spec = os.path.join(stage, "buildozer.spec")
+    if os.path.isfile(spec):
+        txt = open(spec, encoding="utf-8").read()
+        import re as _re
+        txt = _re.sub(r"(?m)^version\s*=.*$", "version = %s" % VERSION, txt)
+        open(spec, "w", encoding="utf-8").write(txt)
+    print("[OK] android project staged -> dist/android/ "
+          "(hub + console + main.py + buildozer.spec)")
+
+    # build the APK when buildozer is available (Linux/macOS build host)
+    import subprocess as _sp
+    from shutil import which as _which
+    if _which("buildozer"):
+        try:
+            r = _sp.run(["buildozer", "android", "debug"], cwd=stage,
+                        capture_output=True, text=True, timeout=3600)
+            binp = os.path.join(stage, "bin")
+            if r.returncode == 0 and os.path.isdir(binp):
+                apks = [f for f in os.listdir(binp) if f.endswith(".apk")]
+                if apks:
+                    apk = os.path.join(DIST, "AdvAttend-v%s.apk" % VERSION)
+                    shutil.copy2(os.path.join(binp, sorted(apks)[-1]), apk)
+                    print("[OK] AdvAttend-v%s.apk (%.1f KB) - adb install "
+                          "it on any Android 7+ phone"
+                          % (VERSION, os.path.getsize(apk) / 1024))
+                    return apk
+            print("[warn] buildozer ran but produced no APK "
+                  "(see dist/android/): %s" % r.stdout[-300:])
+        except Exception as e:
+            print("[warn] buildozer failed (%s) - the staged project in "
+                  "dist/android/ is still complete; run 'buildozer "
+                  "android debug' there on a Linux/macOS host" % e)
+    else:
+        print("[info] buildozer not installed here - the complete APK "
+              "project is in dist/android/; to build the APK on any "
+              "Linux/WSL/macOS host:  cd dist/android && buildozer "
+              "android debug")
+    return None
+
+
 # ---------------------------------------------------------- main
 def main():
     skip_smoke = "--skip-smoke" in sys.argv
@@ -634,6 +694,14 @@ def main():
         for f in arts:
             fh.write("%s  %s\n" % (sha256(f), os.path.basename(f)))
     print("[OK] " + os.path.basename(sums))
+
+    # 9. ANDROID (v2.3.16): stage the APK project with the CURRENT hub;
+    #    build the APK too when buildozer is installed
+    apk = build_android()
+    if apk:
+        arts.append(apk)
+        with open(sums, "a", newline="\n") as fh:
+            fh.write("%s  %s\n" % (sha256(apk), os.path.basename(apk)))
 
     print("\n" + "=" * 60)
     print("  BUILD OK - artifacts in dist/:")

@@ -1,4 +1,4 @@
-# AdvAttend v2.3.12
+# AdvAttend v2.3.16
 
 World-class attendance MIDDLEWARE:
 
@@ -35,7 +35,7 @@ needed, no admin rights). Undo: `install\UNINSTALL-WINDOWS.bat`.
 `install\install-windows.bat` to register auto-run + Start Menu).
 
 **Linux / macOS:** `sh install/install-unix.sh` (auto-start, health
-check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.3.12.deb`
+check) - or on Debian/Ubuntu: `sudo dpkg -i AdvAttend-v2.3.16.deb`
 then `advattend setup`.
 
 **Console:** http://127.0.0.1:9236/ui - first login `admin` / `admin123`.
@@ -44,6 +44,47 @@ events) and - in the Connect tab - the **Website relay** card: set your
 website receiver URL + token, tick Enable, and every punch flows to
 your site; when the site is down the punches wait in the **Outbox**
 (SQLite) and retry automatically.
+
+## New in v2.3.16 - analog clock gate + branding + Android APK
+
+- **Gate screen analog clock:** SVG clock with rim, numbers, minute
+  marks and a smooth second hand; built once, punches fade in the
+  text; 2s polling; own light/dark faces.
+- **Branding:** "AdvAttend by Bit Dream IT - Innovative IT Solutions"
+  in the header and the gate screen.
+- **Android app:** the same pure-Python hub as an APK
+  (tool/android, buildozer) - the phone is the server, console at
+  http://127.0.0.1:9236/ui. `build.cmd` / `build.sh` /
+  `scripts/build-all.py` now produce Windows + Unix + Android in
+  one run.
+
+## New in v2.3.15 - real addresses + gate persistence + human announce
+
+- **Real LAN IPs everywhere** (Connect panel + ADMS device hint) -
+  no more `<this-pc-ip>` placeholders.
+- **Gate screen remembers** dark/light, sound and announce (last
+  used, restored on open; dark is the default).
+- **Human name pronunciation:** Md = "M D", Mst = "Mist",
+  Mrs = "Misses" - names are spoken word by word at a natural rate.
+
+## New in v2.3.14 - theme overhaul (the v26 design)
+
+- **Complete UI refresh:** pro-UI card system, shorter labels,
+  Reports split into Daily Summary / Month Calendar / Range
+  Statistics, About + Diagnostics separated, a rebuilt dark-mode
+  Live gate screen (live clock, avatar initials, animations), a
+  sectioned device dialog with Enabled switch + Location, and a
+  redesigned Organization panel. No API changes - pure UI.
+
+## New in v2.3.13 - auto user sync from the school site
+
+- **The site pushes its user list to AdvAttend automatically:**
+  `GET /biometric/users` (ships as `docs/site/Biometric.php`) returns
+  everyone — staff role-wise and students (current session) with
+  class/section. AdvAttend's Users pull creates or updates people
+  (groups auto-create, External codes fill) and matches existing
+  people by **External code**, so CSV imports and the sync coexist
+  without duplicates.
 
 ## New in v2.3.12 - server-side pagination (10k-rows hang fixed)
 

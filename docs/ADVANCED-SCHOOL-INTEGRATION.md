@@ -51,7 +51,7 @@ biometric package into the site (the GitHub repo already has them):
 
 | File | Copy to |
 |---|---|
-| `Biometric.php` | `application/controllers/` |
+| `Biometric.php` (includes the `/biometric/users` auto-sync endpoint) | `application/controllers/` |
 | `Staffattendance.php` | `application/controllers/admin/` |
 | `Student_model.php` | `application/models/` |
 | `Stuattendence_model.php` | `application/models/` |
@@ -221,6 +221,45 @@ PIN** (`1001`…), or push the whole list from AdvAttend
 > Do **not** also point **Settings → Website relay** at the same URL —
 > every punch would be sent twice. (Using the primary relay instead of
 > a destination also works — same fields — just never both.)
+
+## Step 9b — Auto user sync (site → AdvAttend, students AND staff)
+
+The site can push its whole user list to AdvAttend on a schedule, so
+people never have to be typed twice. The site side ships as
+`docs/site/Biometric.php` (the same controller as the punches, with an
+added `users()` method — URL `GET /biometric/users`, protected by the
+same key).
+
+In AdvAttend → **Settings → Website relay**:
+
+| Setting | Value |
+|---|---|
+| Users list URL (GET) | `https://your-school.example.com/biometric/users` |
+| Users pull interval | e.g. `60` minutes (or press **Pull users now** once) |
+| Site key / token | the same `$config['biometric_key']` — sent as `X-AdvAttend-Token` and `?key=` |
+
+What one pull does (v2.3.13+):
+
+- **Staff** arrive role-wise: each staff member's AdvAttend group
+  becomes their site role (Teacher, Accountant, Librarian,
+  Receptionist, Admin, Super Admin), with the department as sub-group
+  and the **employee ID as External code**.
+- **Students** arrive in the **Student** group with their
+  **class + section** and the **admission number as External code**
+  (current session, active students only).
+- Missing groups auto-create; nothing is deleted.
+- **No duplicates:** an existing person is matched by **External
+  code** — so the people you imported from CSV (device PIN as user_id,
+  employee ID as External code) are UPDATED in place, not duplicated.
+  The device PIN user_id stays untouched.
+- Test it directly: `curl "https://your-school/biometric/users?key=YOUR_KEY"`
+  must return the JSON array (students + staff).
+
+> The pull only ever creates/updates people in AdvAttend — punches
+> and the device enrollment stay as they are. New students appear in
+> the next pull; leaving students are simply not re-sent by the site
+> (AdvAttend keeps the old person — deactivate it manually if
+> needed).
 
 ## Step 10 — Press Test
 
